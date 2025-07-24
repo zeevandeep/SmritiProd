@@ -1,8 +1,8 @@
-"""Final snapshot with preserved indexes
+"""Align models to existing DB state
 
-Revision ID: 664fe1eb25a2
+Revision ID: b1a1184a0bac
 Revises: 6922306136cb
-Create Date: 2025-07-22 14:13:39.850083
+Create Date: 2025-07-23 14:02:36.536700
 
 """
 from typing import Sequence, Union
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '664fe1eb25a2'
-down_revision: Union[str, None] = '6922306136cb'
+revision: str = 'b1a1184a0bac'
+down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -24,10 +24,6 @@ def upgrade() -> None:
     op.alter_column('migration_errors', 'session_id',
                existing_type=sa.UUID(),
                nullable=False)
-    op.drop_index('idx_migration_errors_created_at', table_name='migration_errors')
-    op.drop_index('idx_migration_errors_session_id', table_name='migration_errors')
-    op.drop_index('idx_migration_errors_user_id', table_name='migration_errors')
-    op.execute("ALTER TABLE refresh_tokens ALTER COLUMN id SET DATA TYPE UUID USING id::uuid")
     op.alter_column('refresh_tokens', 'user_id',
                existing_type=sa.UUID(),
                nullable=False)
@@ -44,13 +40,6 @@ def downgrade() -> None:
     op.alter_column('refresh_tokens', 'user_id',
                existing_type=sa.UUID(),
                nullable=True)
-    op.alter_column('refresh_tokens', 'id',
-               existing_type=sa.UUID(),
-               type_=sa.INTEGER(),
-               existing_nullable=False)
-    op.create_index('idx_migration_errors_user_id', 'migration_errors', ['user_id'], unique=False)
-    op.create_index('idx_migration_errors_session_id', 'migration_errors', ['session_id'], unique=False)
-    op.create_index('idx_migration_errors_created_at', 'migration_errors', ['created_at'], unique=False)
     op.alter_column('migration_errors', 'session_id',
                existing_type=sa.UUID(),
                nullable=True)
