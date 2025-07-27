@@ -251,6 +251,7 @@ class MemoryAnchorBase(BaseModel):
 class MemoryAnchorCreate(MemoryAnchorBase):
     """Data required to create a new memory anchor."""
     user_id: UUID
+    embedding: Optional[bytes] = None
 
 
 class MemoryAnchorInDB(MemoryAnchorBase):

@@ -1,0 +1,85 @@
+"""
+Memory Anchor Repository
+
+Database operations for memory anchors including creation and retrieval.
+"""
+
+from typing import List, Optional
+from uuid import UUID
+from sqlalchemy.orm import Session
+
+from app.models.models import MemoryAnchor
+from app.schemas.schemas import MemoryAnchorCreate
+
+
+def create_memory_anchor(db: Session, anchor_data: MemoryAnchorCreate) -> MemoryAnchor:
+    """
+    Create a new memory anchor in the database
+    
+    Args:
+        db: Database session
+        anchor_data: Memory anchor creation data
+        
+    Returns:
+        Created MemoryAnchor object
+    """
+    db_anchor = MemoryAnchor(
+        user_id=anchor_data.user_id,
+        theme=anchor_data.theme,
+        summary_text=anchor_data.summary_text,
+        insight=anchor_data.insight,
+        embedding=anchor_data.embedding,
+        is_encrypted=False  # Initially storing unencrypted for testing
+    )
+    
+    db.add(db_anchor)
+    db.flush()  # Get the ID without committing
+    db.refresh(db_anchor)
+    
+    return db_anchor
+
+
+def get_memory_anchors_by_user(db: Session, user_id: UUID) -> List[MemoryAnchor]:
+    """
+    Get all memory anchors for a specific user
+    
+    Args:
+        db: Database session
+        user_id: User's UUID
+        
+    Returns:
+        List of MemoryAnchor objects
+    """
+    return db.query(MemoryAnchor).filter(MemoryAnchor.user_id == user_id).all()
+
+
+def get_memory_anchor_by_id(db: Session, anchor_id: UUID) -> Optional[MemoryAnchor]:
+    """
+    Get a specific memory anchor by ID
+    
+    Args:
+        db: Database session
+        anchor_id: Memory anchor UUID
+        
+    Returns:
+        MemoryAnchor object or None if not found
+    """
+    return db.query(MemoryAnchor).filter(MemoryAnchor.id == anchor_id).first()
+
+
+def get_memory_anchors_by_theme(db: Session, user_id: UUID, theme: str) -> List[MemoryAnchor]:
+    """
+    Get memory anchors for a specific user and theme
+    
+    Args:
+        db: Database session
+        user_id: User's UUID
+        theme: Theme name
+        
+    Returns:
+        List of MemoryAnchor objects
+    """
+    return db.query(MemoryAnchor).filter(
+        MemoryAnchor.user_id == user_id,
+        MemoryAnchor.theme == theme
+    ).all()
