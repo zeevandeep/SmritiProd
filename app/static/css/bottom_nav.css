@@ -7,7 +7,7 @@
     background: white;
     border-top: 1px solid #e9ecef;
     display: flex;
-    justify-content: space-around;
+    justify-content: space-between;
     align-items: center;
     padding: 8px 0;
     z-index: 1000;
@@ -23,7 +23,8 @@
     padding: 8px 12px;
     border-radius: 8px;
     transition: all 0.3s ease;
-    min-width: 60px;
+    min-width: 50px;
+    flex: 1;
     font-size: 12px;
     font-weight: 500;
 }
