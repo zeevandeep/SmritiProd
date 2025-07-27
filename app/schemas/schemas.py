@@ -258,6 +258,7 @@ class MemoryAnchorInDB(MemoryAnchorBase):
     id: UUID
     user_id: UUID
     created_at: datetime
+    is_encrypted: bool = False
     
     @field_serializer('created_at')
     def serialize_created_at(self, dt: datetime) -> str:

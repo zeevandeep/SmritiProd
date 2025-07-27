@@ -212,6 +212,7 @@ class MemoryAnchor(Base):
     insight = Column(Text, nullable=True)
     embedding = Column(BYTEA)  # Vector for AMA matching (summary + insight)
     created_at = Column(DateTime, default=func.now())
+    is_encrypted = Column(Boolean, default=False)  # Track encryption status
     
     # Relationships
     user = relationship("User", back_populates="memory_anchors")
