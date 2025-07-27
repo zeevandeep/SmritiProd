@@ -427,7 +427,7 @@
             async transcribeAudio(audioBlob) {
                 try {
                     const formData = new FormData();
-                    formData.append('audio', audioBlob, 'recording.webm');
+                    formData.append('file', audioBlob, 'recording.webm');
 
                     const response = await secureFetch('/api/v1/audio/transcribe/', {
                         method: 'POST',
