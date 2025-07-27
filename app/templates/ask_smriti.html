@@ -431,7 +431,10 @@
 
                     const response = await secureFetch('/api/v1/audio/transcribe/', {
                         method: 'POST',
-                        body: formData
+                        body: formData,
+                        headers: {
+                            'Cache-Control': 'no-cache'
+                        }
                     });
 
                     if (response.ok) {

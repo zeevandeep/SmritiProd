@@ -9,16 +9,40 @@ from uuid import UUID
 from app.utils.audio_utils import transcribe_audio
 from app.db.database import get_db
 from app.repositories import user_repository
-from app.utils.api_auth import get_current_user_from_jwt
+from fastapi import Request
+from app.utils.jwt_utils import verify_access_token, verify_refresh_token
 
 router = APIRouter()
 
 
+def get_current_user_id_from_audio_request(request: Request) -> str:
+    """Extract current user ID from JWT token for audio requests."""
+    # Check access token in cookies
+    access_token = request.cookies.get('smriti_access_token')
+    if access_token:
+        payload = verify_access_token(access_token)
+        if payload and isinstance(payload, dict):
+            user_id = payload.get('sub')
+            if user_id:
+                return user_id
+    
+    # Check refresh token if access token is invalid
+    refresh_token = request.cookies.get('smriti_refresh_token')
+    if refresh_token:
+        user_id = verify_refresh_token(refresh_token)
+        if user_id:
+            return user_id
+    
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required"
+    )
+
 @router.post("/transcribe/", status_code=status.HTTP_200_OK)
 async def transcribe_audio_file(
+    request: Request,
     file: UploadFile = File(...), 
     duration_seconds: str = Form(None),
-    current_user_id: str = Depends(get_current_user_from_jwt),
     db: Session = Depends(get_db)
 ):
     """
@@ -55,6 +79,9 @@ async def transcribe_audio_file(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="File must be an audio file"
         )
+    
+    # Get current user ID from JWT token
+    current_user_id = get_current_user_id_from_audio_request(request)
     
     # Get user's language preference from database
     user_id_uuid = UUID(current_user_id)
