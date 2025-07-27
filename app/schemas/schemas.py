@@ -240,6 +240,43 @@ class Reflection(ReflectionInDB):
     pass
 
 
+# Memory Anchor schemas
+class MemoryAnchorBase(BaseModel):
+    """Base memory anchor data."""
+    theme: str
+    summary_text: str
+    insight: Optional[str] = None
+
+
+class MemoryAnchorCreate(MemoryAnchorBase):
+    """Data required to create a new memory anchor."""
+    user_id: UUID
+
+
+class MemoryAnchorInDB(MemoryAnchorBase):
+    """Memory anchor data as stored in the database."""
+    id: UUID
+    user_id: UUID
+    created_at: datetime
+    
+    @field_serializer('created_at')
+    def serialize_created_at(self, dt: datetime) -> str:
+        """Serialize datetime with UTC timezone indicator."""
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        else:
+            dt = dt.astimezone(timezone.utc)
+        return dt.isoformat().replace('+00:00', 'Z')
+    
+    class Config:
+        from_attributes = True
+
+
+class MemoryAnchor(MemoryAnchorInDB):
+    """Memory anchor data returned in API responses."""
+    pass
+
+
 # Feedback schema
 class FeedbackRequest(BaseModel):
     """Request data for providing feedback on a reflection.

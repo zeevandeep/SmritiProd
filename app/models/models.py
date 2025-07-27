@@ -34,6 +34,7 @@ class User(Base):
     edges = relationship("Edge", back_populates="user")
     reflections = relationship("Reflection", back_populates="user")
     feedback = relationship("Feedback", back_populates="user")
+    memory_anchors = relationship("MemoryAnchor", back_populates="user")
 
 
 class UserProfile(Base):
@@ -198,6 +199,23 @@ class Feedback(Base):
     
     # Relationships
     user = relationship("User", back_populates="feedback")
+
+
+class MemoryAnchor(Base):
+    """Memory anchors for weekly summaries and patterns."""
+    __tablename__ = "memory_anchors"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    theme = Column(Text, nullable=False)
+    summary_text = Column(Text, nullable=False)
+    insight = Column(Text, nullable=True)
+    embedding = Column(BYTEA)  # Vector for AMA matching (summary + insight)
+    created_at = Column(DateTime, default=func.now())
+    
+    # Relationships
+    user = relationship("User", back_populates="memory_anchors")
+
 
 class MigrationError(Base):
     __tablename__ = "migration_errors"
