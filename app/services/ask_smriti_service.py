@@ -26,12 +26,12 @@ class AskSmritiService:
     
     def __init__(self, db: Session, user_id: UUID):
         self.db = db
-        self.user_id = user_id
+        self.user_id = user_id if isinstance(user_id, UUID) else UUID(user_id)
         
     async def generate_response(
         self, 
         user_message: str, 
-        conversation_history: List[Dict[str, str]] = None
+        conversation_history: Optional[List[Dict[str, str]]] = None
     ) -> Dict[str, Any]:
         """
         Generate a response to user's question using memory anchors.
@@ -97,7 +97,11 @@ class AskSmritiService:
                 max_tokens=800
             )
             
-            ai_response = response.choices[0].message.content.strip()
+            ai_response = response.choices[0].message.content
+            if ai_response:
+                ai_response = ai_response.strip()
+            else:
+                ai_response = "I'm sorry, I couldn't generate a response right now. Please try again."
             
             # Extract sources used (themes from memory anchors)
             sources_used = [anchor.theme for anchor in memory_anchors] if memory_anchors else []

@@ -28,15 +28,17 @@ def get_current_user_id(request: Request) -> str:
     access_token = request.cookies.get('smriti_access_token')
     if access_token:
         payload = verify_access_token(access_token)
-        if payload:
-            return payload.get('sub')
+        if payload and isinstance(payload, dict):
+            user_id = payload.get('sub')
+            if user_id:
+                return user_id
     
     # Check refresh token if access token is invalid
     refresh_token = request.cookies.get('smriti_refresh_token')
     if refresh_token:
-        payload = verify_refresh_token(refresh_token)
-        if payload:
-            return payload.get('sub')
+        user_id = verify_refresh_token(refresh_token)  # This returns user_id directly
+        if user_id:
+            return user_id
     
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -57,7 +59,8 @@ async def chat_with_smriti(
         current_user_id = get_current_user_id(request)
         
         # Initialize Ask Smriti service
-        ask_smriti_service = AskSmritiService(db, current_user_id)
+        from uuid import UUID
+        ask_smriti_service = AskSmritiService(db, UUID(current_user_id))
         
         # Generate response using memory anchors
         response = await ask_smriti_service.generate_response(
