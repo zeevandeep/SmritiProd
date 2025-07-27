@@ -134,7 +134,7 @@ class NodeInDB(NodeBase):
     session_id: UUID
     created_at: datetime
     is_processed: bool
-    is_memory_anchor: bool = False
+    is_used_in_anchor: bool = False
     
     @field_serializer('created_at')
     def serialize_created_at(self, dt: datetime) -> str:

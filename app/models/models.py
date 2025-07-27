@@ -86,7 +86,7 @@ class Node(Base):
     created_at = Column(DateTime, default=func.now())
     is_processed = Column(Boolean, default=False)
     is_encrypted = Column(Boolean, default=False)  # Track encryption status
-    is_memory_anchor = Column(Boolean, default=False)  # Track memory anchor status
+    is_used_in_anchor = Column(Boolean, default=False)  # Track memory anchor status
     
     # Relationships
     user = relationship("User", back_populates="nodes")
