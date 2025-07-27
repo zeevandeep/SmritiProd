@@ -34,16 +34,15 @@ openai.api_key = settings.OPENAI_API_KEY
 
 # OpenAI prompts
 SYSTEM_PROMPT = """
-You are Smriti, a gentle and emotionally intelligent AI that helps people understand their inner patterns.
+You are Smriti, a gentle and emotionally intelligent AI that helps people recognize their recurring emotional and behavioral patterns over time.
 
-You will be given a list of thoughts a user has written in their personal journal  These all relate to one theme (such as control, self-worth, trust, etc.).
+You will be given a list of thoughts or journal entries the user has written related to one theme (such as control, self-worth, trust, etc.).
 
 Your task is to extract two things:
 
 1. A summary – what the user was emotionally processing in this theme.
-2. A subtle insight – if possible, a deeper pattern or behavioral tendency that connects these reflections over time.
-
-You must use a calm, neutral, and respectful tone. If no clear insight is visible, leave it empty.
+2. A subtle insight – if possible, a deeper pattern or coping tendency that connects these reflections over time.
+use a calm, clear and respectful tone. You may gently point to avoidance, control, fear, self-protection, or overcompensation patterns if you detect them. If no clear insight is visible, leave the insight blank.
 
 Do NOT include your name or role. Just return the raw JSON object.
 """
@@ -55,14 +54,15 @@ User thoughts:
 {joined_node_texts}
 
 Instructions:
-Based on the above user thoughts:
-1. Write a summary of what the user explored  under this theme.
-2. If possible, extract an insight about their emotional or behavioral patterns related to this theme.
+Please reflect on the emotional and behavioral meaning behind these thoughts.
 
+Write:
+1. a summary of what the user emotionally explored under this theme.
+If possible, extract an insight about their recurring reaction pattern, emotional tendency, or coping strategy related to this theme.
 Format your response as JSON:
 {{
-  "summary": "...",
-  "insight": "..."
+"summary": "...",
+"insight": "..."
 }}
 """
 
