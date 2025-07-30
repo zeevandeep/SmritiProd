@@ -54,7 +54,7 @@ class SmritiTour {
     configureTour() {
         this.introInstance = introJs();
         
-        // Custom styling for Smriti's orange theme
+        // Custom styling for Smriti's blue-gray theme
         const customCSS = `
             <style id="smriti-tour-styles">
                 .introjs-tooltip {
@@ -77,7 +77,7 @@ class SmritiTour {
                     margin-right: auto;
                 }
                 .introjs-tooltip-header {
-                    background: linear-gradient(135deg, #f39c12, #e67e22);
+                    background: linear-gradient(135deg, #4a5d6b, #3b4b5a);
                     color: white;
                     padding: 14px 20px;
                     border-radius: 12px 12px 0 0;
@@ -95,7 +95,7 @@ class SmritiTour {
                 }
                 .introjs-button {
                     background: transparent !important;
-                    color: #f39c12;
+                    color: #4a5d6b;
                     border: none !important;
                     padding: 8px 12px;
                     border-radius: 0 !important;
@@ -114,7 +114,7 @@ class SmritiTour {
                 }
                 .introjs-button:hover {
                     background: transparent !important;
-                    color: #e67e22;
+                    color: #3b4b5a;
                     transform: scale(1.1);
                 }
                 .introjs-skipbutton {
@@ -211,7 +211,7 @@ class SmritiTour {
             {
                 intro: `
                     <div style="text-align: center;">
-                        <h3 style="color: #ff6b35; margin-bottom: 16px;">Welcome to Smriti!</h3>
+                        <h3 style="color: #4a5d6b; margin-bottom: 16px;">Welcome to Smriti!</h3>
                         <p style="margin-bottom: 16px;">Smriti is your AI-powered journaling companion that helps you discover patterns in your thoughts and feelings.</p>
                         <p style="font-size: 14px; color: #6c757d;">This quick tour will show you how to get started. It takes about 1 minute.</p>
                     </div>
