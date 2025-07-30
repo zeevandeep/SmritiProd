@@ -21,8 +21,8 @@
         body {
             padding-top: 70px;
             padding-bottom: 2rem;
-            background-color: var(--background-light);
-            color: var(--text-color);
+            background-color: #f5f7fa;
+            color: #3b4b5a;
             font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
         }
         
@@ -35,21 +35,20 @@
         .entry-card {
             margin-bottom: 20px;
             transition: all 0.3s ease;
-            border-radius: 16px;
-            background-color: var(--background-card);
+            border-radius: 12px;
+            background-color: #ffffff;
             border: 1px solid #f0f0f0;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
             padding: 20px;
         }
         
         .entry-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            border-left: 3px solid #e7d6c4;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
         }
         
         .entry-preview {
-            color: var(--text-color);
+            color: #3b4b5a;
             margin-bottom: 15px;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -57,39 +56,21 @@
             -webkit-line-clamp: 3;
             -webkit-box-orient: vertical;
             line-height: 1.6;
-            position: relative;
-            padding-left: 15px;
-        }
-        
-        .entry-preview::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 3px;
-            background: #e7d6c4;
-            border-radius: 3px;
-            opacity: 0.7;
         }
         
         .entry-date {
-            color: var(--text-muted);
-            font-size: 0.9rem;
+            color: #5c6e76;
+            font-size: 0.875rem;
             display: inline-flex;
             align-items: center;
             gap: 5px;
         }
         
-        .entry-date i {
-            color: #b37554;
-        }
-        
         .card-title {
-            color: #5c5c5c;
-            font-weight: 600;
+            color: #3b4b5a;
+            font-weight: 500;
             margin-bottom: 12px;
-            font-size: 1.25rem;
+            font-size: 1rem;
         }
         
         .no-entries {
@@ -114,13 +95,28 @@
         
         
         
-        /* Button styles */
-        .btn-primary {
-            background: #e7d6c4;
-            color: #3a3a3a;
-            border: none;
-            box-shadow: 0 4px 6px rgba(231, 214, 196, 0.2);
-            transition: all 0.3s ease;
+        /* Duration pill styles */
+        .duration-pill {
+            background: #d0e6f5;
+            color: #3b4b5a;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        /* Link styles for "Open" buttons */
+        .entry-link {
+            color: #4a5d6b;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+        
+        .entry-link:hover {
+            color: #3b4b5a;
+            text-decoration: underline;
         }
         
         .btn-primary:hover, .btn-primary:focus {

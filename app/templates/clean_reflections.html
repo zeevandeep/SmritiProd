@@ -43,6 +43,7 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
+            background-color: #f5f7fa;
         }
         
         .scrollable-content {
@@ -86,39 +87,39 @@
         
         .reflection-card {
             margin-bottom: 20px;
-            border-left: 3px solid var(--primary-light);
-            border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            background-color: #eaf3f8;
             transition: transform 0.2s;
             overflow: hidden;
+            padding: 16px;
         }
         
         .reflection-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
         }
         
         .reflection-header {
-            padding: 15px 20px;
+            padding: 0 0 12px 0;
             border-bottom: 1px solid rgba(0,0,0,0.05);
-            font-size: 0.9rem;
-            color: var(--muted);
+            font-size: 0.875rem;
+            color: #5c6e76;
         }
         
         .reflection-body {
-            padding: 20px;
+            padding: 12px 0;
             white-space: pre-line;
             line-height: 1.6;
             text-align: justify;
             hyphens: auto;
             word-spacing: 0.1em;
+            color: #3b4b5a;
         }
         
         .reflection-footer {
-            padding: 15px 20px;
+            padding: 12px 0 0 0;
             border-top: 1px solid rgba(0,0,0,0.05);
-            background-color: rgba(243, 156, 18, 0.03);
             display: flex;
             justify-content: flex-end;
         }
