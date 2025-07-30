@@ -252,7 +252,7 @@
         <div class="row">
             <div class="col-12">
                 <!-- Gentle Smriti Logo -->
-                <div class="text-center mb-4">
+                <div class="text-center mb-5">
                     <img src="/static/icon-192.png" alt="Smriti" style="width: 48px; height: 48px; opacity: 0.8;">
                 </div>
                 
@@ -286,12 +286,9 @@
                     <div class="card" style="border: none; box-shadow: 0 20px 40px rgba(0,0,0,0.08); border-radius: 20px; backdrop-filter: blur(10px); background: white;">
                         <div class="card-body text-center" style="padding: 3rem 2.5rem;">
                             
-                            <!-- Clear title for new users -->
-                            <h2 class="mb-4" style="color: var(--text-color); font-size: 1.125rem; font-weight: 500;">Join Smriti</h2>
-                            
-                            <!-- Google Sign-Up Button -->
+                            <!-- Google Button - Primary Focus -->
                             <div class="d-grid mb-4">
-                                <button onclick="handleGoogleLogin()" class="btn btn-google btn-lg" style="padding: 1.2rem 2rem; font-size: 1rem; border-radius: 12px; font-weight: 500;">
+                                <button onclick="handleGoogleLogin()" class="btn btn-google btn-lg" style="padding: 1.2rem 2rem; font-size: 1rem; border-radius: 12px; font-weight: 500; transition: all 0.2s ease;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">
                                     <svg class="google-icon" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
                                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                                         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -302,28 +299,20 @@
                                 </button>
                             </div>
                             
-                            <!-- Gentle messaging after button -->
-                            <p class="text-muted mb-2" style="font-size: 0.875rem; font-weight: 300; line-height: 1.4; margin-top: 1rem;">
+                            <!-- Soft Emotional Reassurance -->
+                            <p class="text-muted mb-1" style="font-size: 0.875rem; font-weight: 300; line-height: 1.4; text-align: center;">
                                 No passwords. Just your voice.
                             </p>
                             
-                            <!-- Privacy assurance -->
-                            <p class="text-muted small mb-0" style="font-size: 0.75rem; font-weight: 300; line-height: 1.4; color: #9ca3af;">
+                            <p class="text-muted small mb-0" style="font-size: 0.75rem; font-weight: 300; line-height: 1.4; color: #9ca3af; text-align: center;">
                                 Everything you say stays with you. Fully encrypted, fully yours.
                             </p>
                         </div>
                     </div>
                     
-                    <!-- Bottom navigation - subtle and faded -->
-                    <div class="text-center mt-6">
-                        <small style="color: #9ca3af; font-size: 0.875rem;">
-                            Already have an account? <a href="/login" style="color: var(--primary-color); text-decoration: none; transition: all 0.2s ease;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Sign in</a>
-                        </small>
-                    </div>
-                    
                     <!-- Version tag -->
-                    <div class="text-center mt-4">
-                        <small style="color: #d1d5db; font-size: 0.75rem;">v0.1 – Early Access</small>
+                    <div class="text-center mt-8">
+                        <small style="color: #d1d5db; font-size: 0.75rem; transition: opacity 0.2s ease;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">v0.1 – Early Access</small>
                     </div>
 
                 </div>
