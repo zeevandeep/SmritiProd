@@ -1,0 +1,124 @@
+Here is the clean Phase 3 rollout directive — scoped precisely for Replit to propagate the new Smriti visual language across the app without introducing risk.
+
+⸻
+
+✅ Smriti UI Phase 3: Theme Propagation Instructions
+
+⸻
+
+🎯 Objective
+
+Now that the journal screen’s tone is locked, apply this aesthetic and emotional consistency across:
+	•	/entries
+	•	/reflections
+	•	/ask-smriti
+	•	Bottom nav across all pages
+
+No structural changes — only scoped color and tone alignment.
+
+⸻
+
+🧱 Global Constants (Base Theme)
+
+These colors are now canonical:
+
+Token	Value	Usage
+--smriti-bg	#f5f7fa	App background
+--smriti-accent	#d0e6f5	Voice button, pill badges
+--smriti-mic	#b8d7ea	Mic circle
+--smriti-text-primary	#3b4b5a	Primary text/icons
+--smriti-text-secondary	#5c6e76	Subtext, timestamps
+--smriti-nav-active	#e6f1f7	Bottom nav highlight
+--smriti-shadow	rgba(0,0,0,0.05)	Card shadows
+
+Apply these as inline classes or local overrides, not as global tailwind theme tokens unless isolated.
+
+⸻
+
+🔧 Page-Specific Instructions
+
+⸻
+
+1. 📂 /entries Screen
+
+Apply:
+	•	Background: #f5f7fa
+	•	Entry card:
+	•	Background: #ffffff
+	•	Shadow: shadow-sm + rounded-xl
+	•	Title: text-[#3b4b5a] text-base font-medium
+	•	Timestamp: text-[#5c6e76] text-sm
+	•	Duration pill:
+	•	Background: #d0e6f5
+	•	Text: #3b4b5a
+	•	Rounded: rounded-md px-2 py-1 text-xs
+
+Replace:
+	•	“View Full Entry” buttons:
+	•	From blue buttons to subtle text link:
+
+<a class="text-[#4a5d6b] underline underline-offset-2 hover:text-[#3b4b5a]">Open</a>
+
+
+
+⸻
+
+2. 💡 /reflections Screen
+
+Apply:
+	•	Background: #f5f7fa
+	•	Each reflection card:
+	•	Background: #eaf3f8
+	•	Rounded: rounded-xl
+	•	Padding: p-4
+	•	Text: #3b4b5a
+	•	Optional icon accent: use #4a5d6b for GPT avatar or subtle marker
+
+⸻
+
+3. 💬 /ask-smriti Screen
+
+Apply:
+	•	Background: #f5f7fa
+	•	Input box:
+	•	Background: #ffffff
+	•	Border: border-[#d0d7dd]
+	•	Rounded: rounded-xl
+	•	Response blocks:
+	•	Background: #eaf3f8
+	•	Text: #3b4b5a
+	•	Border-left: 4px solid #d0e6f5
+
+⸻
+
+4. 📱 Bottom Nav (All Pages)
+	•	Active tab:
+	•	Background: #e6f1f7
+	•	Icon: #4a5d6b
+	•	Inactive tabs:
+	•	Icon: #9aa5ae
+	•	Text: text-xs, no bold
+
+⸻
+
+🧪 QA Checklist
+
+Screen	What to verify
+Journal	Confirm matches current final version
+Entries	Cards visually soft, no orange/blue buttons
+Reflections	Cards look like calm thought bubbles
+Ask Smriti	Input and answers look like clean convo blocks
+Bottom nav	Feels native, no leftover orange
+
+
+⸻
+
+🧾 Notes
+	•	❌ Do not touch /login or /auth screen
+	•	❌ No orange, blue, or bold shadows
+	•	✅ All changes must be scoped per page or component
+	•	✅ Do not globally overwrite Tailwind’s base theme
+
+⸻
+
+Let me know if you want this exported as smriti-theme-phase3.md or added into your Git /docs directory as a permanent style contract.
