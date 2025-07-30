@@ -1,0 +1,173 @@
+Here’s the final and complete instruction set for Replit to execute the Smriti color system update. This removes all orange (#f97316) branding and fully aligns with the new reflective, calm blue-gray identity you’ve locked in.
+
+⸻
+
+✅ Smriti Replit Color System Final Update
+
+🧠 Brand Mood Summary
+	•	Vibe: Soothing, private, reflective, soft clarity
+	•	Primary Color: Soft slate blue (#4a5d6b)
+	•	Accent Base: Pale sky blue (#d0e6f5)
+	•	Secondary Text: Slate gray (#5c6e76)
+	•	Background: Very light blue-gray (#f7fafd or #f4f8fc)
+
+⸻
+
+🎨 Color Token Guide
+
+Token / Use	Hex Code	Purpose
+--primary-color	#4a5d6b	Main text, icons, branding tone
+--accent-color	#d0e6f5	Selected tab bg, badge background
+--active-icon	#3b4b5a	Highlighted icons
+--muted-text	#5c6e76	Subtext, helper text
+--surface-bg	#f7fafd	Page bg (not pure white)
+--box-bg	#ffffff	Cards / panels
+--hover-accent	#eaf3f8	Hover state
+
+
+⸻
+
+📦 Pages to Modify
+	•	/journal
+	•	/entries
+	•	/reflections
+	•	/generate
+	•	/ask-smriti
+	•	Bottom Navigation
+	•	Top Navbar Logo
+
+⸻
+
+🔧 Step-by-Step Replit Instructions
+
+⸻
+
+1. 🔁 Replace Top Left “Smriti” Logo Color
+
+<!-- Before -->
+<span class="text-[#f97316] font-bold text-2xl">Smriti</span>
+
+<!-- After -->
+<span class="text-[#4a5d6b] font-bold text-2xl">Smriti</span>
+
+
+⸻
+
+2. 🧭 Bottom Navigation Bar
+
+Selected Tab:
+
+background-color: #d0e6f5;
+color: #4a5d6b;
+
+Unselected Icons:
+
+color: #9aa8b0;
+
+Hover State:
+
+background-color: #eaf3f8;
+
+Replace any Tailwind like bg-orange-100 or text-orange-500 with above.
+
+⸻
+
+3. 📄 Page Header Text (e.g., “Your Reflections”)
+
+<h2 class="text-[#4a5d6b] text-xl font-semibold">Your Reflections</h2>
+
+
+⸻
+
+4. 🕒 Duration Badges (Orange Rectangles)
+
+<!-- Before -->
+<span class="bg-orange-400 text-white text-xs px-2 py-1 rounded-md">0m 7s</span>
+
+<!-- After -->
+<span class="bg-[#d0e6f5] text-[#4a5d6b] text-xs px-2 py-1 rounded-md">0m 7s</span>
+
+
+⸻
+
+5. 🧘‍♂️ Tabs in Journal Input (Voice / Text)
+
+.selected-tab {
+  background-color: #d0e6f5;
+  color: #4a5d6b;
+}
+.unselected-tab {
+  color: #4a5d6b;
+}
+
+Make sure rounded corners and padding match current setup.
+
+⸻
+
+6. 💬 AMA Page Prompt & Response UI
+
+input::placeholder {
+  color: #5c6e76;
+}
+button {
+  background-color: #d0e6f5;
+  color: #4a5d6b;
+}
+
+
+⸻
+
+7. 💡 No Reflections / No Insights Pages
+
+Change icon color from text-orange-400 to text-[#4a5d6b]
+Change title text from text-orange-400 to text-[#4a5d6b]
+Use light icon variants if needed for empty state illustrations.
+
+⸻
+
+8. 🧱 Base Background
+
+Update page backgrounds from white to:
+
+background-color: #f7fafd;
+
+If it causes issues, use Tailwind class bg-[#f7fafd].
+
+⸻
+
+🔐 Global Cleanup (Optional)
+
+In Tailwind config or a global CSS file:
+
+:root {
+  --primary-color: #4a5d6b;
+  --accent-color: #d0e6f5;
+  --muted-text: #5c6e76;
+  --surface-bg: #f7fafd;
+}
+
+Use these as CSS vars if helpful.
+
+⸻
+
+🔁 Git Strategy
+
+You should:
+	•	Commit these changes as style/color-pass-01
+	•	Push only this to smritiQA
+	•	Do a full flow test across journal → generate → ask → back
+	•	Only then promote to main or prod
+
+⸻
+
+✅ Done Checklist
+	•	Topbar logo color updated
+	•	All orange removed
+	•	Reflections + Generate icons are consistent
+	•	Empty states feel soft and calm
+	•	Bottom nav matches new visual tone
+	•	Tested across mobile viewport
+
+⸻
+
+Let me know if you want this as a downloadable .md or .txt file for sharing with Sid or saving in GitHub.
