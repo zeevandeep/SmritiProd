@@ -1,35 +1,43 @@
 /* Shared CSS Variables for Smriti */
 :root {
-    /* Primary Colors - New Reflective Blue-Gray System */
-    --primary-color: #4a5d6b;
-    --primary-light: #d0e6f5;
-    --accent-color: #d0e6f5;
-    --active-icon: #3b4b5a;
-    --muted-text: #5c6e76;
-    --hover-accent: #eaf3f8;
+    /* Primary Colors - Warm Tangerine for Actions */
+    --primary-color: #FF914D;
+    --primary-light: #FFB380;
+    --primary-dark: #E6753A;
+    
+    /* Accent Colors - Sky Mist Blue for UI Elements */
+    --accent-color: #A3D5E0;
+    --accent-light: #C4E4ED;
+    --accent-dark: #82C5D3;
+    --active-icon: #A3D5E0;
+    --hover-accent: #C4E4ED;
+    
+    /* Header Colors - Charcoal Blue for Headlines */
+    --header-color: #36454F;
+    --muted-text: #36454F;
     
     /* Background Colors */
-    --background-light: #f7fafd;
+    --background-light: #F8FAFC;
     --background-card: #ffffff;
-    --surface-bg: #f7fafd;
-    --bg-light: #f7fafd;
+    --surface-bg: #F8FAFC;
+    --bg-light: #F8FAFC;
     
     /* Text Colors */
-    --text-color: #4a5d6b;
-    --text-primary: #3b4b5a;
-    --text-secondary: #5c6e76;
-    --text-light: #6c757d;
+    --text-color: #36454F;
+    --text-primary: #2c2c2c;
+    --text-secondary: #666666;
+    --text-light: #999999;
     
     /* Border and Shadow */
     --border-color: #d0d7dd;
-    --shadow-light: 0 2px 10px rgba(74, 93, 107, 0.05);
-    --shadow-medium: 0 4px 15px rgba(74, 93, 107, 0.1);
+    --shadow-light: 0 1px 6px rgba(0, 0, 0, 0.05);
+    --shadow-medium: 0 4px 15px rgba(0, 0, 0, 0.1);
 }
 
 /* Global Body Styling for Fixed Navbar */
 body {
     padding-top: 70px;
     background-color: var(--background-light);
-    color: var(--text-color);
+    color: var(--text-primary);
 }
 

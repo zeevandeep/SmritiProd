@@ -40,13 +40,13 @@
 }
 
 .bottom-nav-item:hover {
-    color: #5c5c5c;
+    color: var(--header-color);
     text-decoration: none;
 }
 
 .bottom-nav-item.active {
-    color: #4a5d6b;
-    background-color: #e6f1f7;
+    color: var(--header-color);
+    background-color: var(--accent-light);
 }
 
 /* Add bottom padding to body to prevent content from being hidden behind bottom nav */

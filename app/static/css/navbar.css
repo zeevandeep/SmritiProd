@@ -16,7 +16,7 @@
 }
 
 #smriti-navbar .navbar-brand:hover {
-    color: #3b4b5a !important;
+    color: var(--primary-color) !important;
 }
 
 /* Navigation links with consistent hover effects */
@@ -55,7 +55,7 @@
 }
 
 #smriti-navbar .navbar-toggler:hover {
-    color: #3b4b5a !important;
+    color: var(--primary-color) !important;
 }
 
 #smriti-navbar .navbar-toggler-icon {
