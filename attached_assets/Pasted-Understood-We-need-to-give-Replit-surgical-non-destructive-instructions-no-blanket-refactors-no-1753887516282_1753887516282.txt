@@ -1,0 +1,104 @@
+Understood. We need to give Replit surgical, non-destructive instructions — no blanket refactors, no full-color palette rewrites — just precise swaps that neutralize the orange without breaking other components.
+
+Here’s the final directive:
+
+⸻
+
+✅ Replit UI Update Instructions: Post-Login Visual Alignment
+
+⸻
+
+🎯 Objective
+
+Bring the post-login pages (journal, entries) in visual harmony with the auth screen, while preserving layout integrity.
+
+⸻
+
+🔒 Constraints
+	•	❌ Do not refactor the entire theme or shared CSS tokens.
+	•	❌ Do not change button classes globally.
+	•	✅ Only modify locally scoped elements on Journal, Entries, and Bottom Nav.
+	•	✅ Keep spacing, layout, and functionality untouched.
+
+⸻
+
+🔧 Implementation Tasks
+
+⸻
+
+1. 🔁 Replace Orange Color (Locally Only)
+
+✅ Replace all orange #f97316 or text-orange-500, bg-orange-500 classes with:
+
+#e7d6c4 /* soft sand beige */
+#f4ebe6 /* for backgrounds */
+#b37554 /* for accents if needed */
+
+Use these as inline class overrides, not global variables.
+
+⸻
+
+2. ✍️ Update Welcome Text (Journal Page)
+
+Change:
+
+Welcome, JD Samanta!
+
+To:
+
+Hi JD.
+
+or simply:
+
+Welcome back.
+
+Make the font-size slightly smaller (e.g., text-lg instead of text-xl)
+
+⸻
+
+3. 🔘 Voice/Text Button Colors
+
+Replace bright orange voice button with:
+
+bg-[#e7d6c4] text-[#3a3a3a]
+hover:bg-[#dfcdc0]
+
+For text button: keep neutral (e.g. border-gray-300, text-gray-600)
+
+⸻
+
+4. 📦 Journal Entry Cards
+
+Apply the following local class tweaks:
+
+.bg-white rounded-xl shadow-sm border border-gray-100
+
+	•	Reduce boldness of date/time (use text-sm text-gray-500)
+	•	Replace “View Full Entry” button from blue to:
+
+text-[#6f6f6f] border-[#e0e0e0]
+
+
+
+⸻
+
+5. 🔻 Bottom Nav Bar
+
+Replace orange-selected tab highlight with:
+
+bg-[#f5f0ec]
+text-[#5c5c5c]
+
+And desaturate unselected icons to #9a9a9a
+
+⸻
+
+🧪 Notes
+	•	Test on mobile view — spacing should remain consistent.
+	•	Make no changes to auth.html or login screen — it’s already aligned.
+	•	Do not affect system-wide primary button styles — only journal/entries.
+	•	Optional: Add transition-colors for smoother visual tone when tab changes.
+
+⸻
+
+Let me know if you want this exported as smriti_tone_adjustment_replit.md. You can copy-paste it directly into the Replit issue or chat.
