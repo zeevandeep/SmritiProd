@@ -1,0 +1,65 @@
+Here’s a single, clean copy-paste block with all the diagnostic questions:
+
+⸻
+
+Hi Replit Support,
+
+I’m still experiencing a scroll issue in my app where the last few lines of text are being hidden behind the fixed input container at the bottom. I’ve reviewed your suggested implementation, but the issue persists. To help debug this properly, I have a few specific questions:
+
+⸻
+
+1. What exact DOM elements are included in your 162px height calculation?
+Please provide a breakdown including:
+	•	.input-wrapper height (with padding/margin)
+	•	.bottom-nav height
+	•	Any extra padding or spacing applied via container or wrapper elements
+
+⸻
+
+2. When exactly is scrollToBottom() being called?
+Are you ensuring it runs after full DOM rendering by using any of the following?
+	•	requestAnimationFrame()
+	•	MutationObserver on .chat-messages
+	•	A setTimeout() with minimum 100ms delay
+Or is it firing immediately after message insert?
+
+⸻
+
+3. Have you tested the layout on mobile, especially Safari on iOS?
+Does your implementation account for:
+	•	env(safe-area-inset-bottom)?
+	•	Keyboard-triggered viewport shifts?
+	•	Zoom or system UI overlays?
+
+⸻
+
+4. What layout strategy are you using for the .chat-messages container?
+Specifically:
+	•	Is it inside a flexbox or grid layout?
+	•	Is the scroll area fixed height with overflow-y: auto?
+	•	Does position: fixed on the input block affect content flow?
+
+⸻
+
+5. Are you applying any scroll-margin-bottom or scroll-padding-bottom to the last message element?
+For example:
+
+.chat-message:last-child {
+  scroll-margin-bottom: 24px;
+}
+
+If not, could this be part of the issue?
+
+⸻
+
+6. Can you confirm whether global styles, default Replit styles, or wrapper divs are injecting unexpected spacing or clipping?
+Is there any CSS or container behavior that could be swallowing final padding or modifying scroll height dynamically?
+
+⸻
+
+7. Would you be open to temporarily increasing the padding-bottom to 240px or adding a toggle so I can validate scroll behavior with that setting?
+I’d like to test this directly to confirm whether the issue resolves fully with slightly more buffer.
+
+⸻
+
+Thanks — please help confirm these details so we can get this resolved cleanly.
