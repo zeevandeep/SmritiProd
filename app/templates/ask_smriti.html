@@ -72,7 +72,8 @@
             flex: 1;
             overflow-y: auto;
             padding: 20px;
-            padding-bottom: 160px; /* Space for input area + bottom nav */
+            padding-bottom: 210px; /* Precise calculation: 15px(top) + 62px(wrapper) + 85px(bottom) + 20px(buffer) + 28px(extra safety) */
+            scroll-behavior: smooth;
         }
 
         .message {
@@ -556,9 +557,11 @@
             }
 
             scrollToBottom() {
-                // Immediately scroll to bottom with smooth behavior
+                // Enhanced scroll with delay to ensure DOM updates and proper positioning
                 requestAnimationFrame(() => {
-                    this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+                    setTimeout(() => {
+                        this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+                    }, 50);
                 });
             }
         }
