@@ -32,14 +32,14 @@
 #smriti-navbar .nav-link:hover,
 #smriti-navbar .nav-link:focus {
     color: var(--primary-color) !important;
-    background-color: rgba(230, 126, 34, 0.1) !important;
+    background-color: rgba(74, 93, 107, 0.1) !important;
     border-radius: 4px !important;
 }
 
 #smriti-navbar .nav-link.active {
     color: var(--primary-color) !important;
     font-weight: 600 !important;
-    background-color: rgba(230, 126, 34, 0.15) !important;
+    background-color: rgba(74, 93, 107, 0.15) !important;
     border-radius: 4px !important;
 }
 
