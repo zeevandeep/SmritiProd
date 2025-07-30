@@ -76,9 +76,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: var(--primary-gradient);
-            color: white;
-            box-shadow: 0 4px 15px rgba(104, 104, 230, 0.4);
+            background: #e7d6c4;
+            color: #3a3a3a;
+            box-shadow: 0 4px 15px rgba(231, 214, 196, 0.4);
             margin: 0 auto 15px;
             transition: transform 0.2s, box-shadow 0.2s;
         }
@@ -110,13 +110,13 @@
         }
         
         .toggle-btn.active {
-            background: var(--primary-gradient);
-            color: white;
-            box-shadow: 0 2px 4px rgba(104, 104, 230, 0.2);
+            background: #e7d6c4;
+            color: #3a3a3a;
+            box-shadow: 0 2px 4px rgba(231, 214, 196, 0.3);
         }
         
         .toggle-btn:hover:not(.active) {
-            background-color: rgba(104, 104, 230, 0.1);
+            background-color: #dfcdc0;
         }
         
         .text-input-area {
@@ -200,9 +200,9 @@
         }
         
         @keyframes pulse {
-            0% { transform: scale(1); box-shadow: 0 4px 15px rgba(230, 126, 34, 0.4); }
-            50% { transform: scale(1.05); box-shadow: 0 8px 20px rgba(243, 156, 18, 0.6); }
-            100% { transform: scale(1); box-shadow: 0 4px 15px rgba(230, 126, 34, 0.4); }
+            0% { transform: scale(1); box-shadow: 0 4px 15px rgba(231, 214, 196, 0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 8px 20px rgba(223, 205, 192, 0.6); }
+            100% { transform: scale(1); box-shadow: 0 4px 15px rgba(231, 214, 196, 0.4); }
         }
         
         @keyframes waveform {
@@ -250,15 +250,17 @@
         
         /* Button styles */
         .btn-primary {
-            background: var(--primary-gradient);
+            background: #e7d6c4;
+            color: #3a3a3a;
             border: none;
-            box-shadow: 0 4px 6px rgba(230, 126, 34, 0.2);
+            box-shadow: 0 4px 6px rgba(231, 214, 196, 0.2);
             transition: all 0.3s ease;
         }
         
         .btn-primary:hover, .btn-primary:focus {
-            background: linear-gradient(45deg, #d35400, #e67e22);
-            box-shadow: 0 6px 8px rgba(230, 126, 34, 0.3);
+            background: #dfcdc0;
+            color: #3a3a3a;
+            box-shadow: 0 6px 8px rgba(231, 214, 196, 0.3);
             transform: translateY(-1px);
         }
         
@@ -314,8 +316,8 @@
     <div class="container journal-container">
         {% if display_name %}
         <div class="welcome-message mb-3">
-            <h2 class="fs-4 mb-2" style="color: var(--primary-color);">
-                Welcome, {{ display_name }}!
+            <h2 class="fs-5 mb-2" style="color: #5c5c5c;">
+                Hi {{ display_name.split()[0] }}.
             </h2>
             <p class="text-muted">Record your thoughts and let Smriti help you gain insights.</p>
         </div>
