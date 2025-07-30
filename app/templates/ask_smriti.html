@@ -42,13 +42,12 @@
         }
 
         .chat-container {
-            display: flex;
-            flex-direction: column;
+            display: grid;
+            grid-template-rows: auto 1fr auto; /* header, messages, input+nav */
             height: 100vh;
             max-width: 800px;
             margin: 0 auto;
             background-color: var(--background-primary);
-            position: relative;
         }
 
         /* Header */
@@ -70,15 +69,10 @@
 
         /* Chat Messages Area */
         .chat-messages {
-            flex: 1;
             overflow-y: auto;
             overflow-x: hidden;
             padding: 20px;
-            padding-bottom: 230px; /* Covers ~195px overlay + safety buffer */
             scroll-behavior: smooth;
-            scroll-padding-bottom: 40px; /* Browser-native scroll buffer */
-            min-height: 0; /* Allow flex shrinking */
-            height: 0; /* Force flex to calculate height */
         }
 
         .message {
@@ -87,9 +81,9 @@
             animation: fadeIn 0.3s ease-in;
         }
 
-        /* Ensure last message never sits flush against input box */
+        /* Clean spacing for last message */
         .message:last-child {
-            scroll-margin-bottom: 32px;
+            margin-bottom: 32px;
         }
 
         .message.user {
@@ -124,17 +118,10 @@
 
         /* Chat Input Area */
         .chat-input-container {
-            position: fixed;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 100%;
-            max-width: 800px;
             background-color: var(--background-primary);
             border-top: 1px solid var(--border-color);
             padding: 15px 20px;
             padding-bottom: 85px; /* Space for bottom nav */
-            z-index: 1000;
         }
 
         .input-wrapper {
@@ -568,11 +555,11 @@
             }
 
             scrollToBottom() {
-                // Proper scroll timing for long DOM insertions and GPT responses
+                // Clean scroll with proper grid layout - no overlay interference
                 requestAnimationFrame(() => {
                     setTimeout(() => {
                         this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
-                    }, 120); // Increased for reliable rendering after complex content
+                    }, 50); // Reduced since layout is now proper
                 });
             }
         }
