@@ -41,7 +41,13 @@
         
         body {
             font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: radial-gradient(circle at top, #fdf2f0 0%, #fcf9f8 100%);
+            background: #f5f7fa;
+        }
+
+        /* Journal page specific bottom navigation active state */
+        .bottom-nav-item.active {
+            color: #3b4b5a !important;
+            background-color: #e6f1f7 !important;
         }
         
         .journal-container {
@@ -77,15 +83,15 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #dbc0b2;
-            color: #5b4d48;
-            box-shadow: 0 4px 15px rgba(219, 192, 178, 0.4);
+            background: #b8d7ea;
+            color: #3b4b5a;
+            box-shadow: 0 4px 15px rgba(184, 215, 234, 0.4);
             margin: 0 auto 15px;
             transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
         }
         
         .mic-btn:hover {
-            background-color: #dfc6bb;
+            background-color: #a8cde3;
         }
         
         .mic-btn:active {
@@ -123,13 +129,13 @@
         }
         
         .toggle-btn.active {
-            background: #eacfc4;
-            color: #5b4d48;
-            box-shadow: 0 2px 4px rgba(234, 207, 196, 0.3);
+            background: #d0e6f5;
+            color: #3b4b5a;
+            box-shadow: 0 2px 4px rgba(208, 230, 245, 0.3);
         }
         
         .toggle-btn:hover:not(.active) {
-            background-color: #dfc6bb;
+            background-color: #c8dff2;
         }
         
         .text-input-area {
@@ -213,9 +219,9 @@
         }
         
         @keyframes pulse {
-            0% { transform: scale(1); box-shadow: 0 4px 15px rgba(219, 192, 178, 0.4); }
-            50% { transform: scale(1.05); box-shadow: 0 8px 20px rgba(234, 207, 196, 0.6); }
-            100% { transform: scale(1); box-shadow: 0 4px 15px rgba(219, 192, 178, 0.4); }
+            0% { transform: scale(1); box-shadow: 0 4px 15px rgba(184, 215, 234, 0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 8px 20px rgba(208, 230, 245, 0.6); }
+            100% { transform: scale(1); box-shadow: 0 4px 15px rgba(184, 215, 234, 0.4); }
         }
         
         @keyframes waveform {
@@ -243,7 +249,7 @@
         
         .status-indicator {
             font-size: 14px;
-            color: #758189;
+            color: #5c6e76;
             font-style: italic;
             text-align: center;
             margin-top: 8px;
@@ -263,17 +269,17 @@
         
         /* Button styles */
         .btn-primary {
-            background: #eacfc4;
-            color: #5b4d48;
+            background: #d0e6f5;
+            color: #3b4b5a;
             border: none;
-            box-shadow: 0 4px 6px rgba(234, 207, 196, 0.2);
+            box-shadow: 0 4px 6px rgba(208, 230, 245, 0.2);
             transition: all 0.3s ease;
         }
         
         .btn-primary:hover, .btn-primary:focus {
-            background: #dfc6bb;
-            color: #5b4d48;
-            box-shadow: 0 6px 8px rgba(234, 207, 196, 0.3);
+            background: #c8dff2;
+            color: #3b4b5a;
+            box-shadow: 0 6px 8px rgba(208, 230, 245, 0.3);
             transform: translateY(-1px);
         }
         
@@ -352,7 +358,7 @@
                     </button>
                 </div>
                 
-                <p id="instructionText" class="card-text">Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.</p>
+                <p id="instructionText" class="card-text" style="color: #5c6e76;">Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.</p>
                 
                 <!-- Voice Input Area -->
                 <div id="voiceInputArea" class="voice-input-section">
@@ -677,7 +683,7 @@
                 micButton.style.display = 'inline-flex';
                 statusIndicator.textContent = 'Paused. Ready when you are.';
                 statusIndicator.className = 'status-indicator text-sm fst-italic';
-                statusIndicator.style.color = '#758189';
+                statusIndicator.style.color = '#5c6e76';
                 instructionText.style.display = 'block';
             }
         }
@@ -689,7 +695,7 @@
             micButton.style.display = 'inline-flex';
             statusIndicator.textContent = 'Recording stopped. Tap to begin again.';
             statusIndicator.className = 'status-indicator text-sm fst-italic';
-            statusIndicator.style.color = '#758189';
+            statusIndicator.style.color = '#5c6e76';
             instructionText.style.display = 'block';
             
             // Update security message visibility
