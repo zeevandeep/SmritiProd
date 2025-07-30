@@ -41,6 +41,7 @@
         
         body {
             font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: radial-gradient(circle at top, #fdf2f0 0%, #fcf9f8 100%);
         }
         
         .journal-container {
@@ -76,11 +77,23 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #e7d6c4;
-            color: #3a3a3a;
-            box-shadow: 0 4px 15px rgba(231, 214, 196, 0.4);
+            background: #dbc0b2;
+            color: #5b4d48;
+            box-shadow: 0 4px 15px rgba(219, 192, 178, 0.4);
             margin: 0 auto 15px;
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+        }
+        
+        .mic-btn:hover {
+            background-color: #dfc6bb;
+        }
+        
+        .mic-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .mic-btn i {
+            font-size: 2.2rem;
         }
         
         .input-mode-toggle {
@@ -110,13 +123,13 @@
         }
         
         .toggle-btn.active {
-            background: #e7d6c4;
-            color: #3a3a3a;
-            box-shadow: 0 2px 4px rgba(231, 214, 196, 0.3);
+            background: #eacfc4;
+            color: #5b4d48;
+            box-shadow: 0 2px 4px rgba(234, 207, 196, 0.3);
         }
         
         .toggle-btn:hover:not(.active) {
-            background-color: #dfcdc0;
+            background-color: #dfc6bb;
         }
         
         .text-input-area {
@@ -200,9 +213,9 @@
         }
         
         @keyframes pulse {
-            0% { transform: scale(1); box-shadow: 0 4px 15px rgba(231, 214, 196, 0.4); }
-            50% { transform: scale(1.05); box-shadow: 0 8px 20px rgba(223, 205, 192, 0.6); }
-            100% { transform: scale(1); box-shadow: 0 4px 15px rgba(231, 214, 196, 0.4); }
+            0% { transform: scale(1); box-shadow: 0 4px 15px rgba(219, 192, 178, 0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 8px 20px rgba(234, 207, 196, 0.6); }
+            100% { transform: scale(1); box-shadow: 0 4px 15px rgba(219, 192, 178, 0.4); }
         }
         
         @keyframes waveform {
@@ -230,7 +243,7 @@
         
         .status-indicator {
             font-size: 14px;
-            color: var(--text-muted);
+            color: #758189;
             font-style: italic;
             text-align: center;
             margin-top: 8px;
@@ -250,17 +263,17 @@
         
         /* Button styles */
         .btn-primary {
-            background: #e7d6c4;
-            color: #3a3a3a;
+            background: #eacfc4;
+            color: #5b4d48;
             border: none;
-            box-shadow: 0 4px 6px rgba(231, 214, 196, 0.2);
+            box-shadow: 0 4px 6px rgba(234, 207, 196, 0.2);
             transition: all 0.3s ease;
         }
         
         .btn-primary:hover, .btn-primary:focus {
-            background: #dfcdc0;
-            color: #3a3a3a;
-            box-shadow: 0 6px 8px rgba(231, 214, 196, 0.3);
+            background: #dfc6bb;
+            color: #5b4d48;
+            box-shadow: 0 6px 8px rgba(234, 207, 196, 0.3);
             transform: translateY(-1px);
         }
         
@@ -662,7 +675,9 @@
                 clearInterval(timerInterval);
                 recordingState.style.display = 'none';
                 micButton.style.display = 'inline-flex';
-                statusIndicator.textContent = 'Recording cancelled. Click to start again.';
+                statusIndicator.textContent = 'Paused. Ready when you are.';
+                statusIndicator.className = 'status-indicator text-sm fst-italic';
+                statusIndicator.style.color = '#758189';
                 instructionText.style.display = 'block';
             }
         }
@@ -672,7 +687,9 @@
             // Reset UI
             transcriptContainer.style.display = 'none';
             micButton.style.display = 'inline-flex';
-            statusIndicator.textContent = 'Journal entry discarded. Click to start a new recording.';
+            statusIndicator.textContent = 'Recording stopped. Tap to begin again.';
+            statusIndicator.className = 'status-indicator text-sm fst-italic';
+            statusIndicator.style.color = '#758189';
             instructionText.style.display = 'block';
             
             // Update security message visibility

@@ -1,0 +1,105 @@
+Here’s your next wave of instructions to send Replit — designed to elevate the emotional tone and fix the visual mood without breaking structure.
+
+⸻
+
+✅ Smriti UI Refinement: Color & Emotion Update (Phase 2)
+
+⸻
+
+🎯 Goal:
+
+Fix the emotional blandness in the journal UI.
+Move from “washed-out beige” to a tone that feels reflective, soft, and warm — without becoming pastel or corporate.
+
+⸻
+
+🪄 Implementation Instructions
+
+⸻
+
+1. 🎨 Update Color Palette (Locally Scoped to Journal Page)
+
+🔁 Replace:
+
+Element	Current Color	New Color
+Page background	#fdf6f2	#fdf2f0 (soft rose-wash)
+Voice button (selected)	#e7d6c4	#eacfc4 (warm clay pink)
+Mic circle	#e7d6c4	#dbc0b2 (earthy taupe)
+Mic icon inside	#3a3a3a	#5b4d48 (charcoal brown)
+Subtext / secondary text	#6b7280 or gray	#758189 (slate-gray)
+
+🧠 Apply these only to the journal recording view, not globally.
+
+⸻
+
+2. 🧘‍♂️ Add Background Gradient to Journal Page
+
+Replace flat color with a radial gradient to add softness:
+
+background: radial-gradient(circle at top, #fdf2f0 0%, #fcf9f8 100%);
+
+🎯 This creates a visual “halo” around the journal input zone — psychologically feels more like a sacred space.
+
+⸻
+
+3. 🎤 Mic Icon Sizing & Contrast
+	•	Slightly increase mic icon size by 10–15%
+	•	Ensure contrast between icon and circle — use:
+
+color: #5b4d48;
+
+
+
+⸻
+
+4. ✍️ Update Feedback Message Copy (Optional)
+
+Replace:
+
+Recording cancelled. Click to start again.
+
+With:
+
+Paused. Ready when you are.
+Or
+Recording stopped. Tap to begin again.
+
+Use text-sm italic text-slate-600
+
+⸻
+
+5. 🟠 Remove Remaining Orange Shadows or Borders
+
+Check for any lingering text-orange-500, border-orange-500, or hover:bg-orange-100.
+Replace with:
+	•	#d4a087 (soft terracotta for accents)
+	•	#f4ebe6 (hover backgrounds)
+	•	Or match the updated clay tones
+
+⸻
+
+6. 🧪 Optional — Voice Button Hover/Active States
+
+Add:
+
+.voice-button:hover {
+  background-color: #dfc6bb;
+}
+
+.voice-button:active {
+  transform: scale(0.98);
+}
+
+Gives a slight “touch” response without feeling like a CTA.
+
+⸻
+
+🧾 Notes
+	•	Do not change login/auth page — it’s already perfect
+	•	These changes are scoped to journal entry view only
+	•	These are aesthetic polish updates — no layout or functional refactors
+	•	Use inline or scoped CSS, not global Tailwind themes
+
+⸻
+
+Let me know if you want this exported as smriti_color_phase2.md or want a Figma palette to share with them.
