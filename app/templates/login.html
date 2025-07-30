@@ -20,9 +20,10 @@
         
         body {
             padding-bottom: 2rem;
-            background-color: var(--background-light);
+            background: linear-gradient(135deg, #fffaf7 0%, #f8f5f1 100%);
             color: var(--text-color);
             font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            min-height: 100vh;
         }
         
         .form-container {
@@ -229,8 +230,14 @@
     <div class="container mt-5">
         <div class="row">
             <div class="col-12">
-                <h1 class="mb-3 text-center" style="color: var(--primary-color); font-weight: 700;">Sign In to Smriti</h1>
-                <p class="mb-4 text-center" style="color: var(--text-muted);">Secure access with your Google account</p>
+                <!-- Gentle Smriti Logo -->
+                <div class="text-center mb-4">
+                    <img src="/static/icon-192.png" alt="Smriti" style="width: 48px; height: 48px; opacity: 0.8;">
+                </div>
+                
+                <div class="text-center mb-5">
+                    <h1 class="mb-2" style="color: var(--text-color); font-weight: 400; font-size: 1.5rem;">A quiet space to understand yourself</h1>
+                </div>
                 
                 <div class="form-container">
                     {% if error %}
@@ -252,12 +259,19 @@
                         {% endfor %}
                     {% endif %}
                     
-                    <div class="card">
-                        <div class="card-body text-center">
-                            <!-- Large Google Sign-In Button -->
-                            <div class="d-grid gap-3 mb-4">
-                                <button onclick="handleGoogleLogin()" class="btn btn-google btn-lg" style="padding: 1rem 2rem; font-size: 1.1rem;">
-                                    <svg class="google-icon" viewBox="0 0 24 24" style="width: 24px; height: 24px;">
+                    <!-- Floating Soft Card -->
+                    <div class="card" style="border: none; box-shadow: 0 20px 40px rgba(0,0,0,0.08); border-radius: 20px; backdrop-filter: blur(10px);">
+                        <div class="card-body text-center" style="padding: 3rem 2.5rem;">
+                            
+                            <!-- Gentle messaging above button -->
+                            <p class="mb-4" style="color: var(--text-muted); font-size: 1rem; font-weight: 300; line-height: 1.5;">
+                                No passwords. Just your voice.
+                            </p>
+                            
+                            <!-- Google Sign-In Button -->
+                            <div class="d-grid mb-4">
+                                <button onclick="handleGoogleLogin()" class="btn btn-google btn-lg" style="padding: 1.2rem 2rem; font-size: 1rem; border-radius: 12px; font-weight: 500;">
+                                    <svg class="google-icon" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
                                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                                         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -267,16 +281,19 @@
                                 </button>
                             </div>
                             
-                            <p class="text-muted mb-3" style="font-size: 0.9rem;">
-                                Simple, secure, and fast authentication with your Google account
+                            <!-- Privacy assurance -->
+                            <p class="text-muted small mb-0" style="font-size: 0.85rem; font-weight: 300; line-height: 1.4;">
+                                Everything you say stays with you.<br>
+                                Fully encrypted, fully yours.
                             </p>
-                            
-                            <hr class="my-4">
-                            
-                            <div class="text-center">
-                                <p>Don't have an account? <a href="/signup">Sign Up</a></p>
-                            </div>
                         </div>
+                    </div>
+                    
+                    <!-- Bottom navigation - subtle and faded -->
+                    <div class="text-center mt-4">
+                        <small style="color: var(--text-muted); opacity: 0.6;">
+                            Don't have an account? <a href="/signup" style="color: var(--primary-color); text-decoration: none; opacity: 0.8;">Join Smriti</a>
+                        </small>
                     </div>
                 </div>
             </div>
