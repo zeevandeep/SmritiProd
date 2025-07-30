@@ -341,12 +341,12 @@ class SmritiTour {
                 text-align: center;
                 z-index: 10000;
                 max-width: 400px;
-                border: 2px solid #ff6b35;
+                border: 2px solid #4a5d6b;
             ">
-                <h3 style="color: #ff6b35; margin-bottom: 16px;">Welcome Aboard! 🎉</h3>
+                <h3 style="color: #4a5d6b; margin-bottom: 16px;">Welcome Aboard! 🎉</h3>
                 <p style="margin-bottom: 20px;">You're all set to start your emotional journaling journey with Smriti.</p>
                 <button onclick="this.parentElement.parentElement.remove()" style="
-                    background: #ff6b35;
+                    background: #4a5d6b;
                     color: white;
                     border: none;
                     padding: 12px 24px;
