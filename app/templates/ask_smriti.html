@@ -72,14 +72,20 @@
             flex: 1;
             overflow-y: auto;
             padding: 20px;
-            padding-bottom: 210px; /* Precise calculation: 15px(top) + 62px(wrapper) + 85px(bottom) + 20px(buffer) + 28px(extra safety) */
+            padding-bottom: 230px; /* Covers ~195px overlay + safety buffer */
             scroll-behavior: smooth;
+            scroll-padding-bottom: 40px; /* Browser-native scroll buffer */
         }
 
         .message {
             margin-bottom: 20px;
             display: flex;
             animation: fadeIn 0.3s ease-in;
+        }
+
+        /* Ensure last message never sits flush against input box */
+        .message:last-child {
+            scroll-margin-bottom: 32px;
         }
 
         .message.user {
@@ -557,11 +563,11 @@
             }
 
             scrollToBottom() {
-                // Enhanced scroll with delay to ensure DOM updates and proper positioning
+                // Proper scroll timing for long DOM insertions and GPT responses
                 requestAnimationFrame(() => {
                     setTimeout(() => {
                         this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
-                    }, 50);
+                    }, 120); // Increased for reliable rendering after complex content
                 });
             }
         }
