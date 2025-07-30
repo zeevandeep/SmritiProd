@@ -1,0 +1,91 @@
+Here is your final task list — precise, complete, and ready to ship the Smriti Auth Page.
+
+⸻
+
+✅ Final Task List: Smriti Google Auth Page
+
+🔨 1. Remove Redundant Text
+	•	❌ Delete:
+
+Already have an account? Sign in
+
+
+	•	🧠 Why: There’s only one flow (Google). That line creates confusion and serves no purpose.
+
+⸻
+
+✍️ 2. Update Card Text for Clarity + Emotion
+	•	❌ Remove “Join Smriti” (ambiguous: sign in or sign up?)
+	•	✅ Optional replacement title (inside card):
+	•	Start your journey
+	•	Step inside
+	•	Your space begins here
+	•	Or leave no title at all (Google button is strong enough)
+
+⸻
+
+🔘 3. Google Button = Single Entry Point
+	•	Keep button label as:
+
+[G] Continue with Google
+
+
+	•	Make sure:
+	•	New users are created silently
+	•	Existing users are logged in
+	•	Both land on the same post-login experience (no branching)
+
+⸻
+
+💬 4. Below Button: Soft Emotional Reassurance
+
+Subtext (centered, light gray):
+
+No passwords. Just your voice.
+Everything you say stays with you. Fully encrypted, fully yours.
+
+
+⸻
+
+🎨 5. Micro Design Polish
+	•	Add 8–12px margin-bottom below logo (so headline breathes)
+	•	Add 8px vertical spacing between optional title and button
+	•	Add hover: underline on Google button (subtle)
+	•	Add hover: opacity: 0.85; on version tag if clickable
+
+⸻
+
+🧼 6. Remove All Extra Visual Noise
+	•	No login/signup toggles
+	•	No alternate flows
+	•	No email/password options
+	•	No extra “what is Smriti” explanations here
+
+Just: logo → calm text → Google → done.
+
+⸻
+
+🧾 7. Version Indicator
+
+Bottom of page, in faint gray:
+
+v0.1 – Early Access
+
+Optional: Add this as text-xs text-gray-400 mt-8 text-center
+
+⸻
+
+🧪 8. Final QA Checklist
+
+Test	Should Pass
+First-time user	Authenticates + lands inside app
+Returning user	Authenticates + lands inside app
+No account	No confusion, no separate signup UI
+Mobile view	Button and spacing still centered
+Typography	No text overlaps or crowding
+Emotion	Feels private, soft, trustworthy
+
+
+⸻
+
+Let me know if you want this turned into a .md spec or pasted into your repo as auth_page_final.md.
