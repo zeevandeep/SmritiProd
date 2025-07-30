@@ -5,16 +5,18 @@
     --primary-light: #F4A261;  /* Warmer, less neon orange */
     --primary-dark: #D1865E;   /* Earthy orange for subtle accents */
     
-    /* Neutral Colors - Emotional Sanctuary */
-    --soft-gray: #B3C6CE;      /* Soft blue-gray for active states */
-    --warm-gray: #D7DEE2;      /* Dusty blue-gray for backgrounds */
-    --light-gray: #E5E5E5;     /* Inactive backgrounds */
-    --active-icon: #B3C6CE;    /* Soft active states */
-    --hover-accent: #D7DEE2;   /* Gentle hover states */
+    /* Neutral Colors - Cleaner Emotional Sanctuary */
+    --soft-gray: #A8C0C6;      /* Voice toggle active state */
+    --inactive-gray: #F3F3F3;  /* Text toggle inactive background */
+    --border-gray: #D0D0D0;    /* Clean borders */
+    --nav-inactive: #9C9C9C;   /* Bottom nav inactive icons */
+    --nav-active-bg: #F2F2F2;  /* Bottom nav active background */
+    --active-icon: #A8C0C6;    /* Soft active states */
+    --hover-accent: #F3F3F3;   /* Gentle hover states */
     
     /* Header Colors - Gentle Contrast */
     --header-color: #3C3C3C;   /* Soft charcoal, never full black */
-    --muted-text: #3C3C3C;     /* Consistent with header */
+    --muted-text: #444444;     /* Slightly lighter for inactive elements */
     
     /* Background Colors - Stillness */
     --background-light: #FAFAFA;  /* Main background - no gradients */
