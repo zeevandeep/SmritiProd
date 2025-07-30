@@ -1,0 +1,115 @@
+Perfect. Here’s the complete, final Smriti Auth Page Update Brief — cleanly structured for handoff to any designer or developer.
+
+⸻
+
+✅ Smriti Auth Page: Final Implementation Spec
+
+🎯 Goal
+
+Redesign the Google-only login page to:
+	•	Welcome first-time users clearly (“Join Smriti”)
+	•	Maintain emotional intimacy and trust
+	•	Fix flow, spacing, and visual balance
+	•	Reflect Smriti’s tone: calm, safe, soft, non-performative
+
+⸻
+
+🧱 1. Final Layout Structure
+
+Top → Bottom Flow:
+
+Smriti logo
+Main emotional headline
+[White card]
+   └─ Title: Join Smriti
+   └─ Google button
+   └─ Subtext: No passwords. Just your voice.
+   └─ Reassurance: Fully encrypted, fully yours.
+Footer text: Already have an account? Sign in
+
+
+⸻
+
+✍️ 2. Updated Copy
+
+✅ Main Headline (outside card)
+
+A quiet space to understand yourself
+
+✅ Inside Card
+	•	Title: Join Smriti
+	•	Button (unchanged): Continue with Google
+	•	Subtext (smaller): No passwords. Just your voice.
+	•	Security line (extra small): Everything you say stays with you. Fully encrypted, fully yours.
+
+✅ Footer
+
+Already have an account? Sign in
+→ Make “Sign in” a subtle but tappable link
+
+⸻
+
+🎨 3. Design System & Spacing
+
+Element	Spec
+Logo	w-10 h-10, mt-6
+Headline	text-2xl, text-gray-800, mb-2
+Card	bg-white, rounded-2xl, shadow-md, px-8 py-6, max-w-sm, text-center, mt-6
+Title inside card	text-lg, font-medium, mb-4
+Button	Google OAuth styling + w-full, py-2, rounded-md, text-sm
+Subtext	text-sm, text-gray-500, mt-4
+Security line	text-xs, text-gray-400, mt-1
+Footer text	text-sm, text-gray-400, mt-6
+
+
+⸻
+
+⚠️ 4. Key Functional Updates
+	•	✅ Remove: “Don’t have an account?” link from bottom
+	•	✅ Add: “Join Smriti” as main card header
+	•	✅ Google button = both login + signup — ensure backend handles it seamlessly
+	•	✅ Use centralized layout (not left-aligned) for all elements
+	•	✅ Ensure button is primary focus, large and visually weighted
+
+⸻
+
+✨ 5. Optional Aesthetic Polish (Low-Effort, High Impact)
+	•	Add subtle radial gradient behind card:
+background: radial-gradient(ellipse at center, #fefaf7, #fafafa);
+	•	Animate Smriti logo (soft glow or shimmer loop, SVG preferred)
+	•	Add version tag below footer:
+“v0.1 – Early Access”, faded gray, very small
+	•	On Join/Sign in link hover, use subtle fade-in underline:
+
+a:hover {
+  text-decoration: underline;
+  transition: 0.2s ease;
+}
+
+
+
+⸻
+
+✅ What’s Already Good (Keep As-Is)
+	•	Google button implementation
+	•	Font system (if current is Inter or SF UI — don’t switch)
+	•	Soft, neutral color scheme
+	•	No username/password — stay with Google-only for now
+
+⸻
+
+📦 Optional Component Refactor (if rebuilding)
+
+Use Tailwind + Alpine/React OR simple HTML/CSS with this flow:
+
+<div class="flex flex-col items-center justify-center min-h-screen ...">
+  [logo]
+  [headline]
+  [white card]
+  [footer nav]
+</div>
+
+
+⸻
+
+Let me know if you want this exported as auth_page_update.md for Git, or bundled with example code.

@@ -20,7 +20,7 @@
         
         body {
             padding-bottom: 2rem;
-            background: linear-gradient(135deg, #fffaf7 0%, #f8f5f1 100%);
+            background: radial-gradient(ellipse at center, #fefaf7, #fafafa);
             color: var(--text-color);
             font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
             min-height: 100vh;
@@ -260,7 +260,7 @@
                     {% endif %}
                     
                     <!-- Floating Soft Card -->
-                    <div class="card" style="border: none; box-shadow: 0 20px 40px rgba(0,0,0,0.08); border-radius: 20px; backdrop-filter: blur(10px);">
+                    <div class="card" style="border: none; box-shadow: 0 20px 40px rgba(0,0,0,0.08); border-radius: 20px; backdrop-filter: blur(10px); background: white;">
                         <div class="card-body text-center" style="padding: 3rem 2.5rem;">
                             
                             <!-- Gentle messaging above button -->
@@ -290,10 +290,15 @@
                     </div>
                     
                     <!-- Bottom navigation - subtle and faded -->
-                    <div class="text-center mt-4">
-                        <small style="color: var(--text-muted); opacity: 0.6;">
-                            Don't have an account? <a href="/signup" style="color: var(--primary-color); text-decoration: none; opacity: 0.8;">Join Smriti</a>
+                    <div class="text-center mt-6">
+                        <small style="color: #9ca3af; font-size: 0.875rem;">
+                            Don't have an account? <a href="/signup" style="color: var(--primary-color); text-decoration: none; transition: all 0.2s ease;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Join Smriti</a>
                         </small>
+                    </div>
+                    
+                    <!-- Version tag -->
+                    <div class="text-center mt-4">
+                        <small style="color: #d1d5db; font-size: 0.75rem;">v0.1 – Early Access</small>
                     </div>
                 </div>
             </div>
