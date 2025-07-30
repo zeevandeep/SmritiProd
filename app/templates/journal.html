@@ -26,11 +26,11 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     
     <!-- Shared CSS Variables -->
-    <link rel="stylesheet" href="/static/css/variables.css?v=4.0">
+    <link rel="stylesheet" href="/static/css/variables.css?v=5.0">
     <!-- Shared Navbar Styles -->
-    <link rel="stylesheet" href="/static/css/navbar.css?v=4.0">
+    <link rel="stylesheet" href="/static/css/navbar.css?v=5.0">
     <!-- Bottom Navigation Styles -->
-    <link rel="stylesheet" href="/static/css/bottom_nav.css?v=4.0">
+    <link rel="stylesheet" href="/static/css/bottom_nav.css?v=5.0">
 
     <style>
         
@@ -83,9 +83,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: var(--accent-color);
-            color: var(--header-color);
-            box-shadow: 0 4px 15px rgba(163, 213, 224, 0.4);
+            background: var(--primary-color);
+            color: white;
+            box-shadow: var(--mic-shadow);
             margin: 0 auto 15px;
             transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
         }
@@ -116,8 +116,8 @@
             flex: 1;
             padding: 8px 16px;
             border: none;
-            border-radius: 6px;
-            background: transparent;
+            border-radius: 8px;
+            background: var(--light-gray);
             color: var(--text-color);
             font-size: 14px;
             font-weight: 500;
@@ -129,13 +129,14 @@
         }
         
         .toggle-btn.active {
-            background: var(--accent-color);
-            color: var(--header-color);
-            box-shadow: 0 2px 4px rgba(163, 213, 224, 0.3);
+            background: var(--soft-gray);
+            color: white;
+            box-shadow: 0 2px 4px rgba(179, 198, 206, 0.3);
+            border-radius: 8px;
         }
         
         .toggle-btn:hover:not(.active) {
-            background-color: var(--accent-light);
+            background-color: var(--light-gray);
         }
         
         .text-input-area {

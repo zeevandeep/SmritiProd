@@ -4,7 +4,7 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: white;
+    background: var(--surface-bg);
     border-top: 1px solid #e9ecef;
     display: flex;
     justify-content: space-between;
@@ -19,7 +19,7 @@
     flex-direction: column;
     align-items: center;
     text-decoration: none;
-    color: #9aa5ae;
+    color: var(--text-secondary);
     padding: 8px 12px;
     border-radius: 8px;
     transition: all 0.3s ease;
@@ -46,7 +46,7 @@
 
 .bottom-nav-item.active {
     color: var(--header-color);
-    background-color: var(--accent-light);
+    background-color: var(--warm-gray);
 }
 
 /* Add bottom padding to body to prevent content from being hidden behind bottom nav */

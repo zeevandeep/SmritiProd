@@ -1,37 +1,38 @@
-/* Shared CSS Variables for Smriti */
+/* Shared CSS Variables for Smriti - Emotional Sanctuary Palette */
 :root {
-    /* Primary Colors - Warm Tangerine for Actions */
-    --primary-color: #FF914D;
-    --primary-light: #FFB380;
-    --primary-dark: #E6753A;
+    /* Primary Colors - Soft & Sacred (Orange only for mic CTA) */
+    --primary-color: #FF914D;  /* Orange only for mic button */
+    --primary-light: #F4A261;  /* Warmer, less neon orange */
+    --primary-dark: #D1865E;   /* Earthy orange for subtle accents */
     
-    /* Accent Colors - Sky Mist Blue for UI Elements */
-    --accent-color: #A3D5E0;
-    --accent-light: #C4E4ED;
-    --accent-dark: #82C5D3;
-    --active-icon: #A3D5E0;
-    --hover-accent: #C4E4ED;
+    /* Neutral Colors - Emotional Sanctuary */
+    --soft-gray: #B3C6CE;      /* Soft blue-gray for active states */
+    --warm-gray: #D7DEE2;      /* Dusty blue-gray for backgrounds */
+    --light-gray: #E5E5E5;     /* Inactive backgrounds */
+    --active-icon: #B3C6CE;    /* Soft active states */
+    --hover-accent: #D7DEE2;   /* Gentle hover states */
     
-    /* Header Colors - Charcoal Blue for Headlines */
-    --header-color: #36454F;
-    --muted-text: #36454F;
+    /* Header Colors - Gentle Contrast */
+    --header-color: #3C3C3C;   /* Soft charcoal, never full black */
+    --muted-text: #3C3C3C;     /* Consistent with header */
     
-    /* Background Colors */
-    --background-light: #F8FAFC;
-    --background-card: #ffffff;
-    --surface-bg: #F8FAFC;
-    --bg-light: #F8FAFC;
+    /* Background Colors - Stillness */
+    --background-light: #FAFAFA;  /* Main background - no gradients */
+    --background-card: #ffffff;   /* Card backgrounds */
+    --surface-bg: #F9F9F9;       /* Nav bar background */
+    --bg-light: #FEFDFB;         /* Alternative warm background */
     
-    /* Text Colors */
-    --text-color: #36454F;
-    --text-primary: #2c2c2c;
-    --text-secondary: #666666;
-    --text-light: #999999;
+    /* Text Colors - Soft Contrast */
+    --text-color: #3C3C3C;       /* Primary text - soft charcoal */
+    --text-primary: #3C3C3C;     /* Consistent primary text */
+    --text-secondary: #666666;   /* Secondary text */
+    --text-light: #999999;       /* Tertiary text */
     
-    /* Border and Shadow */
-    --border-color: #d0d7dd;
+    /* Border and Shadow - Gentle */
+    --border-color: #E2E8F0;     /* Soft borders */
     --shadow-light: 0 1px 6px rgba(0, 0, 0, 0.05);
     --shadow-medium: 0 4px 15px rgba(0, 0, 0, 0.1);
+    --mic-shadow: 0 4px 10px rgba(255, 145, 77, 0.25); /* Subtle orange shadow for mic */
 }
 
 /* Global Body Styling for Fixed Navbar */

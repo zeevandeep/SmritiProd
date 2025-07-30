@@ -2,21 +2,21 @@
 
 /* Main navbar container with strong specificity */
 #smriti-navbar {
-    background-color: var(--background-card) !important;
+    background-color: var(--surface-bg) !important;
     box-shadow: 0 2px 10px rgba(0,0,0,0.05) !important;
     border-bottom: 1px solid #e9ecef !important;
 }
 
 /* Navbar brand styling */
 #smriti-navbar .navbar-brand {
-    color: var(--primary-color) !important;
+    color: var(--header-color) !important;
     font-weight: 700 !important;
     font-size: 1.5rem !important;
     text-decoration: none !important;
 }
 
 #smriti-navbar .navbar-brand:hover {
-    color: var(--primary-color) !important;
+    color: var(--header-color) !important;
 }
 
 /* Navigation links with consistent hover effects */
