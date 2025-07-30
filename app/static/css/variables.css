@@ -1,9 +1,9 @@
 /* Shared CSS Variables for Smriti - Emotional Sanctuary Palette */
 :root {
     /* Primary Colors - Soft & Sacred (Orange only for mic CTA) */
-    --primary-color: #FF914D;  /* Orange only for mic button */
-    --primary-light: #F4A261;  /* Warmer, less neon orange */
-    --primary-dark: #D1865E;   /* Earthy orange for subtle accents */
+    --primary-color: #94B8AC;  /* Misty teal for mic button - emotional, calm CTA */
+    --primary-hover: #82A79C;  /* Slightly darker teal for hover state */
+    --primary-dark: #6F9288;   /* Deeper teal for subtle accents */
     
     /* Neutral Colors - Cleaner Emotional Sanctuary */
     --soft-gray: #A8C0C6;      /* Voice toggle active state */
@@ -34,7 +34,7 @@
     --border-color: #E2E8F0;     /* Soft borders */
     --shadow-light: 0 1px 6px rgba(0, 0, 0, 0.05);
     --shadow-medium: 0 4px 15px rgba(0, 0, 0, 0.1);
-    --mic-shadow: 0 4px 10px rgba(255, 145, 77, 0.25); /* Subtle orange shadow for mic */
+    --mic-shadow: 0 4px 10px rgba(148, 184, 172, 0.25); /* Subtle misty teal shadow for mic */
 }
 
 /* Global Body Styling for Fixed Navbar */
