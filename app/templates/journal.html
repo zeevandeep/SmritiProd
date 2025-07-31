@@ -60,16 +60,17 @@
         }
         
         .voice-input-area {
-            background-color: rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(20px);
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
             border-radius: 24px;
-            padding: 24px;
+            padding: 32px 24px;
             margin-bottom: 20px;
             box-shadow: 
                 0 25px 50px -12px rgba(0, 0, 0, 0.25),
                 0 8px 32px rgba(255, 255, 255, 0.1) inset,
-                0 1px 0 rgba(255, 255, 255, 0.2) inset;
-            border: 1px solid rgba(255, 255, 255, 0.15);
+                0 1px 0 rgba(255, 255, 255, 0.1) inset;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
         }
         
         .transcript-area {
@@ -190,7 +191,7 @@
             }
             
             .voice-input-area {
-                padding: 20px;
+                padding: 24px 20px;
                 border-radius: 20px;
             }
             
@@ -375,7 +376,7 @@
             <h2 class="fs-5 mb-3" style="color: white; font-weight: 600; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);">
                 Hi {{ display_name.split()[0] }}.
             </h2>
-            <p style="color: rgba(255, 255, 255, 0.85); font-weight: 400; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); line-height: 1.5;">Record your thoughts and let Smriti help you gain insights.</p>
+            <p style="color: rgba(255, 255, 255, 0.8); font-weight: 400; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); line-height: 1.5;">Record your thoughts and let Smriti help you gain insights.</p>
         </div>
         {% endif %}
         
@@ -395,13 +396,16 @@
                     </button>
                 </div>
                 
-                <p id="instructionText" class="card-text" style="color: rgba(255, 255, 255, 0.9); font-weight: 500; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);">Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.</p>
+                <p id="instructionText" class="card-text" style="color: rgba(255, 255, 255, 0.8); font-weight: 400; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);">Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.</p>
                 
                 <!-- Voice Input Area -->
                 <div id="voiceInputArea" class="voice-input-section">
-                    <div class="action-row mb-3">
+                    <div class="action-row mb-3" style="position: relative;">
+                        <!-- Subtle radial highlight behind mic -->
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 192px; height: 192px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); filter: blur(32px); z-index: 0;"></div>
+                        
                         <!-- Initial button state (not recording) -->
-                        <button id="micButton" class="btn btn-primary mic-btn">
+                        <button id="micButton" class="btn btn-primary mic-btn" style="position: relative; z-index: 1;">
                             <i class="bi bi-mic-fill fs-1"></i>
                         </button>
                         
