@@ -8,12 +8,14 @@ to provide personalized responses based on the user's journal history.
 import logging
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import openai
 from app.config import settings
 from app.repositories.memory_anchor_repository import get_memory_anchors_by_user
 from app.repositories.user_repository import get_user_profile
+from app.repositories.session_repository import create_session
+from app.schemas.schemas import SessionCreate
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -44,15 +46,25 @@ class AskSmritiService:
             Dict containing response and metadata
         """
         try:
+            # Store user's question in sessions table
+            user_session_data = SessionCreate(
+                user_id=self.user_id,
+                duration_seconds=None,
+                raw_transcript=user_message
+            )
+            user_session = create_session(
+                self.db, 
+                user_session_data, 
+                is_user_entry=True,
+                bypass_processing=True  # Don't process Ask Smriti conversations
+            )
+            
             # Get user's memory anchors
             memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
             
             # Get user profile for personalization
             user_profile = get_user_profile(self.db, self.user_id)
             user_name = user_profile.display_name if user_profile else "there"
-            
-            # TODO: You mentioned you'll provide the logic later
-            # For now, using a placeholder prompt structure
             
             # Build context from memory anchors
             memory_context = self._build_memory_context(memory_anchors)
@@ -102,6 +114,19 @@ class AskSmritiService:
                 ai_response = ai_response.strip()
             else:
                 ai_response = "I'm sorry, I couldn't generate a response right now. Please try again."
+            
+            # Store Smriti's response in sessions table
+            smriti_session_data = SessionCreate(
+                user_id=self.user_id,
+                duration_seconds=None,
+                raw_transcript=ai_response
+            )
+            smriti_session = create_session(
+                self.db, 
+                smriti_session_data, 
+                is_user_entry=False,  # This is Smriti's response
+                bypass_processing=True  # Don't process Ask Smriti conversations
+            )
             
             # Extract sources used (themes from memory anchors)
             sources_used = [anchor.theme for anchor in memory_anchors] if memory_anchors else []

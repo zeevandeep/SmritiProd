@@ -93,6 +93,7 @@ class SessionInDB(SessionBase):
     user_id: UUID
     created_at: datetime
     is_processed: bool
+    is_user_entry: bool = True
     
     @field_serializer('created_at')
     def serialize_created_at(self, dt: datetime) -> str:

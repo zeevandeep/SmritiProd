@@ -66,6 +66,7 @@ class Session(Base):
     created_at = Column(DateTime, default=func.now())
     is_processed = Column(Boolean, default=False)
     is_encrypted = Column(Boolean, default=False)  # Track encryption status
+    is_user_entry = Column(Boolean, default=True)  # True for user entries, False for AI responses
     
     # Relationships
     user = relationship("User", back_populates="sessions")

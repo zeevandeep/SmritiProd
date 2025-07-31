@@ -80,7 +80,8 @@ def get_session(db: DbSession, session_id: UUID, decrypt_for_processing: bool = 
                 duration_seconds=db_session.duration_seconds,
                 created_at=db_session.created_at,
                 is_encrypted=db_session.is_encrypted,
-                is_processed=db_session.is_processed
+                is_processed=db_session.is_processed,
+                is_user_entry=db_session.is_user_entry
             )
             
             return decrypted_session
@@ -177,7 +178,8 @@ def get_user_sessions(db: DbSession, user_id: UUID, skip: int = 0, limit: int = 
                     duration_seconds=session.duration_seconds,
                     created_at=session.created_at,
                     is_encrypted=session.is_encrypted,
-                    is_processed=session.is_processed
+                    is_processed=session.is_processed,
+                    is_user_entry=session.is_user_entry
                 )
                 decrypted_sessions.append(formatted_session)
             else:
@@ -186,13 +188,15 @@ def get_user_sessions(db: DbSession, user_id: UUID, skip: int = 0, limit: int = 
     return decrypted_sessions
 
 
-def create_session(db: DbSession, session: SessionCreate) -> Session:
+def create_session(db: DbSession, session: SessionCreate, is_user_entry: bool = True, bypass_processing: bool = False) -> Session:
     """
     Create a new session with encryption support.
     
     Args:
         db: Database session.
         session: Session data.
+        is_user_entry: True for user entries, False for AI responses.
+        bypass_processing: If True, skip journal processing (for Ask Smriti conversations).
         
     Returns:
         Created Session object.
@@ -212,7 +216,8 @@ def create_session(db: DbSession, session: SessionCreate) -> Session:
             raw_transcript="THIS_SHOULD_BE_IN_DB",
             duration_seconds=duration_seconds,
             is_encrypted=False,
-            is_processed=False
+            is_processed=bypass_processing,
+            is_user_entry=is_user_entry
         )
         db.add(test_session)
         db.commit()
@@ -229,7 +234,8 @@ def create_session(db: DbSession, session: SessionCreate) -> Session:
             raw_transcript=encrypted_transcript,
             duration_seconds=duration_seconds,
             is_encrypted=True,
-            is_processed=False
+            is_processed=bypass_processing,
+            is_user_entry=is_user_entry
         )
         db.add(poison_session)
         db.commit()
@@ -263,7 +269,8 @@ def create_session(db: DbSession, session: SessionCreate) -> Session:
                 raw_transcript=encrypted_transcript,  # Use encrypted data directly
                 duration_seconds=duration_seconds,
                 is_encrypted=True,
-                is_processed=False
+                is_processed=bypass_processing,  # If bypassing processing, mark as processed
+                is_user_entry=is_user_entry
             )
             
             logger.info(f"Session transcript encrypted for user {user_id_str}")
@@ -279,7 +286,8 @@ def create_session(db: DbSession, session: SessionCreate) -> Session:
                 raw_transcript=original_transcript,
                 duration_seconds=duration_seconds,
                 is_encrypted=False,
-                is_processed=False
+                is_processed=bypass_processing,  # If bypassing processing, mark as processed
+                is_user_entry=is_user_entry
             )
             
             # Log the error to migration_errors table
@@ -291,7 +299,8 @@ def create_session(db: DbSession, session: SessionCreate) -> Session:
             raw_transcript=original_transcript,
             duration_seconds=duration_seconds,
             is_encrypted=False,
-            is_processed=False
+            is_processed=bypass_processing,  # If bypassing processing, mark as processed
+            is_user_entry=is_user_entry
         )
     
     logger.info(f"[SESSION CREATE] Final session object raw_transcript length: {len(db_session.raw_transcript or '')}")
