@@ -105,7 +105,8 @@ def get_session(db: DbSession, session_id: UUID, decrypt_for_processing: bool = 
             duration_seconds=db_session.duration_seconds,
             created_at=db_session.created_at,
             is_encrypted=db_session.is_encrypted,
-            is_processed=db_session.is_processed
+            is_processed=db_session.is_processed,
+            is_user_entry=db_session.is_user_entry
         )
         return formatted_session
     
