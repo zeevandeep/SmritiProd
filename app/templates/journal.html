@@ -56,16 +56,20 @@
             max-width: 600px;
             margin: 20px auto;
             padding: 0 15px;
+            padding-top: 1.5rem;
         }
         
         .voice-input-area {
-            background-color: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(16px);
-            border-radius: 20px;
-            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 24px;
             margin-bottom: 20px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.25),
+                0 8px 32px rgba(255, 255, 255, 0.1) inset,
+                0 1px 0 rgba(255, 255, 255, 0.2) inset;
+            border: 1px solid rgba(255, 255, 255, 0.15);
         }
         
         .transcript-area {
@@ -182,10 +186,12 @@
             .journal-container {
                 padding: 0 10px;
                 margin: 15px auto;
+                padding-top: 1rem;
             }
             
             .voice-input-area {
-                padding: 15px;
+                padding: 20px;
+                border-radius: 20px;
             }
             
             .btn-lg {
@@ -195,6 +201,10 @@
             
             .card-body {
                 padding: 1rem;
+            }
+            
+            .welcome-message {
+                padding-top: 0.5rem !important;
             }
         }
         
@@ -259,10 +269,12 @@
         
         .status-indicator {
             font-size: 14px;
-            color: #5c6e76;
+            color: rgba(255, 255, 255, 0.7);
             font-style: italic;
             text-align: center;
-            margin-top: 8px;
+            margin-top: 12px;
+            letter-spacing: 0.3px;
+            font-weight: 400;
         }
         
         .action-row {
@@ -359,11 +371,11 @@
 
     <div class="container journal-container">
         {% if display_name %}
-        <div class="welcome-message mb-3">
-            <h2 class="fs-5 mb-2" style="color: white; font-weight: 600; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+        <div class="welcome-message mb-4" style="padding-top: 1rem;">
+            <h2 class="fs-5 mb-3" style="color: white; font-weight: 600; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);">
                 Hi {{ display_name.split()[0] }}.
             </h2>
-            <p style="color: rgba(255, 255, 255, 0.9); font-weight: 500; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);">Record your thoughts and let Smriti help you gain insights.</p>
+            <p style="color: rgba(255, 255, 255, 0.85); font-weight: 400; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); line-height: 1.5;">Record your thoughts and let Smriti help you gain insights.</p>
         </div>
         {% endif %}
         
@@ -393,7 +405,7 @@
                             <i class="bi bi-mic-fill fs-1"></i>
                         </button>
                         
-                        <div id="statusIndicator" class="status-indicator" style="color: rgba(255, 255, 255, 0.9); font-weight: 500; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);">
+                        <div id="statusIndicator" class="status-indicator">
                             Tap the microphone to start recording in {{ language_display_name }}
                         </div>
                     </div>
