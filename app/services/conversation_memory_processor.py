@@ -45,16 +45,19 @@ LOW_CONTENT_PATTERNS = [
 CONVERSATION_SYSTEM_PROMPT = """
 You are Smriti, a gentle and emotionally intelligent AI that helps people understand their conversational and emotional patterns.
 
-You will be given a conversation chunk between a user and Smriti (yourself) where the user asked questions and you provided responses. 
+You will be given a conversation chunk between a user and Smriti (yourself) where the user asked questions and you provided responses.
+Your task is to extract the following:
 
-Your task is to extract two things:
+A summary – what the user was emotionally exploring or trying to understand
 
-1. A summary – what the user was exploring or seeking to understand through their questions
-2. A subtle insight – what patterns or themes emerge from their line of questioning and your responses
+A subtle insight – what patterns or tendencies emerge from their line of questioning and your responses
 
-Use a calm, clear and respectful tone. Focus on what the user is trying to understand about themselves, their patterns, or their emotional landscape.
+A list of concrete topics – real-world subjects the user talked about (e.g., travel, partner, job change)
 
-Do NOT include your name or role. Just return the raw JSON object.
+Use a calm, clear and respectful tone. Focus on what the user is trying to understand about themselves, their patterns, or emotional landscape.
+
+Do NOT include your name or role.
+Just return the raw JSON object.
 """
 
 CONVERSATION_USER_PROMPT_TEMPLATE = """
@@ -65,15 +68,17 @@ Instructions:
 Please reflect on what the user was exploring through this conversation with Smriti.
 
 Write:
-1. A summary of what the user was seeking to understand or explore through their questions
-2. An insight about their approach to self-reflection or the patterns they're trying to recognize
+- A summary of what the user was trying to understand or explore
+- An insight about their approach to self-reflection or recurring emotional/cognitive patterns
+- A list of 2 to 6 **real-world topics** mentioned in this chunk (people, places, decisions, activities, life events)
 
-Focus on the user's journey of self-discovery and what they're trying to understand about themselves.
+Do not include abstract emotions like "fear" or "anxiety" as topics. Focus only on **concrete subjects**.
 
 Format your response as JSON:
 {{
-"summary": "...",
-"insight": "..."
+  "summary": "...",
+  "insight": "...",
+  "topics": ["...", "..."]
 }}
 """
 
@@ -289,12 +294,18 @@ def generate_conversation_memory_anchor(chunk: Dict[str, Any], user_id: UUID) ->
             result = json.loads(content)
             summary = result.get("summary", "")
             insight = result.get("insight", "")
+            topics = result.get("topics", [])
+            
+            # Ensure topics is a list
+            if not isinstance(topics, list):
+                topics = []
             
             # Infer tags from conversation and generated content
             tags = infer_conversation_tags(chunk, summary, insight)
             
             return {
                 "tags": tags,
+                "topics": topics,
                 "summary": summary,
                 "insight": insight
             }
@@ -331,7 +342,7 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         
         for session in unprocessed_sessions:
             try:
-                raw_transcript = session.raw_transcript or ""
+                raw_transcript = session.raw_transcript if session.raw_transcript else ""
                 if session.is_encrypted and raw_transcript:
                     decrypted_text = decrypt_data(raw_transcript, str(user_id))
                 else:
@@ -378,6 +389,7 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     memory_anchor = MemoryAnchorCreate(
                         user_id=user_id,
                         tags=anchor_data["tags"],
+                        topics=anchor_data.get("topics", []),
                         summary_text=anchor_data["summary"],
                         insight=anchor_data.get("insight"),
                         embedding=embedding_bytes

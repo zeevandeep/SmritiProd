@@ -245,6 +245,7 @@ class Reflection(ReflectionInDB):
 class MemoryAnchorBase(BaseModel):
     """Base memory anchor data."""
     tags: Optional[List[str]] = None
+    topics: Optional[List[str]] = None
     summary_text: str
     insight: Optional[str] = None
 

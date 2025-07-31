@@ -26,6 +26,7 @@ def create_memory_anchor(db: Session, anchor_data: MemoryAnchorCreate) -> Memory
     db_anchor = MemoryAnchor(
         user_id=anchor_data.user_id,
         tags=anchor_data.tags,
+        topics=anchor_data.topics,
         summary_text=anchor_data.summary_text,
         insight=anchor_data.insight,
         embedding=anchor_data.embedding,

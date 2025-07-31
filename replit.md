@@ -32,13 +32,13 @@ Preferred communication style: Simple, everyday language.
     4.  **Edge Creation**: OpenAI-free system using cosine similarity to create connections between nodes. Processes only nodes from the current session (1-6 per session) within a 14-day candidate window, requiring high similarity (0.84+) for meaningful connections.
     5.  **Chain-Linked Edge Processing**: Identifies and marks potential thought chains (A→B, B→C patterns) for optimized reflection generation.
     6.  **Reflection Generation**: Manual process, triggered by user. Iteratively selects edges to build valid chains (min. 3 nodes, max. 20, nodes ≤90 days old) using backward traversal from unidirectional edges. Uses GPT-4o to create empathetic reflections from these thought sequences.
-    7.  **Conversation Memory Anchors**: NEW (July 2025) - Processes Ask Smriti conversation sessions to create memory anchors using semantic chunking, flexible tagging system, and GPT-4o insights. Replaces theme-based approach with tags array for multi-topic flexibility.
+    7.  **Conversation Memory Anchors**: NEW (July 2025) - Processes Ask Smriti conversation sessions to create memory anchors using semantic chunking, flexible tagging system, and GPT-4o insights. Enhanced with concrete topics extraction (people, places, decisions, activities) in addition to tags array for multi-dimensional context and improved personalization.
 
 ### System Design Choices
 - **Backend Framework**: FastAPI with Jinja2 templating, using a Flask proxy wrapper for WSGI compatibility (legacy, in deprecation).
 - **API Design**: RESTful API with versioned endpoints (`/api/v1/`).
 - **Deployment**: Gunicorn WSGI server.
-- **Database Schema**: Core tables include `users`, `user_profile`, `sessions`, `nodes`, `edges`, `reflections`, and `memory_anchors` (updated July 2025 with tags array).
+- **Database Schema**: Core tables include `users`, `user_profile`, `sessions`, `nodes`, `edges`, `reflections`, and `memory_anchors` (updated July 2025 with tags array and topics array for concrete real-world subjects).
 
 ## External Dependencies
 

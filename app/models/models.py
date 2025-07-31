@@ -209,6 +209,7 @@ class MemoryAnchor(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     tags = Column(ARRAY(Text), nullable=True)  # Thematic tags auto-inferred from summary/insight
+    topics = Column(ARRAY(Text), nullable=True)  # Concrete real-world topics (people, places, decisions, activities)
     summary_text = Column(Text, nullable=False)
     insight = Column(Text, nullable=True)
     embedding = Column(BYTEA)  # Vector for AMA matching (summary + insight)
