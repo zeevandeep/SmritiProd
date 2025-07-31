@@ -287,6 +287,14 @@
 
     <div class="container journal-container">
         <div class="min-h-screen flex flex-col items-center justify-center px-6 -mt-16">
+            <!-- Greeting -->
+            <div class="text-center mb-12">
+                <h1 class="text-white text-2xl font-bold mb-2">Hi {{ display_name.split()[0] }}.</h1>
+                <p class="text-white/80 text-base">
+                    Record your thoughts and let Smriti help you gain insights.
+                </p>
+            </div>
+
             <!-- Entry Mode Buttons -->
             <div class="flex justify-center gap-4 mb-16">
                 <button id="voiceToggle" class="bg-[#59C5B6] text-white font-semibold px-8 py-3 rounded-xl flex items-center gap-3 shadow-lg toggle-btn active">
