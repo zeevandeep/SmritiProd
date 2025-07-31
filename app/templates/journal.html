@@ -285,128 +285,112 @@
     {% include 'partials/navbar.html' %}
 
     <div class="container journal-container">
-        <!-- Header -->
-        <div class="px-4 pt-6">
+        <div class="px-6 py-6 text-center">
+            <!-- Greeting -->
             <h1 class="text-white text-xl font-bold">Hi {{ display_name.split()[0] }}.</h1>
             <p class="text-white/80 text-sm mt-1">
                 Record your thoughts and let Smriti help you gain insights.
             </p>
-        </div>
 
-        <!-- Voice/Text Buttons -->
-        <div class="mt-6 px-4 flex gap-4">
-            <button id="voiceToggle" class="bg-[#59C5B6] text-white font-semibold px-6 py-2 rounded-lg flex items-center gap-2 shadow-md toggle-btn active">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 fill-white" viewBox="0 0 20 20">
-                    <path d="M10 14a4 4 0 0 0 4-4V6a4 4 0 1 0-8 0v4a4 4 0 0 0 4 4zm5-4a5 5 0 0 1-10 0H4a6 6 0 0 0 12 0h-1z"/>
-                </svg>
-                Voice
-            </button>
-            <button id="textToggle" class="border border-white/50 text-white font-semibold px-6 py-2 rounded-lg flex items-center gap-2 toggle-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 stroke-white" fill="none" viewBox="0 0 24 24" stroke-width="2">
-                    <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                </svg>
-                Text
-            </button>
-        </div>
+            <!-- Entry Mode Buttons -->
+            <div class="mt-6 flex justify-center gap-4">
+                <button id="voiceToggle" class="bg-[#59C5B6] text-white font-semibold px-5 py-2 rounded-lg flex items-center gap-2 shadow-md toggle-btn active">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 fill-white" viewBox="0 0 20 20">
+                        <path d="M10 14a4 4 0 0 0 4-4V6a4 4 0 1 0-8 0v4a4 4 0 0 0 4 4zm5-4a5 5 0 0 1-10 0H4a6 6 0 0 0 12 0h-1z"/>
+                    </svg>
+                    Voice
+                </button>
 
-        <div class="voice-input-area">
-                
-                <!-- Voice Input Area -->
-                <div id="voiceInputArea" class="voice-input-section">
-                    <div class="action-row mb-3" style="position: relative;">
-                        <!-- Subtle radial highlight behind mic -->
-                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 192px; height: 192px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); filter: blur(32px); z-index: 0;"></div>
-                        
-                        <!-- Initial button state (not recording) -->
-                        <!-- Mic Button -->
-                        <div class="mt-10 flex justify-center">
-                            <button id="micButton" class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[#59C5B6]" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3zm4-3a4 4 0 0 1-8 0H6a6 6 0 0 0 12 0h-2z"/>
-                                </svg>
-                            </button>
-                        </div>
-
-                        <!-- Language Instruction -->
-                        <p class="text-white/70 italic text-center mt-4 text-sm" id="statusIndicator">
-                            Tap the microphone to start recording in {{ language_display_name }}
-                        </p>
-                    </div>
-                </div>
-                
-                <!-- Text Input Area -->
-                <div id="textInputArea" class="text-input-area">
-                    <div class="mb-3">
-                        <textarea id="textAreaInput" class="text-area" placeholder="Type your journal entry here..." style="color: white;"></textarea>
-                        
-                        <div class="d-flex justify-content-end gap-3 mt-3">
-                            <button id="clearTextButton" class="btn btn-secondary">
-                                <i class="bi bi-x-circle"></i> Clear
-                            </button>
-                            <button id="submitTextButton" class="btn btn-success">
-                                <i class="bi bi-check-circle"></i> Save Entry
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Recording state elements (hidden initially) -->
-                <div id="recordingState" style="display: none;">
-                    <div class="waveform">
-                        <span></span><span></span><span></span><span></span><span></span>
-                        <span></span><span></span><span></span><span></span><span></span>
-                    </div>
-                    
-                    <div class="recording-timer" id="recordingTimer">
-                        00:00/05:00
-                    </div>
-                    
-                    <div class="d-flex gap-2 mt-3">
-                        <button id="stopButton" class="btn btn-danger">
-                            <i class="bi bi-stop-fill"></i> Stop Recording
-                        </button>
-                        <button id="cancelButton" class="btn btn-outline-secondary">
-                            Cancel
-                        </button>
-                        <!-- Add 5 Min button (hidden initially) -->
-                        <button id="addTimeButton" class="btn btn-warning" style="display: none;">
-                            <i class="bi bi-clock"></i> Add 5 Min
-                        </button>
-                    </div>
-                </div>
-                
-
-                
-                <!-- Transcript area (hidden initially) -->
-                <div id="transcriptContainer" style="display: none;">
-                    <h5 style="color: white;">Transcript</h5>
-                    <div class="transcript-area form-control" contenteditable="true" id="transcriptText">
-                        <!-- Transcribed text will appear here -->
-                    </div>
-                    
-                    <div class="d-flex justify-content-end gap-3 mt-3">
-                        <button id="discardButton" class="btn btn-secondary">
-                            Discard
-                        </button>
-                        <button id="saveButton" class="btn btn-success">
-                            Save Journal Entry
-                        </button>
-
-                    </div>
-                </div>
-                
-                <!-- Global Processing state (visible in both voice and text modes) -->
-                <div id="processingState" style="display: none; margin-top: 20px;">
-                    <div class="d-flex align-items-center justify-content-center my-3">
-                        <div class="spinner-border text-primary me-3" role="status">
-                            <span class="visually-hidden">Processing...</span>
-                        </div>
-                        <span>Processing your entry...</span>
-                    </div>
-                </div>
-                
-
+                <button id="textToggle" class="border border-white/50 text-white font-semibold px-5 py-2 rounded-lg flex items-center gap-2 toggle-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 stroke-white" fill="none" viewBox="0 0 24 24" stroke-width="2">
+                        <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                    </svg>
+                    Text
+                </button>
             </div>
+
+            <!-- Microphone Icon -->
+            <div class="mt-10 flex justify-center">
+                <button id="micButton" class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[#59C5B6]" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3zm4-3a4 4 0 0 1-8 0H6a6 6 0 0 0 12 0h-2z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Hint Text -->
+            <p class="text-white/70 italic text-sm mt-4" id="statusIndicator">
+                Tap the microphone to start recording in {{ language_display_name }}
+            </p>
+        </div>
+
+        <!-- Text Input Area (hidden initially) -->
+        <div id="textInputArea" class="text-input-area px-6" style="display: none;">
+            <div class="mb-3">
+                <textarea id="textAreaInput" class="text-area w-full" placeholder="Type your journal entry here..." style="color: white;"></textarea>
+                
+                <div class="d-flex justify-content-end gap-3 mt-3">
+                    <button id="clearTextButton" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Clear
+                    </button>
+                    <button id="submitTextButton" class="btn btn-success">
+                        <i class="bi bi-check-circle"></i> Save Entry
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recording state elements (hidden initially) -->
+        <div id="recordingState" class="text-center px-6" style="display: none;">
+            <div class="waveform">
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            
+            <div class="recording-timer text-white" id="recordingTimer">
+                00:00/05:00
+            </div>
+            
+            <div class="d-flex justify-content-center gap-2 mt-3">
+                <button id="stopButton" class="btn btn-danger">
+                    <i class="bi bi-stop-fill"></i> Stop Recording
+                </button>
+                <button id="cancelButton" class="btn btn-outline-secondary">
+                    Cancel
+                </button>
+                <!-- Add 5 Min button (hidden initially) -->
+                <button id="addTimeButton" class="btn btn-warning" style="display: none;">
+                    <i class="bi bi-clock"></i> Add 5 Min
+                </button>
+            </div>
+        </div>
+        
+        <!-- Transcript area (hidden initially) -->
+        <div id="transcriptContainer" class="px-6" style="display: none;">
+            <h5 style="color: white;">Transcript</h5>
+            <div class="transcript-area form-control" contenteditable="true" id="transcriptText">
+                <!-- Transcribed text will appear here -->
+            </div>
+            
+            <div class="d-flex justify-content-end gap-3 mt-3">
+                <button id="discardButton" class="btn btn-secondary">
+                    Discard
+                </button>
+                <button id="saveButton" class="btn btn-success">
+                    Save Journal Entry
+                </button>
+            </div>
+        </div>
+        
+        <!-- Global Processing state (visible in both voice and text modes) -->
+        <div id="processingState" class="text-center px-6" style="display: none; margin-top: 20px;">
+            <div class="d-flex align-items-center justify-content-center my-3">
+                <div class="spinner-border text-primary me-3" role="status">
+                    <span class="visually-hidden">Processing...</span>
+                </div>
+                <span class="text-white">Processing your entry...</span>
+            </div>
+        </div>
         </div>
         
         <!-- Recent journal entries moved to a separate page -->
