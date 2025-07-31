@@ -1,0 +1,84 @@
+Here are the step-by-step instructions for Replit to implement your final design inside your Flask + Tailwind stack:
+
+⸻
+
+🧼 Step 1: Clean out old content
+
+In your main HTML file (likely templates/journal.html):
+
+🔥 REMOVE these blocks:
+
+<p>Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.</p>
+
+<p>Your journal entries are encrypted and secure.</p>
+
+Remove any div wrapping these as well, unless it affects layout.
+
+⸻
+
+🎨 Step 2: Replace with this updated HTML block
+
+Paste this into your page’s content block (e.g., inside <main> or equivalent container):
+
+<!-- Header -->
+<div class="px-4 pt-6">
+  <h1 class="text-white text-xl font-bold">Hi JD.</h1>
+  <p class="text-white/80 text-sm mt-1">
+    Record your thoughts and let Smriti help you gain insights.
+  </p>
+</div>
+
+<!-- Voice/Text Buttons -->
+<div class="mt-6 px-4 flex gap-4">
+  <button class="bg-[#59C5B6] text-white font-semibold px-6 py-2 rounded-lg flex items-center gap-2 shadow-md">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 fill-white" viewBox="0 0 20 20">
+      <path d="M10 14a4 4 0 0 0 4-4V6a4 4 0 1 0-8 0v4a4 4 0 0 0 4 4zm5-4a5 5 0 0 1-10 0H4a6 6 0 0 0 12 0h-1z"/>
+    </svg>
+    Voice
+  </button>
+  <button class="border border-white/50 text-white font-semibold px-6 py-2 rounded-lg flex items-center gap-2">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 stroke-white" fill="none" viewBox="0 0 24 24">
+      <path d="M16 4h2a2 2 0 0 1 2 2v2M8 20H6a2 2 0 0 1-2-2v-2m12-2l-4 4m0 0l-4-4m4 4V4"/>
+    </svg>
+    Text
+  </button>
+</div>
+
+<!-- Mic Button -->
+<div class="mt-10 flex justify-center">
+  <button class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[#59C5B6]" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3zm4-3a4 4 0 0 1-8 0H6a6 6 0 0 0 12 0h-2z"/>
+    </svg>
+  </button>
+</div>
+
+<!-- Hindi Instruction -->
+<p class="text-white/70 italic text-center mt-4 text-sm">
+  Tap the microphone to start recording in Hindi
+</p>
+
+
+⸻
+
+🎨 Step 3: (Optional) Tailwind Gradient Background
+
+If not already done, set the gradient background via container or body:
+
+<body class="bg-gradient-to-b from-indigo-400 to-teal-300 min-h-screen">
+
+Or use this on the container wrapping the above blocks.
+
+⸻
+
+✅ Result
+
+You’ll get:
+	•	A clean layout.
+	•	Voice/Text CTA floating on gradient.
+	•	No redundant explanations.
+	•	Hindi CTA under the mic.
+
+⸻
+
+If you want this exact layout in React JSX or want to slot into a specific template block ({% block content %}), let me know and I’ll tailor it.

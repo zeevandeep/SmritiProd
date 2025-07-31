@@ -31,6 +31,20 @@
     <link rel="stylesheet" href="/static/css/navbar.css?v=7.0">
     <!-- Bottom Navigation Styles -->
     <link rel="stylesheet" href="/static/css/bottom_nav.css?v=7.0">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'voice-green': '#59C5B6'
+                    }
+                }
+            }
+        }
+    </script>
 
     <style>
         
@@ -55,7 +69,7 @@
         .journal-container {
             max-width: 400px;
             margin: 0 auto;
-            padding: 24px 16px;
+            padding: 0;
         }
         
         .voice-input-area {
@@ -77,74 +91,9 @@
             color: white;
         }
         
-        .mic-btn {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
-            border: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #ffffff !important;
-            color: #6ac6c1 !important;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            margin: 0 auto 15px;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
+        /* Mic button styling handled by Tailwind */
         
-        .mic-btn:hover {
-            background-color: #ffffff !important;
-            transform: translateY(-3px);
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
-        }
-        
-        .mic-btn:active {
-            transform: scale(0.98);
-        }
-        
-        .mic-btn i {
-            font-size: 2.2rem;
-        }
-        
-        .input-mode-toggle {
-            display: flex;
-            justify-content: center;
-            gap: 16px;
-            margin: 24px 0;
-        }
-        
-        .toggle-btn {
-            padding: 12px 20px;
-            border-radius: 12px;
-            font-size: 14px;
-            font-weight: 600;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        }
-        
-        .toggle-btn.active {
-            background: #6cd4b9;
-            color: white;
-            border: none;
-            box-shadow: 0 6px 16px rgba(108, 212, 185, 0.4);
-        }
-        
-        .toggle-btn:not(.active) {
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            color: white;
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(4px);
-        }
-        
-        .toggle-btn:hover:not(.active) {
-            background-color: rgba(255, 255, 255, 0.15);
-            border-color: rgba(255, 255, 255, 0.6);
-            transform: translateY(-2px);
-        }
+        /* Simplified styles - using Tailwind classes primarily */
         
         .text-input-area {
             display: none;
@@ -170,36 +119,9 @@
             box-shadow: 0 0 0 3px rgba(106, 198, 193, 0.3);
         }
         
-        .mic-btn:hover, .mic-btn:focus {
-            transform: translateY(-2px);
-            background-color: var(--primary-hover);
-            box-shadow: 0 6px 20px rgba(148, 184, 172, 0.5);
-        }
+        /* Button hover effects handled by Tailwind */
         
-        /* Mobile optimizations */
-        @media (max-width: 768px) {
-            .journal-container {
-                padding: 16px;
-            }
-            
-            .input-mode-toggle {
-                gap: 12px;
-            }
-            
-            .toggle-btn {
-                padding: 10px 16px;
-                font-size: 13px;
-            }
-            
-            .mic-btn {
-                width: 70px;
-                height: 70px;
-            }
-            
-            .welcome-message {
-                padding-top: 0.5rem !important;
-            }
-        }
+        /* Mobile responsiveness handled by Tailwind responsive classes */
         
         .mic-active {
             background-color: #ffffff !important;
@@ -363,27 +285,31 @@
     {% include 'partials/navbar.html' %}
 
     <div class="container journal-container">
-        {% if display_name %}
-        <div class="welcome-message mb-4" style="padding-top: 1rem;">
-            <h2 class="fs-5 mb-3" style="color: white; font-weight: 600; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);">
-                Hi {{ display_name.split()[0] }}.
-            </h2>
-            <p style="color: rgba(255, 255, 255, 0.8); font-weight: 400; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); line-height: 1.5;">Record your thoughts and let Smriti help you gain insights.</p>
+        <!-- Header -->
+        <div class="px-4 pt-6">
+            <h1 class="text-white text-xl font-bold">Hi {{ display_name.split()[0] }}.</h1>
+            <p class="text-white/80 text-sm mt-1">
+                Record your thoughts and let Smriti help you gain insights.
+            </p>
         </div>
-        {% endif %}
-        
+
+        <!-- Voice/Text Buttons -->
+        <div class="mt-6 px-4 flex gap-4">
+            <button id="voiceToggle" class="bg-[#59C5B6] text-white font-semibold px-6 py-2 rounded-lg flex items-center gap-2 shadow-md toggle-btn active">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 fill-white" viewBox="0 0 20 20">
+                    <path d="M10 14a4 4 0 0 0 4-4V6a4 4 0 1 0-8 0v4a4 4 0 0 0 4 4zm5-4a5 5 0 0 1-10 0H4a6 6 0 0 0 12 0h-1z"/>
+                </svg>
+                Voice
+            </button>
+            <button id="textToggle" class="border border-white/50 text-white font-semibold px-6 py-2 rounded-lg flex items-center gap-2 toggle-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 stroke-white" fill="none" viewBox="0 0 24 24" stroke-width="2">
+                    <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                </svg>
+                Text
+            </button>
+        </div>
+
         <div class="voice-input-area">
-            <!-- Input Mode Toggle -->
-            <div class="input-mode-toggle">
-                <button id="voiceToggle" class="toggle-btn active">
-                    🎙️ Voice
-                </button>
-                <button id="textToggle" class="toggle-btn">
-                    📝 Text
-                </button>
-            </div>
-            
-            <p id="instructionText" style="color: rgba(255, 255, 255, 0.9); text-align: center; padding: 0 16px; margin-bottom: 16px; font-weight: 400;">Tap the microphone to start recording your thoughts.<br />Your voice will be transcribed automatically.</p>
                 
                 <!-- Voice Input Area -->
                 <div id="voiceInputArea" class="voice-input-section">
@@ -392,13 +318,19 @@
                         <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 192px; height: 192px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); filter: blur(32px); z-index: 0;"></div>
                         
                         <!-- Initial button state (not recording) -->
-                        <button id="micButton" class="btn btn-primary mic-btn" style="position: relative; z-index: 1;">
-                            <i class="bi bi-mic-fill fs-1"></i>
-                        </button>
-                        
-                        <div id="statusIndicator" class="status-indicator">
-                            Tap the microphone to start recording in {{ language_display_name }}
+                        <!-- Mic Button -->
+                        <div class="mt-10 flex justify-center">
+                            <button id="micButton" class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[#59C5B6]" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3zm4-3a4 4 0 0 1-8 0H6a6 6 0 0 0 12 0h-2z"/>
+                                </svg>
+                            </button>
                         </div>
+
+                        <!-- Language Instruction -->
+                        <p class="text-white/70 italic text-center mt-4 text-sm" id="statusIndicator">
+                            Tap the microphone to start recording in {{ language_display_name }}
+                        </p>
                     </div>
                 </div>
                 
@@ -473,11 +405,7 @@
                     </div>
                 </div>
                 
-                <!-- Privacy Assurance Message -->
-                <div style="background-color: rgba(255, 255, 255, 0.9); border-radius: 12px; padding: 12px 16px; margin-top: 32px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
-                    <i class="bi bi-shield-check" style="color: #52c6b4; font-size: 18px;"></i>
-                    <span style="color: #5a6b73; font-size: 14px; font-weight: 500;">Your journal entries are encrypted and secure.</span>
-                </div>
+
             </div>
         </div>
         
