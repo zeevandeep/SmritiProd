@@ -216,6 +216,7 @@ Smriti is an AI-powered journaling assistant that helps users gain insights from
 
 ## Changelog
 
+- July 31, 2025: Ask Smriti conversation tracking system complete - implemented comprehensive session-based conversation tracking with is_user_entry boolean column, updated database schema and repository layer to support separate entries for user questions and AI responses, added bypass_processing parameter for conversational content, maintained full encryption support and data integrity throughout the system
 - July 30, 2025: Perfect authentication layout complete - implemented single Google button as primary entry point with optimal 15vh top positioning for ideal visual balance, removed redundant navigation, reorganized emotional messaging flow for maximum clarity and minimal cognitive load
 - July 30, 2025: Ask Smriti text formatting enhancement complete - implemented professional paragraph formatting with proper line breaks matching Reflections page quality
 - July 30, 2025: Ask Smriti chat interface scroll fix complete - replaced flexbox layout with CSS Grid architecture to eliminate text cutoff behind input container, ensuring all AI responses display properly
