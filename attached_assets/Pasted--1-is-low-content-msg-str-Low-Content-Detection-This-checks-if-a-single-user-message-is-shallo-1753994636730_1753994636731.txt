@@ -1,0 +1,79 @@
+✅ 1. is_low_content(msg: str) — Low Content Detection
+This checks if a single user message is shallow, vague, or filler — not worth anchoring on.
+
+🔹 Heuristic Design
+Use two checks:
+
+A. Length-based
+python
+Copy
+Edit
+if len(msg.split()) < 6:
+    return True
+Short messages often lack depth.
+
+B. Phrase-based
+Check if message is a variation of these low-content patterns:
+
+python
+Copy
+Edit
+LOW_CONTENT_PATTERNS = [
+    "hello", "hi", "hey", "ok", "okay", "hmm", "sure", "maybe",
+    "i guess", "not sure", "elaborate", "go on", "continue",
+    "can you explain", "tell me more", "thanks", "thank you", 
+    "makes sense", "hahaha", "cool", "interesting", "yeah", "right"
+]
+Use:
+
+python
+Copy
+Edit
+text = msg.lower().strip()
+for phrase in LOW_CONTENT_PATTERNS:
+    if phrase in text:
+        return True
+✅ Final Function
+python
+Copy
+Edit
+def is_low_content(msg: str) -> bool:
+    if len(msg.split()) < 6:
+        return True
+    msg_lower = msg.lower()
+    return any(p in msg_lower for p in LOW_CONTENT_PATTERNS)
+✅ 2. is_meaningful_chunk(chunk: List[dict]) — Chunk Validator
+This checks whether a full chunk (e.g. 3–6 back-and-forths) has enough reflection to generate a memory anchor.
+
+🔹 Required Conditions
+Check	Rationale
+🔸 Minimum user words	Ensure the user actually reflected
+🔸 At least one Smriti turn	Avoid user-only logs
+🔸 Passes low-content screen	Not just filler responses
+🔸 Not too short overall	Ensure there's a full idea present
+
+🔹 Logic
+python
+Copy
+Edit
+def is_meaningful_chunk(chunk: List[dict]) -> bool:
+    user_entries = [msg for msg in chunk if msg["is_user_entry"]]
+    smriti_entries = [msg for msg in chunk if not msg["is_user_entry"]]
+
+    user_text = " ".join([msg["text"] for msg in user_entries])
+    if len(user_text.split()) < 25:
+        return False
+
+    if len(smriti_entries) < 1:
+        return False
+
+    # Check low content ratio
+    shallow_count = sum(1 for msg in user_entries if is_low_content(msg["text"]))
+    if shallow_count / len(user_entries) > 0.6:
+        return False
+
+    return True
+✅ Summary: Simple & Effective
+Function	Purpose	Key Criteria
+is_low_content(msg)	Detect if a single message is shallow	< 6 words or generic phrases
+is_meaningful_chunk(chunk)	Decide whether to generate a memory anchor	User depth (≥25 words), at least 1 Smriti reply, <60% shallow

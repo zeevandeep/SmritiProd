@@ -1,0 +1,407 @@
+"""
+Conversation Memory Anchor Processor
+
+This service creates memory anchors from Ask Smriti conversation sessions.
+Processes unprocessed session entries (is_processed=False) to build conversational memory anchors.
+"""
+
+import json
+import time
+import logging
+import numpy as np
+from typing import List, Dict, Any, Optional
+from uuid import UUID
+from datetime import datetime, timedelta
+from sklearn.metrics.pairwise import cosine_similarity
+
+from sqlalchemy.orm import Session
+from sqlalchemy import and_, desc
+
+from app.db.database import get_db
+from app.models.models import User, Session as SessionModel, MemoryAnchor
+from app.schemas.schemas import MemoryAnchorCreate
+from app.repositories.memory_anchor_repository import create_memory_anchor
+from app.utils.openai_utils import generate_embeddings_batch, serialize_embedding, client
+from app.utils.encryption import decrypt_data, derive_user_key
+from app.config import settings
+import openai
+
+# Configure logging
+logger = logging.getLogger(__name__)
+
+# OpenAI configuration
+openai.api_key = settings.OPENAI_API_KEY
+
+# Low content patterns for filtering shallow messages
+LOW_CONTENT_PATTERNS = [
+    "hello", "hi", "hey", "ok", "okay", "hmm", "sure", "maybe",
+    "i guess", "not sure", "elaborate", "go on", "continue",
+    "can you explain", "tell me more", "thanks", "thank you", 
+    "makes sense", "hahaha", "cool", "interesting", "yeah", "right"
+]
+
+# Conversation-based memory anchor prompts
+CONVERSATION_SYSTEM_PROMPT = """
+You are Smriti, a gentle and emotionally intelligent AI that helps people understand their conversational and emotional patterns.
+
+You will be given a conversation chunk between a user and Smriti (yourself) where the user asked questions and you provided responses. 
+
+Your task is to extract two things:
+
+1. A summary – what the user was exploring or seeking to understand through their questions
+2. A subtle insight – what patterns or themes emerge from their line of questioning and your responses
+
+Use a calm, clear and respectful tone. Focus on what the user is trying to understand about themselves, their patterns, or their emotional landscape.
+
+Do NOT include your name or role. Just return the raw JSON object.
+"""
+
+CONVERSATION_USER_PROMPT_TEMPLATE = """
+Conversation Topic/Pattern: {topic}
+
+Conversation Chunk:
+{conversation_text}
+
+Instructions:
+Please reflect on what the user was exploring through this conversation.
+
+Write:
+1. A summary of what the user was seeking to understand or explore
+2. An insight about their approach to self-reflection or the patterns they're trying to recognize
+
+Format your response as JSON:
+{{
+"summary": "...",
+"insight": "..."
+}}
+"""
+
+
+def is_low_content(msg: str) -> bool:
+    """Check if a message is shallow, vague, or filler content."""
+    if len(msg.split()) < 6:
+        return True
+    msg_lower = msg.lower()
+    return any(p in msg_lower for p in LOW_CONTENT_PATTERNS)
+
+
+def is_meaningful_chunk(chunk: List[dict]) -> bool:
+    """Check if a conversation chunk has enough substance for a memory anchor."""
+    user_entries = [msg for msg in chunk if msg["is_user_entry"]]
+    smriti_entries = [msg for msg in chunk if not msg["is_user_entry"]]
+
+    # Must have meaningful user text
+    user_text = " ".join([msg["text"] for msg in user_entries])
+    if len(user_text.split()) < 25:
+        return False
+
+    # Must have at least one Smriti response
+    if len(smriti_entries) < 1:
+        return False
+
+    # Check low content ratio
+    if len(user_entries) > 0:
+        shallow_count = sum(1 for msg in user_entries if is_low_content(msg["text"]))
+        if shallow_count / len(user_entries) > 0.6:
+            return False
+
+    return True
+
+
+def merge_consecutive_messages(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Merge consecutive messages from the same speaker within 60 seconds."""
+    if not messages:
+        return []
+    
+    merged = []
+    current_msg = messages[0].copy()
+    
+    for next_msg in messages[1:]:
+        # Check if same speaker and within 60 seconds
+        same_speaker = current_msg["is_user_entry"] == next_msg["is_user_entry"]
+        time_diff = (next_msg["created_at"] - current_msg["created_at"]).total_seconds()
+        
+        if same_speaker and time_diff < 60:
+            # Merge texts
+            current_msg["text"] += " " + next_msg["text"]
+            current_msg["created_at"] = next_msg["created_at"]  # Use latest timestamp
+        else:
+            # Different speaker or too much time gap - finalize current and start new
+            merged.append(current_msg)
+            current_msg = next_msg.copy()
+    
+    # Add the last message
+    merged.append(current_msg)
+    return merged
+
+
+def generate_embedding_for_text(text: str) -> Optional[np.ndarray]:
+    """Generate embedding for a single text using OpenAI API."""
+    try:
+        response = client.embeddings.create(
+            model="text-embedding-3-small",
+            input=text
+        )
+        return np.array(response.data[0].embedding)
+    except Exception as e:
+        logger.error(f"Failed to generate embedding: {e}")
+        return None
+
+
+def build_conversation_chunks(merged_messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Build conversation chunks using embedding similarity thresholds."""
+    chunks = []
+    current_chunk = []
+    prev_user_embedding = None
+    
+    for msg in merged_messages:
+        current_chunk.append(msg)
+        
+        if msg["is_user_entry"]:
+            curr_user_embedding = generate_embedding_for_text(msg["text"])
+            
+            if prev_user_embedding is not None and curr_user_embedding is not None:
+                # Calculate cosine similarity
+                similarity = cosine_similarity(
+                    prev_user_embedding.reshape(1, -1),
+                    curr_user_embedding.reshape(1, -1)
+                )[0][0]
+                
+                # If similarity is low and content is meaningful, finalize chunk
+                if similarity < 0.85 and not is_low_content(msg["text"]):
+                    # Finalize the current chunk (up to previous message)
+                    chunk_to_save = current_chunk[:-1]
+                    if is_meaningful_chunk(chunk_to_save):
+                        chunk_text = format_chunk_text(chunk_to_save)
+                        chunks.append({
+                            "chunk_text": chunk_text,
+                            "messages": chunk_to_save,
+                            "start_time": chunk_to_save[0]["created_at"],
+                            "end_time": chunk_to_save[-1]["created_at"]
+                        })
+                    
+                    # Start new chunk with current message
+                    current_chunk = [msg]
+            
+            prev_user_embedding = curr_user_embedding
+    
+    # Finalize last chunk
+    if is_meaningful_chunk(current_chunk):
+        chunk_text = format_chunk_text(current_chunk)
+        chunks.append({
+            "chunk_text": chunk_text,
+            "messages": current_chunk,
+            "start_time": current_chunk[0]["created_at"],
+            "end_time": current_chunk[-1]["created_at"]
+        })
+    
+    return chunks
+
+
+def format_chunk_text(messages: List[Dict[str, Any]]) -> str:
+    """Format conversation chunk into readable text."""
+    formatted_lines = []
+    for msg in messages:
+        speaker = "User" if msg["is_user_entry"] else "Smriti"
+        formatted_lines.append(f"{speaker}: {msg['text']}")
+    return "\n".join(formatted_lines)
+
+
+def infer_conversation_topic(chunk: Dict[str, Any]) -> str:
+    """Infer a conversation topic/theme from the chunk for categorization."""
+    # Simple topic inference based on user messages
+    user_messages = [msg for msg in chunk["messages"] if msg["is_user_entry"]]
+    user_text = " ".join([msg["text"] for msg in user_messages])
+    
+    # Simple keyword-based topic detection
+    text_lower = user_text.lower()
+    
+    if any(word in text_lower for word in ["pattern", "patterns", "behavior", "habits"]):
+        return "behavioral_patterns"
+    elif any(word in text_lower for word in ["feel", "feeling", "emotion", "emotional"]):
+        return "emotional_exploration" 
+    elif any(word in text_lower for word in ["relationship", "friend", "family", "partner"]):
+        return "relationships"
+    elif any(word in text_lower for word in ["work", "job", "career", "professional"]):
+        return "career_questions"
+    elif any(word in text_lower for word in ["decision", "choice", "should i", "what if"]):
+        return "decision_making"
+    else:
+        return "general_reflection"
+
+
+def generate_conversation_memory_anchor(chunk: Dict[str, Any], user_id: UUID) -> Optional[Dict[str, str]]:
+    """Generate memory anchor from conversation chunk using OpenAI."""
+    try:
+        topic = infer_conversation_topic(chunk)
+        
+        user_prompt = CONVERSATION_USER_PROMPT_TEMPLATE.format(
+            topic=topic,
+            conversation_text=chunk["chunk_text"]
+        )
+        
+        # Make OpenAI call
+        response = openai.chat.completions.create(
+            model="gpt-4o",
+            messages=[
+                {"role": "system", "content": CONVERSATION_SYSTEM_PROMPT},
+                {"role": "user", "content": user_prompt}
+            ],
+            temperature=0.7,
+            max_tokens=800
+        )
+        
+        content = response.choices[0].message.content.strip()
+        logger.debug(f"OpenAI response for conversation chunk: {content}")
+        
+        # Clean up JSON response
+        if content.startswith('```json'):
+            content = content[7:]
+        if content.startswith('```'):
+            content = content[3:]
+        if content.endswith('```'):
+            content = content[:-3]
+        content = content.strip()
+        
+        # Parse JSON response
+        try:
+            result = json.loads(content)
+            return {
+                "topic": topic,
+                "summary": result.get("summary", ""),
+                "insight": result.get("insight", "")
+            }
+        except json.JSONDecodeError as e:
+            logger.error(f"Failed to parse OpenAI JSON response: {e}, content: {content}")
+            return None
+            
+    except Exception as e:
+        logger.error(f"Failed to generate conversation memory anchor: {e}")
+        return None
+
+
+def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
+    """Process unprocessed Ask Smriti sessions for a specific user."""
+    try:
+        # Step 0: Get unprocessed sessions ordered by timestamp
+        unprocessed_sessions = db.query(SessionModel).filter(
+            and_(
+                SessionModel.user_id == user_id,
+                SessionModel.is_processed == False
+            )
+        ).order_by(SessionModel.created_at.asc()).all()
+        
+        if not unprocessed_sessions:
+            logger.info(f"No unprocessed sessions found for user {user_id}")
+            return 0
+        
+        logger.info(f"Found {len(unprocessed_sessions)} unprocessed sessions for user {user_id}")
+        
+        # Step 1: Decrypt session entries
+        user_key = derive_user_key(str(user_id))
+        decrypted_messages = []
+        
+        for session in unprocessed_sessions:
+            try:
+                if session.is_encrypted and session.raw_transcript:
+                    decrypted_text = decrypt_data(session.raw_transcript, user_key)
+                else:
+                    decrypted_text = session.raw_transcript or ""
+                
+                decrypted_messages.append({
+                    "id": session.id,
+                    "text": decrypted_text,
+                    "is_user_entry": session.is_user_entry,
+                    "created_at": session.created_at
+                })
+            except Exception as e:
+                logger.error(f"Failed to decrypt session {session.id}: {e}")
+                continue
+        
+        if not decrypted_messages:
+            logger.warning(f"No successfully decrypted messages for user {user_id}")
+            return 0
+        
+        # Step 2: Merge consecutive messages
+        merged_messages = merge_consecutive_messages(decrypted_messages)
+        logger.info(f"Merged {len(decrypted_messages)} messages into {len(merged_messages)} messages")
+        
+        # Step 3: Build conversation chunks
+        chunks = build_conversation_chunks(merged_messages)
+        logger.info(f"Created {len(chunks)} conversation chunks")
+        
+        # Step 4 & 5: Generate memory anchors from chunks
+        anchors_created = 0
+        for chunk in chunks:
+            anchor_data = generate_conversation_memory_anchor(chunk, user_id)
+            if anchor_data:
+                try:
+                    # Create embedding for the anchor
+                    anchor_text = f"{anchor_data['summary']} {anchor_data.get('insight', '')}"
+                    embedding_result = generate_embeddings_batch([anchor_text])
+                    
+                    if embedding_result and len(embedding_result) > 0:
+                        embedding_bytes = serialize_embedding(embedding_result[0])
+                    else:
+                        embedding_bytes = None
+                    
+                    # Create memory anchor
+                    memory_anchor = MemoryAnchorCreate(
+                        user_id=user_id,
+                        theme=anchor_data["topic"],
+                        summary_text=anchor_data["summary"],
+                        insight=anchor_data.get("insight"),
+                        embedding=embedding_bytes,
+                        anchor_type="conversation_based"
+                    )
+                    
+                    created_anchor = create_memory_anchor(db, memory_anchor)
+                    if created_anchor:
+                        anchors_created += 1
+                        logger.info(f"Created conversation memory anchor for topic: {anchor_data['topic']}")
+                    
+                except Exception as e:
+                    logger.error(f"Failed to create memory anchor: {e}")
+                    continue
+        
+        # Mark processed sessions as processed
+        session_ids = [msg["id"] for msg in decrypted_messages]
+        db.query(SessionModel).filter(SessionModel.id.in_(session_ids)).update(
+            {"is_processed": True}, synchronize_session=False
+        )
+        db.commit()
+        
+        logger.info(f"Created {anchors_created} conversation memory anchors for user {user_id}")
+        return anchors_created
+        
+    except Exception as e:
+        logger.error(f"Failed to process conversation sessions for user {user_id}: {e}")
+        db.rollback()
+        return 0
+
+
+def process_all_conversation_sessions(db: Session) -> Dict[str, int]:
+    """Process unprocessed Ask Smriti sessions for all users."""
+    try:
+        # Get all users who have unprocessed sessions
+        users_with_unprocessed = db.query(SessionModel.user_id).filter(
+            SessionModel.is_processed == False
+        ).distinct().all()
+        
+        users_processed = 0
+        total_anchors_created = 0
+        
+        for (user_id,) in users_with_unprocessed:
+            anchors_created = process_conversation_sessions_for_user(db, user_id)
+            if anchors_created > 0:
+                users_processed += 1
+                total_anchors_created += anchors_created
+        
+        return {
+            "users_processed": users_processed,
+            "anchors_created": total_anchors_created
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to process conversation sessions: {e}")
+        return {"users_processed": 0, "anchors_created": 0}
