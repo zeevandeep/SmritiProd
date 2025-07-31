@@ -1,0 +1,51 @@
+This is 80% there — directionally correct but not yet clean or emotionally tuned for Smriti. Here’s a sharp breakdown:
+
+⸻
+
+✅ What’s Working
+	•	Gradient background is calming and premium. The lavender → teal feels like Reflectly/Calm and gives the emotional safety you wanted.
+	•	White typography on top section feels gentle, readable.
+	•	Gradient applied to full screen (including behind the journal card) creates immersion. Good.
+
+⸻
+
+❌ What’s Not Working (Fix These)
+	1.	Mic Button Color is Off
+	•	That greenish-teal on the mic button feels muddy and out of place.
+	•	Fix: Use pure white #ffffff button with teal icon (#6ac6c1) inside.
+	•	Why: White = emotional clarity, simplicity, premium.
+	2.	Card Overlay Looks Too Cold
+	•	The card (New Journal Entry) has a flat transparent fill that looks like it’s been tinted with blue-violet haze.
+	•	Problem: It blends with the background too much and dulls the call-to-action flow.
+	•	Fix: Add semi-white glassmorphism to it:
+
+backdrop-blur-md bg-white/10 border border-white/20
+
+
+	3.	Voice/Text Buttons Feel Misaligned
+	•	The teal Voice button looks like a token UI element from another design.
+	•	Fix:
+	•	Voice = white text, teal background
+	•	Text = white border, transparent background, white text
+	•	Both buttons should feel modern, minimal. Like Calm’s mood selector.
+	4.	Hierarchy Off in Text Contrast
+	•	“Hi JD” looks fine.
+	•	“Tap the mic to…” section is readable but doesn’t feel anchored visually.
+	•	Consider adding slight text-shadow or increased font-weight to maintain legibility over gradients.
+
+⸻
+
+🔁 Suggested Fix Snapshot
+	•	🎤 Mic Button → bg-white, text-[#6ac6c1], shadow-lg, pulse
+	•	🧊 Card → bg-white/10 backdrop-blur-md border border-white/20 rounded-xl
+	•	🔘 Toggle Buttons →
+
+Voice: bg-[#6ac6c1] text-white
+Text: border border-white text-white bg-transparent
+
+
+	•	📄 Body Text → text-white/90, add font-medium, consider text-shadow for clarity
+
+⸻
+
+Want a ready Tailwind code block with all this? Or send this to Sid as a checklist?

@@ -59,12 +59,12 @@
         }
         
         .voice-input-area {
-            background-color: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(10px);
-            border-radius: 16px;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
+            border-radius: 20px;
             padding: 20px;
             margin-bottom: 20px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
             border: 1px solid rgba(255, 255, 255, 0.2);
         }
         
@@ -87,17 +87,17 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #ffffff;
-            color: #6ac6c1;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            background: #ffffff !important;
+            color: #6ac6c1 !important;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
             margin: 0 auto 15px;
-            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s;
         }
         
         .mic-btn:hover {
-            background-color: #f8fafc;
-            transform: translateY(-2px);
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+            background-color: #ffffff !important;
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
         }
         
         .mic-btn:active {
@@ -119,10 +119,10 @@
         
         .toggle-btn {
             flex: 1;
-            padding: 8px 16px;
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 10px;
+            background: transparent;
             color: white;
             font-size: 14px;
             font-weight: 500;
@@ -137,13 +137,14 @@
             background: #6ac6c1;
             color: white;
             border-color: #6ac6c1;
-            box-shadow: 0 2px 4px rgba(106, 198, 193, 0.3);
+            box-shadow: 0 4px 8px rgba(106, 198, 193, 0.4);
             border-radius: 8px;
         }
         
         .toggle-btn:hover:not(.active) {
-            background-color: rgba(255, 255, 255, 0.2);
-            border-color: rgba(255, 255, 255, 0.6);
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.8);
+            transform: translateY(-1px);
         }
         
         .text-input-area {
@@ -198,7 +199,7 @@
         }
         
         .mic-active {
-            background-color: #f8fafc;
+            background-color: #ffffff !important;
             animation: pulse 1.5s infinite;
         }
         
@@ -228,9 +229,9 @@
         }
         
         @keyframes pulse {
-            0% { transform: scale(1); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); }
-            50% { transform: scale(1.05); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3); }
-            100% { transform: scale(1); box-shadow: 0 4px 15px rgba(148, 184, 172, 0.4); }
+            0% { transform: scale(1); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); }
+            50% { transform: scale(1.05); box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3); }
+            100% { transform: scale(1); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); }
         }
         
         @keyframes waveform {
@@ -359,16 +360,16 @@
     <div class="container journal-container">
         {% if display_name %}
         <div class="welcome-message mb-3">
-            <h2 class="fs-5 mb-2" style="color: white; font-weight: 600;">
+            <h2 class="fs-5 mb-2" style="color: white; font-weight: 600; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
                 Hi {{ display_name.split()[0] }}.
             </h2>
-            <p style="color: rgba(255, 255, 255, 0.8);">Record your thoughts and let Smriti help you gain insights.</p>
+            <p style="color: rgba(255, 255, 255, 0.9); font-weight: 500; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);">Record your thoughts and let Smriti help you gain insights.</p>
         </div>
         {% endif %}
         
         <div class="card voice-input-area">
             <div class="card-body">
-                <h4 class="card-title" style="color: white; font-weight: 600;">New Journal Entry</h4>
+                <h4 class="card-title" style="color: white; font-weight: 600; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">New Journal Entry</h4>
                 
                 <!-- Input Mode Toggle -->
                 <div class="input-mode-toggle">
@@ -382,7 +383,7 @@
                     </button>
                 </div>
                 
-                <p id="instructionText" class="card-text" style="color: rgba(255, 255, 255, 0.8);">Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.</p>
+                <p id="instructionText" class="card-text" style="color: rgba(255, 255, 255, 0.9); font-weight: 500; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);">Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.</p>
                 
                 <!-- Voice Input Area -->
                 <div id="voiceInputArea" class="voice-input-section">
@@ -392,7 +393,7 @@
                             <i class="bi bi-mic-fill fs-1"></i>
                         </button>
                         
-                        <div id="statusIndicator" class="status-indicator" style="color: rgba(255, 255, 255, 0.9);">
+                        <div id="statusIndicator" class="status-indicator" style="color: rgba(255, 255, 255, 0.9); font-weight: 500; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);">
                             Tap the microphone to start recording in {{ language_display_name }}
                         </div>
                     </div>
