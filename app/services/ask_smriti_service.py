@@ -128,8 +128,14 @@ class AskSmritiService:
                 bypass_processing=True  # Don't process Ask Smriti conversations
             )
             
-            # Extract sources used (themes from memory anchors)
-            sources_used = [anchor.theme for anchor in memory_anchors] if memory_anchors else []
+            # Extract sources used (tags from memory anchors)
+            sources_used = []
+            if memory_anchors:
+                for anchor in memory_anchors:
+                    if anchor.tags and len(anchor.tags) > 0:
+                        sources_used.extend(list(anchor.tags))
+                # Remove duplicates while preserving order
+                sources_used = list(dict.fromkeys(sources_used))
             
             return {
                 "response": ai_response,
@@ -152,11 +158,12 @@ class AskSmritiService:
         
         context_parts = []
         for anchor in memory_anchors:
-            theme_info = f"Theme: {anchor.theme}\n"
-            theme_info += f"Pattern Summary: {anchor.summary_text}\n"
+            tags_str = ", ".join(list(anchor.tags)) if anchor.tags and len(anchor.tags) > 0 else "No tags"
+            anchor_info = f"Tags: {tags_str}\n"
+            anchor_info += f"Pattern Summary: {anchor.summary_text}\n"
             if anchor.insight:
-                theme_info += f"Behavioral Insight: {anchor.insight}\n"
-            context_parts.append(theme_info)
+                anchor_info += f"Behavioral Insight: {anchor.insight}\n"
+            context_parts.append(anchor_info)
         
         return "\n---\n".join(context_parts)
     
