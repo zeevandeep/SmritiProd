@@ -380,8 +380,7 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                         tags=anchor_data["tags"],
                         summary_text=anchor_data["summary"],
                         insight=anchor_data.get("insight"),
-                        embedding=embedding_bytes,
-                        anchor_type="conversation_based"
+                        embedding=embedding_bytes
                     )
                     
                     created_anchor = create_memory_anchor(db, memory_anchor)

@@ -38,7 +38,7 @@ Preferred communication style: Simple, everyday language.
 - **Backend Framework**: FastAPI with Jinja2 templating, using a Flask proxy wrapper for WSGI compatibility (legacy, in deprecation).
 - **API Design**: RESTful API with versioned endpoints (`/api/v1/`).
 - **Deployment**: Gunicorn WSGI server.
-- **Database Schema**: Core tables include `users`, `user_profile`, `sessions`, `nodes`, `edges`, `reflections`, and `memory_anchors` (updated July 2025 with tags array and anchor_type fields).
+- **Database Schema**: Core tables include `users`, `user_profile`, `sessions`, `nodes`, `edges`, `reflections`, and `memory_anchors` (updated July 2025 with tags array).
 
 ## External Dependencies
 

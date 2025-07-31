@@ -29,7 +29,6 @@ def create_memory_anchor(db: Session, anchor_data: MemoryAnchorCreate) -> Memory
         summary_text=anchor_data.summary_text,
         insight=anchor_data.insight,
         embedding=anchor_data.embedding,
-        anchor_type=getattr(anchor_data, 'anchor_type', 'node_based'),
         is_encrypted=False  # Initially storing unencrypted for testing
     )
     
@@ -87,19 +86,3 @@ def get_memory_anchors_by_tags(db: Session, user_id: UUID, tags: List[str]) -> L
     ).all()
 
 
-def get_memory_anchors_by_type(db: Session, user_id: UUID, anchor_type: str) -> List[MemoryAnchor]:
-    """
-    Get memory anchors for a specific user and anchor type
-    
-    Args:
-        db: Database session
-        user_id: User's UUID
-        anchor_type: 'node_based' or 'conversation_based'
-        
-    Returns:
-        List of MemoryAnchor objects
-    """
-    return db.query(MemoryAnchor).filter(
-        MemoryAnchor.user_id == user_id,
-        MemoryAnchor.anchor_type == anchor_type
-    ).all()
