@@ -132,8 +132,8 @@ class AskSmritiService:
             sources_used = []
             if memory_anchors:
                 for anchor in memory_anchors:
-                    if anchor.tags and len(anchor.tags) > 0:
-                        sources_used.extend(list(anchor.tags))
+                    if anchor.tags is not None and len(anchor.tags) > 0:
+                        sources_used.extend(anchor.tags)
                 # Remove duplicates while preserving order
                 sources_used = list(dict.fromkeys(sources_used))
             
@@ -158,8 +158,10 @@ class AskSmritiService:
         
         context_parts = []
         for anchor in memory_anchors:
-            tags_str = ", ".join(list(anchor.tags)) if anchor.tags and len(anchor.tags) > 0 else "No tags"
+            tags_str = ", ".join(anchor.tags) if anchor.tags and len(anchor.tags) > 0 else "No tags"
+            topics_str = ", ".join(anchor.topics) if hasattr(anchor, 'topics') and anchor.topics and len(anchor.topics) > 0 else "No topics"
             anchor_info = f"Tags: {tags_str}\n"
+            anchor_info += f"Topics: {topics_str}\n"
             anchor_info += f"Pattern Summary: {anchor.summary_text}\n"
             if anchor.insight:
                 anchor_info += f"Behavioral Insight: {anchor.insight}\n"
