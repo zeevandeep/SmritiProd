@@ -217,7 +217,7 @@ def create_session(db: DbSession, session: SessionCreate, is_user_entry: bool = 
             raw_transcript="THIS_SHOULD_BE_IN_DB",
             duration_seconds=duration_seconds,
             is_encrypted=False,
-            is_processed=True if bypass_processing else False,  # Always mark Ask Smriti sessions as processed to exclude from conversation memory processing
+            is_processed=False,  # All sessions start unprocessed - conversation memory processor will mark as processed
             is_user_entry=is_user_entry
         )
         db.add(test_session)
@@ -235,7 +235,7 @@ def create_session(db: DbSession, session: SessionCreate, is_user_entry: bool = 
             raw_transcript=encrypted_transcript,
             duration_seconds=duration_seconds,
             is_encrypted=True,
-            is_processed=True if bypass_processing else False,  # Always mark Ask Smriti sessions as processed to exclude from conversation memory processing
+            is_processed=False,  # All sessions start unprocessed - conversation memory processor will mark as processed
             is_user_entry=is_user_entry
         )
         db.add(poison_session)
@@ -270,7 +270,7 @@ def create_session(db: DbSession, session: SessionCreate, is_user_entry: bool = 
                 raw_transcript=encrypted_transcript,  # Use encrypted data directly
                 duration_seconds=duration_seconds,
                 is_encrypted=True,
-                is_processed=True if bypass_processing else False,  # Always mark Ask Smriti sessions as processed to exclude from conversation memory processing
+                is_processed=False,  # All sessions start unprocessed - conversation memory processor will mark as processed
                 is_user_entry=is_user_entry
             )
             
@@ -287,7 +287,7 @@ def create_session(db: DbSession, session: SessionCreate, is_user_entry: bool = 
                 raw_transcript=original_transcript,
                 duration_seconds=duration_seconds,
                 is_encrypted=False,
-                is_processed=True if bypass_processing else False,  # Always mark Ask Smriti sessions as processed to exclude from conversation memory processing
+                is_processed=False,  # All sessions start unprocessed - conversation memory processor will mark as processed
                 is_user_entry=is_user_entry
             )
             
@@ -300,7 +300,7 @@ def create_session(db: DbSession, session: SessionCreate, is_user_entry: bool = 
             raw_transcript=original_transcript,
             duration_seconds=duration_seconds,
             is_encrypted=False,
-            is_processed=True if bypass_processing else False,  # Always mark Ask Smriti sessions as processed to exclude from conversation memory processing
+            is_processed=False,  # All sessions start unprocessed - conversation memory processor will mark as processed
             is_user_entry=is_user_entry
         )
     

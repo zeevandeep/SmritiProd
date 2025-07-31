@@ -22,7 +22,7 @@ Preferred communication style: Simple, everyday language.
 - **Conversation Tracking**: Comprehensive session-based tracking for "Ask Smriti" conversations, distinguishing user questions from AI responses.
 - **Data Privacy**: Comprehensive encryption for nodes, sessions, and reflections at the database level, ensuring user data protection.
 - **Authentication**: Robust JWT-based authentication system with access/refresh tokens, secure HTTP-only cookies, and automatic token refresh. Google OAuth integration for seamless signup.
-- **Workflow**: Iterative development with a focus on delivering immediate value, particularly for new users through graduated reflection generation requirements.
+- **Workflow**: All sessions created via Ask Smriti interface with unified processing flow. Conversation memory processor handles all session types and marks them as processed after creating memory anchors.
 
 ### Feature Specifications
 - **Data Processing Pipeline**:
