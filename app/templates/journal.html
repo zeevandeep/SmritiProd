@@ -67,9 +67,10 @@
         }
         
         .journal-container {
-            max-width: 400px;
+            max-width: 500px;
             margin: 0 auto;
             padding: 0;
+            min-height: 100vh;
         }
         
         .voice-input-area {
@@ -285,24 +286,18 @@
     {% include 'partials/navbar.html' %}
 
     <div class="container journal-container">
-        <div class="px-6 py-6 text-center">
-            <!-- Greeting -->
-            <h1 class="text-white text-xl font-bold">Hi {{ display_name.split()[0] }}.</h1>
-            <p class="text-white/80 text-sm mt-1">
-                Record your thoughts and let Smriti help you gain insights.
-            </p>
-
+        <div class="min-h-screen flex flex-col items-center justify-center px-6 -mt-16">
             <!-- Entry Mode Buttons -->
-            <div class="mt-6 flex justify-center gap-4">
-                <button id="voiceToggle" class="bg-[#59C5B6] text-white font-semibold px-5 py-2 rounded-lg flex items-center gap-2 shadow-md toggle-btn active">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 fill-white" viewBox="0 0 20 20">
+            <div class="flex justify-center gap-4 mb-16">
+                <button id="voiceToggle" class="bg-[#59C5B6] text-white font-semibold px-8 py-3 rounded-xl flex items-center gap-3 shadow-lg toggle-btn active">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 fill-white" viewBox="0 0 20 20">
                         <path d="M10 14a4 4 0 0 0 4-4V6a4 4 0 1 0-8 0v4a4 4 0 0 0 4 4zm5-4a5 5 0 0 1-10 0H4a6 6 0 0 0 12 0h-1z"/>
                     </svg>
                     Voice
                 </button>
 
-                <button id="textToggle" class="border border-white/50 text-white font-semibold px-5 py-2 rounded-lg flex items-center gap-2 toggle-btn">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 stroke-white" fill="none" viewBox="0 0 24 24" stroke-width="2">
+                <button id="textToggle" class="border-2 border-white/50 text-white font-semibold px-8 py-3 rounded-xl flex items-center gap-3 toggle-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 stroke-white" fill="none" viewBox="0 0 24 24" stroke-width="2">
                         <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                     </svg>
                     Text
@@ -310,16 +305,16 @@
             </div>
 
             <!-- Microphone Icon -->
-            <div class="mt-10 flex justify-center">
-                <button id="micButton" class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[#59C5B6]" fill="currentColor" viewBox="0 0 24 24">
+            <div class="flex justify-center mb-8">
+                <button id="micButton" class="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-2xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-[#59C5B6]" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3zm4-3a4 4 0 0 1-8 0H6a6 6 0 0 0 12 0h-2z"/>
                     </svg>
                 </button>
             </div>
 
             <!-- Hint Text -->
-            <p class="text-white/70 italic text-sm mt-4" id="statusIndicator">
+            <p class="text-white/70 italic text-center text-sm" id="statusIndicator">
                 Tap the microphone to start recording in {{ language_display_name }}
             </p>
         </div>
