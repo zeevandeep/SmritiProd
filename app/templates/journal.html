@@ -53,24 +53,17 @@
         }
         
         .journal-container {
-            max-width: 600px;
-            margin: 20px auto;
-            padding: 0 15px;
-            padding-top: 1.5rem;
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 24px 16px;
         }
         
         .voice-input-area {
-            background-color: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(16px);
-            border-radius: 24px;
-            padding: 32px 24px;
+            background: none;
+            border: none;
+            padding: 0;
             margin-bottom: 20px;
-            box-shadow: 
-                0 25px 50px -12px rgba(0, 0, 0, 0.25),
-                0 8px 32px rgba(255, 255, 255, 0.1) inset,
-                0 1px 0 rgba(255, 255, 255, 0.1) inset;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            position: relative;
+            box-shadow: none;
         }
         
         .transcript-area {
@@ -115,41 +108,42 @@
         
         .input-mode-toggle {
             display: flex;
-            gap: 4px;
-            margin-bottom: 20px;
-            padding: 4px;
-            background-color: transparent;
-            border-radius: 8px;
+            justify-content: center;
+            gap: 16px;
+            margin: 24px 0;
         }
         
         .toggle-btn {
-            flex: 1;
-            padding: 10px 16px;
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            border-radius: 10px;
-            background: transparent;
-            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
             font-size: 14px;
-            font-weight: 500;
+            font-weight: 600;
             transition: all 0.2s ease;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
         
         .toggle-btn.active {
-            background: #6ac6c1;
+            background: #6cd4b9;
             color: white;
-            border-color: #6ac6c1;
-            box-shadow: 0 4px 8px rgba(106, 198, 193, 0.4);
-            border-radius: 8px;
+            border: none;
+            box-shadow: 0 6px 16px rgba(108, 212, 185, 0.4);
+        }
+        
+        .toggle-btn:not(.active) {
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(4px);
         }
         
         .toggle-btn:hover:not(.active) {
-            background-color: rgba(255, 255, 255, 0.1);
-            border-color: rgba(255, 255, 255, 0.8);
-            transform: translateY(-1px);
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.6);
+            transform: translateY(-2px);
         }
         
         .text-input-area {
@@ -185,23 +179,21 @@
         /* Mobile optimizations */
         @media (max-width: 768px) {
             .journal-container {
-                padding: 0 10px;
-                margin: 15px auto;
-                padding-top: 1rem;
+                padding: 16px;
             }
             
-            .voice-input-area {
-                padding: 24px 20px;
-                border-radius: 20px;
+            .input-mode-toggle {
+                gap: 12px;
             }
             
-            .btn-lg {
-                padding: 0.5rem 1rem;
-                font-size: 1rem;
+            .toggle-btn {
+                padding: 10px 16px;
+                font-size: 13px;
             }
             
-            .card-body {
-                padding: 1rem;
+            .mic-btn {
+                width: 70px;
+                height: 70px;
             }
             
             .welcome-message {
@@ -380,23 +372,18 @@
         </div>
         {% endif %}
         
-        <div class="card voice-input-area">
-            <div class="card-body">
-                <h4 class="card-title" style="color: white; font-weight: 600; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">New Journal Entry</h4>
-                
-                <!-- Input Mode Toggle -->
-                <div class="input-mode-toggle">
-                    <button id="voiceToggle" class="toggle-btn active">
-                        <i class="bi bi-mic-fill"></i>
-                        Voice
-                    </button>
-                    <button id="textToggle" class="toggle-btn">
-                        <i class="bi bi-pencil-square"></i>
-                        Text
-                    </button>
-                </div>
-                
-                <p id="instructionText" class="card-text" style="color: rgba(255, 255, 255, 0.8); font-weight: 400; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);">Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.</p>
+        <div class="voice-input-area">
+            <!-- Input Mode Toggle -->
+            <div class="input-mode-toggle">
+                <button id="voiceToggle" class="toggle-btn active">
+                    🎙️ Voice
+                </button>
+                <button id="textToggle" class="toggle-btn">
+                    📝 Text
+                </button>
+            </div>
+            
+            <p id="instructionText" style="color: rgba(255, 255, 255, 0.9); text-align: center; padding: 0 16px; margin-bottom: 16px; font-weight: 400;">Tap the microphone to start recording your thoughts.<br />Your voice will be transcribed automatically.</p>
                 
                 <!-- Voice Input Area -->
                 <div id="voiceInputArea" class="voice-input-section">
@@ -484,6 +471,12 @@
                         </div>
                         <span>Processing your entry...</span>
                     </div>
+                </div>
+                
+                <!-- Privacy Assurance Message -->
+                <div style="background-color: rgba(255, 255, 255, 0.9); border-radius: 12px; padding: 12px 16px; margin-top: 32px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
+                    <i class="bi bi-shield-check" style="color: #52c6b4; font-size: 18px;"></i>
+                    <span style="color: #5a6b73; font-size: 14px; font-weight: 500;">Your journal entries are encrypted and secure.</span>
                 </div>
             </div>
         </div>
