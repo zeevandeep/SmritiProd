@@ -208,13 +208,13 @@ class MemoryAnchor(Base):
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    theme = Column(Text, nullable=False)
+    tags = Column(ARRAY(Text), nullable=True)  # Thematic tags auto-inferred from summary/insight
     summary_text = Column(Text, nullable=False)
     insight = Column(Text, nullable=True)
     embedding = Column(BYTEA)  # Vector for AMA matching (summary + insight)
     created_at = Column(DateTime, default=func.now())
     is_encrypted = Column(Boolean, default=False)  # Track encryption status
-    anchor_type = Column(String(50), default='node_based')  # 'node_based' or 'conversation_based'
+    anchor_type = Column(String(50), default='conversation_based')  # 'node_based' or 'conversation_based'
     
     # Relationships
     user = relationship("User", back_populates="memory_anchors")

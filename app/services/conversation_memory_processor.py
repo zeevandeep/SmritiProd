@@ -16,6 +16,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, desc
+from sqlalchemy.dialects.postgresql import ARRAY
 
 from app.db.database import get_db
 from app.models.models import User, Session as SessionModel, MemoryAnchor
@@ -57,17 +58,17 @@ Do NOT include your name or role. Just return the raw JSON object.
 """
 
 CONVERSATION_USER_PROMPT_TEMPLATE = """
-Conversation Topic/Pattern: {topic}
-
 Conversation Chunk:
 {conversation_text}
 
 Instructions:
-Please reflect on what the user was exploring through this conversation.
+Please reflect on what the user was exploring through this conversation with Smriti.
 
 Write:
-1. A summary of what the user was seeking to understand or explore
+1. A summary of what the user was seeking to understand or explore through their questions
 2. An insight about their approach to self-reflection or the patterns they're trying to recognize
+
+Focus on the user's journey of self-discovery and what they're trying to understand about themselves.
 
 Format your response as JSON:
 {{
@@ -90,9 +91,9 @@ def is_meaningful_chunk(chunk: List[dict]) -> bool:
     user_entries = [msg for msg in chunk if msg["is_user_entry"]]
     smriti_entries = [msg for msg in chunk if not msg["is_user_entry"]]
 
-    # Must have meaningful user text
+    # Must have meaningful user text - be more lenient for testing
     user_text = " ".join([msg["text"] for msg in user_entries])
-    if len(user_text.split()) < 25:
+    if len(user_text.split()) < 10:
         return False
 
     # Must have at least one Smriti response
@@ -207,36 +208,50 @@ def format_chunk_text(messages: List[Dict[str, Any]]) -> str:
     return "\n".join(formatted_lines)
 
 
-def infer_conversation_topic(chunk: Dict[str, Any]) -> str:
-    """Infer a conversation topic/theme from the chunk for categorization."""
-    # Simple topic inference based on user messages
+def infer_conversation_tags(chunk: Dict[str, Any], summary: str, insight: str) -> List[str]:
+    """Infer thematic tags from conversation chunk and generated summary/insight."""
+    tags = []
+    
+    # Combine all text for analysis
     user_messages = [msg for msg in chunk["messages"] if msg["is_user_entry"]]
     user_text = " ".join([msg["text"] for msg in user_messages])
+    combined_text = f"{user_text} {summary} {insight}".lower()
     
-    # Simple keyword-based topic detection
-    text_lower = user_text.lower()
+    # Tag mapping based on keywords and patterns
+    tag_patterns = {
+        "control": ["control", "controlling", "manage", "managing", "grip", "handle"],
+        "avoidance": ["avoid", "avoiding", "escape", "run away", "don't want to", "can't face"],
+        "self_worth": ["worth", "value", "good enough", "deserve", "worthless", "inadequate"],
+        "anxiety": ["anxious", "worry", "worried", "nervous", "stress", "overwhelmed"],
+        "relationships": ["relationship", "friend", "family", "partner", "connect", "trust"],
+        "patterns": ["pattern", "habit", "always", "tend to", "usually", "keep doing"],
+        "decision_making": ["decision", "choice", "should i", "what if", "uncertain"],
+        "emotional_awareness": ["feel", "feeling", "emotion", "emotional", "recognize"],
+        "growth": ["grow", "change", "improve", "better", "develop", "progress"],
+        "fear": ["fear", "scared", "afraid", "terrified", "panic", "frightened"],
+        "identity": ["who am i", "identity", "myself", "self", "character", "personality"],
+        "perfectionism": ["perfect", "flawless", "mistake", "failure", "not good enough"],
+        "communication": ["express", "communicate", "tell", "share", "explain", "understand"],
+        "boundaries": ["boundary", "limit", "say no", "stand up", "protect myself"],
+        "validation": ["approval", "validate", "acceptance", "recognition", "praise"]
+    }
     
-    if any(word in text_lower for word in ["pattern", "patterns", "behavior", "habits"]):
-        return "behavioral_patterns"
-    elif any(word in text_lower for word in ["feel", "feeling", "emotion", "emotional"]):
-        return "emotional_exploration" 
-    elif any(word in text_lower for word in ["relationship", "friend", "family", "partner"]):
-        return "relationships"
-    elif any(word in text_lower for word in ["work", "job", "career", "professional"]):
-        return "career_questions"
-    elif any(word in text_lower for word in ["decision", "choice", "should i", "what if"]):
-        return "decision_making"
-    else:
-        return "general_reflection"
+    # Check for tag matches
+    for tag, keywords in tag_patterns.items():
+        if any(keyword in combined_text for keyword in keywords):
+            tags.append(tag)
+    
+    # Ensure at least one tag
+    if not tags:
+        tags.append("general_reflection")
+    
+    return tags
 
 
-def generate_conversation_memory_anchor(chunk: Dict[str, Any], user_id: UUID) -> Optional[Dict[str, str]]:
+def generate_conversation_memory_anchor(chunk: Dict[str, Any], user_id: UUID) -> Optional[Dict[str, Any]]:
     """Generate memory anchor from conversation chunk using OpenAI."""
     try:
-        topic = infer_conversation_topic(chunk)
-        
         user_prompt = CONVERSATION_USER_PROMPT_TEMPLATE.format(
-            topic=topic,
             conversation_text=chunk["chunk_text"]
         )
         
@@ -251,7 +266,13 @@ def generate_conversation_memory_anchor(chunk: Dict[str, Any], user_id: UUID) ->
             max_tokens=800
         )
         
-        content = response.choices[0].message.content.strip()
+        content = response.choices[0].message.content
+        if content:
+            content = content.strip()
+        else:
+            logger.error("OpenAI returned empty content")
+            return None
+        
         logger.debug(f"OpenAI response for conversation chunk: {content}")
         
         # Clean up JSON response
@@ -266,10 +287,16 @@ def generate_conversation_memory_anchor(chunk: Dict[str, Any], user_id: UUID) ->
         # Parse JSON response
         try:
             result = json.loads(content)
+            summary = result.get("summary", "")
+            insight = result.get("insight", "")
+            
+            # Infer tags from conversation and generated content
+            tags = infer_conversation_tags(chunk, summary, insight)
+            
             return {
-                "topic": topic,
-                "summary": result.get("summary", ""),
-                "insight": result.get("insight", "")
+                "tags": tags,
+                "summary": summary,
+                "insight": insight
             }
         except json.JSONDecodeError as e:
             logger.error(f"Failed to parse OpenAI JSON response: {e}, content: {content}")
@@ -299,14 +326,16 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         
         # Step 1: Decrypt session entries
         user_key = derive_user_key(str(user_id))
+        logger.debug(f"Generated user key type: {type(user_key)}")
         decrypted_messages = []
         
         for session in unprocessed_sessions:
             try:
-                if session.is_encrypted and session.raw_transcript:
-                    decrypted_text = decrypt_data(session.raw_transcript, user_key)
+                raw_transcript = session.raw_transcript or ""
+                if session.is_encrypted and raw_transcript:
+                    decrypted_text = decrypt_data(raw_transcript, str(user_id))
                 else:
-                    decrypted_text = session.raw_transcript or ""
+                    decrypted_text = raw_transcript
                 
                 decrypted_messages.append({
                     "id": session.id,
@@ -340,7 +369,7 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     anchor_text = f"{anchor_data['summary']} {anchor_data.get('insight', '')}"
                     embedding_result = generate_embeddings_batch([anchor_text])
                     
-                    if embedding_result and len(embedding_result) > 0:
+                    if embedding_result and len(embedding_result) > 0 and embedding_result[0] is not None:
                         embedding_bytes = serialize_embedding(embedding_result[0])
                     else:
                         embedding_bytes = None
@@ -348,7 +377,7 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     # Create memory anchor
                     memory_anchor = MemoryAnchorCreate(
                         user_id=user_id,
-                        theme=anchor_data["topic"],
+                        tags=anchor_data["tags"],
                         summary_text=anchor_data["summary"],
                         insight=anchor_data.get("insight"),
                         embedding=embedding_bytes,
@@ -358,7 +387,7 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     created_anchor = create_memory_anchor(db, memory_anchor)
                     if created_anchor:
                         anchors_created += 1
-                        logger.info(f"Created conversation memory anchor for topic: {anchor_data['topic']}")
+                        logger.info(f"Created conversation memory anchor with tags: {anchor_data['tags']}")
                     
                 except Exception as e:
                     logger.error(f"Failed to create memory anchor: {e}")

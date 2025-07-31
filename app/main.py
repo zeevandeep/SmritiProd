@@ -22,6 +22,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.orm import Session
 
 from app.api.v1.router import router as api_v1_router
+from app.api.conversation_memory import router as conversation_memory_router
 from app.config import settings
 from app.db.database import init_db, get_db
 from app.repositories import user_repository
@@ -941,6 +942,7 @@ for route in api_v1_router.routes:
 
 # Include API routers (after HTML routes)
 app.include_router(api_v1_router, prefix=settings.API_V1_PREFIX)
+app.include_router(conversation_memory_router)
 
 # Initialize database tables at startup
 @app.on_event("startup")

@@ -244,7 +244,7 @@ class Reflection(ReflectionInDB):
 # Memory Anchor schemas
 class MemoryAnchorBase(BaseModel):
     """Base memory anchor data."""
-    theme: str
+    tags: Optional[List[str]] = None
     summary_text: str
     insight: Optional[str] = None
 
@@ -253,6 +253,7 @@ class MemoryAnchorCreate(MemoryAnchorBase):
     """Data required to create a new memory anchor."""
     user_id: UUID
     embedding: Optional[bytes] = None
+    anchor_type: str = "conversation_based"
 
 
 class MemoryAnchorInDB(MemoryAnchorBase):
@@ -261,6 +262,7 @@ class MemoryAnchorInDB(MemoryAnchorBase):
     user_id: UUID
     created_at: datetime
     is_encrypted: bool = False
+    anchor_type: str = "conversation_based"
     
     @field_serializer('created_at')
     def serialize_created_at(self, dt: datetime) -> str:

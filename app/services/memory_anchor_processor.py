@@ -1,5 +1,8 @@
 """
-Memory Anchor Processor
+Memory Anchor Processor (Legacy - Node-based)
+
+⚠️ DEPRECATED: This service is no longer used in production.
+The new conversation-based memory anchor system is in conversation_memory_processor.py
 
 This service creates long-term memory anchors by summarizing a user's journal entries.
 These anchors are used for AMA-style questions and long-term pattern tracking.

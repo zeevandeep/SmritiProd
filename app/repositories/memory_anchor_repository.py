@@ -25,10 +25,11 @@ def create_memory_anchor(db: Session, anchor_data: MemoryAnchorCreate) -> Memory
     """
     db_anchor = MemoryAnchor(
         user_id=anchor_data.user_id,
-        theme=anchor_data.theme,
+        tags=anchor_data.tags,
         summary_text=anchor_data.summary_text,
         insight=anchor_data.insight,
         embedding=anchor_data.embedding,
+        anchor_type=getattr(anchor_data, 'anchor_type', 'node_based'),
         is_encrypted=False  # Initially storing unencrypted for testing
     )
     
@@ -67,19 +68,38 @@ def get_memory_anchor_by_id(db: Session, anchor_id: UUID) -> Optional[MemoryAnch
     return db.query(MemoryAnchor).filter(MemoryAnchor.id == anchor_id).first()
 
 
-def get_memory_anchors_by_theme(db: Session, user_id: UUID, theme: str) -> List[MemoryAnchor]:
+def get_memory_anchors_by_tags(db: Session, user_id: UUID, tags: List[str]) -> List[MemoryAnchor]:
     """
-    Get memory anchors for a specific user and theme
+    Get memory anchors for a specific user that match any of the given tags
     
     Args:
         db: Database session
         user_id: User's UUID
-        theme: Theme name
+        tags: List of tag names to search for
+        
+    Returns:
+        List of MemoryAnchor objects
+    """
+    from sqlalchemy import func
+    return db.query(MemoryAnchor).filter(
+        MemoryAnchor.user_id == user_id,
+        func.array_position(MemoryAnchor.tags, func.any(tags)) > 0
+    ).all()
+
+
+def get_memory_anchors_by_type(db: Session, user_id: UUID, anchor_type: str) -> List[MemoryAnchor]:
+    """
+    Get memory anchors for a specific user and anchor type
+    
+    Args:
+        db: Database session
+        user_id: User's UUID
+        anchor_type: 'node_based' or 'conversation_based'
         
     Returns:
         List of MemoryAnchor objects
     """
     return db.query(MemoryAnchor).filter(
         MemoryAnchor.user_id == user_id,
-        MemoryAnchor.theme == theme
+        MemoryAnchor.anchor_type == anchor_type
     ).all()
