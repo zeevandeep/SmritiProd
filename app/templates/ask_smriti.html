@@ -368,7 +368,7 @@
                 this.isSpeaking = false;
                 this.speechSynthesis = window.speechSynthesis;
                 this.voiceActivityTimer = null;
-                this.silenceThreshold = 1500; // ms of silence before stopping recording
+                this.silenceThreshold = 5000; // ms of silence before stopping recording (5 seconds)
                 
                 this.initializeEventListeners();
                 this.adjustTextareaHeight();
