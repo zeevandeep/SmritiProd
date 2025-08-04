@@ -217,7 +217,7 @@ def transcribe_audio_with_language(audio_data: bytes, filename: str, language: O
                         model="whisper-1",
                         file=audio_file,
                         language=language,
-                        prompt="Transcribe the following audio with proper punctuation, including periods, commas, and question marks. Format complete sentences properly."
+                        prompt="Transcribe clearly and naturally."
                     )
                     result_with_language = response.text
             except Exception as e:
@@ -231,7 +231,7 @@ def transcribe_audio_with_language(audio_data: bytes, filename: str, language: O
                     response = client.audio.transcriptions.create(
                         model="whisper-1",
                         file=audio_file,
-                        prompt="Transcribe the following audio with proper punctuation, including periods, commas, and question marks. Format complete sentences properly."
+                        prompt="Transcribe clearly and naturally."
                     )
                     result_auto = response.text
             except Exception as e:
