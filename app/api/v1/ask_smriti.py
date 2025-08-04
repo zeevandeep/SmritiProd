@@ -3,6 +3,7 @@ Ask Smriti API endpoints for conversational AI using memory anchors.
 """
 
 from typing import List, Dict, Any, Optional
+from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -16,10 +17,11 @@ router = APIRouter()
 
 class ChatMessage(BaseModel):
     message: str
-    conversation_history: List[Dict[str, str]] = []
+    conversation_id: Optional[str] = None
 
 class ChatResponse(BaseModel):
     response: str
+    conversation_id: str
     sources_used: Optional[List[str]] = None
 
 def get_current_user_id(request: Request) -> str:
@@ -52,24 +54,35 @@ async def chat_with_smriti(
     db: Session = Depends(get_db)
 ):
     """
-    Handle chat conversation with Smriti using memory anchors.
+    Handle conversational chat with Smriti using memory anchors and conversation tracking.
     """
     try:
         # Get current user ID
         current_user_id = get_current_user_id(request)
         
         # Initialize Ask Smriti service
-        from uuid import UUID
         ask_smriti_service = AskSmritiService(db, UUID(current_user_id))
         
-        # Generate response using memory anchors
+        # Convert conversation_id to UUID if provided
+        conversation_id = None
+        if chat_message.conversation_id:
+            try:
+                conversation_id = UUID(chat_message.conversation_id)
+            except ValueError:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid conversation_id format"
+                )
+        
+        # Generate response using memory anchors and conversation tracking
         response = await ask_smriti_service.generate_response(
             user_message=chat_message.message,
-            conversation_history=chat_message.conversation_history
+            conversation_id=conversation_id
         )
         
         return ChatResponse(
             response=response["response"],
+            conversation_id=response["conversation_id"],
             sources_used=response.get("sources_used", [])
         )
         

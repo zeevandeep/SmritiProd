@@ -342,7 +342,7 @@
                 this.isRecording = false;
                 this.mediaRecorder = null;
                 this.audioChunks = [];
-                this.conversationHistory = [];
+                this.conversationId = null; // Track conversation ID for conversational flow
                 
                 this.initializeEventListeners();
                 this.adjustTextareaHeight();
@@ -368,9 +368,9 @@
                 this.sendBtn.addEventListener('click', () => this.sendMessage());
                 this.micBtn.addEventListener('click', () => this.toggleRecording());
 
-                // Clear conversation history when navigating away
+                // Reset conversation when navigating away or 30 minutes of inactivity
                 window.addEventListener('beforeunload', () => {
-                    this.conversationHistory = [];
+                    this.conversationId = null;
                 });
             }
 
@@ -496,7 +496,7 @@
                         },
                         body: JSON.stringify({
                             message: message,
-                            conversation_history: this.conversationHistory
+                            conversation_id: this.conversationId
                         })
                     });
 
@@ -506,11 +506,8 @@
                         const data = await response.json();
                         this.addMessage(data.response, 'assistant');
                         
-                        // Update conversation history
-                        this.conversationHistory.push(
-                            { role: 'user', content: message },
-                            { role: 'assistant', content: data.response }
-                        );
+                        // Update conversation ID for future messages
+                        this.conversationId = data.conversation_id;
                     } else {
                         throw new Error('Failed to get response');
                     }

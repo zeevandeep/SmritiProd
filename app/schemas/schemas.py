@@ -80,6 +80,7 @@ class SessionBase(BaseModel):
     """Base session data."""
     duration_seconds: Optional[int] = None
     raw_transcript: Optional[str] = None
+    conversation_id: Optional[UUID] = None
 
 
 class SessionCreate(SessionBase):
@@ -94,6 +95,7 @@ class SessionInDB(SessionBase):
     created_at: datetime
     is_processed: bool
     is_user_entry: bool = True
+    conversation_id: Optional[UUID] = None
     
     @field_serializer('created_at')
     def serialize_created_at(self, dt: datetime) -> str:

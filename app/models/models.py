@@ -61,6 +61,7 @@ class Session(Base):
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    conversation_id = Column(UUID(as_uuid=True), nullable=True)  # For Ask Smriti conversations
     duration_seconds = Column(Integer)
     raw_transcript = Column(Text)
     created_at = Column(DateTime, default=func.now())

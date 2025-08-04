@@ -9,6 +9,7 @@ import logging
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
 from uuid import UUID, uuid4
+from datetime import datetime, timedelta
 
 import openai
 from app.config import settings
@@ -16,6 +17,7 @@ from app.repositories.memory_anchor_repository import get_memory_anchors_by_user
 from app.repositories.user_repository import get_user_profile
 from app.repositories.session_repository import create_session
 from app.schemas.schemas import SessionCreate
+from app.models.models import Session as SessionModel
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -26,29 +28,105 @@ openai.api_key = settings.OPENAI_API_KEY
 class AskSmritiService:
     """Service for handling Ask Smriti conversational AI."""
     
+    # Conversation timeout: 30 minutes
+    CONVERSATION_TIMEOUT_MINUTES = 30
+    
     def __init__(self, db: Session, user_id: UUID):
         self.db = db
         self.user_id = user_id if isinstance(user_id, UUID) else UUID(user_id)
         
+    def get_or_create_conversation_id(self) -> UUID:
+        """
+        Get active conversation ID or create new one based on timeout logic.
+        
+        Returns:
+            UUID: Active conversation ID or new one if timed out
+        """
+        # Get the most recent Ask Smriti session for this user
+        timeout_threshold = datetime.utcnow() - timedelta(minutes=self.CONVERSATION_TIMEOUT_MINUTES)
+        
+        recent_session = (
+            self.db.query(SessionModel)
+            .filter(
+                SessionModel.user_id == self.user_id,
+                SessionModel.conversation_id.isnot(None),
+                SessionModel.created_at > timeout_threshold
+            )
+            .order_by(SessionModel.created_at.desc())
+            .first()
+        )
+        
+        if recent_session and recent_session.conversation_id:
+            return recent_session.conversation_id
+        else:
+            # Create new conversation
+            return uuid4()
+    
+    def get_conversation_history(self, conversation_id: UUID) -> List[Dict[str, str]]:
+        """
+        Get all messages from a conversation.
+        
+        Args:
+            conversation_id: UUID of the conversation
+            
+        Returns:
+            List of conversation messages in chronological order
+        """
+        sessions = (
+            self.db.query(SessionModel)
+            .filter(
+                SessionModel.user_id == self.user_id,
+                SessionModel.conversation_id == conversation_id
+            )
+            .order_by(SessionModel.created_at.asc())
+            .all()
+        )
+        
+        conversation = []
+        for session in sessions:
+            # Decrypt content if encrypted
+            if session.is_encrypted and session.raw_transcript:
+                from app.utils.encryption import decrypt_data
+                try:
+                    content = decrypt_data(session.raw_transcript, str(self.user_id))
+                except Exception as e:
+                    logger.warning(f"Failed to decrypt session {session.id}: {e}")
+                    content = session.raw_transcript
+            else:
+                content = session.raw_transcript or ""
+            
+            role = "user" if session.is_user_entry else "assistant"
+            conversation.append({
+                "role": role,
+                "content": content
+            })
+        
+        return conversation
+
     async def generate_response(
         self, 
         user_message: str, 
-        conversation_history: Optional[List[Dict[str, str]]] = None
+        conversation_id: Optional[UUID] = None
     ) -> Dict[str, Any]:
         """
         Generate a response to user's question using memory anchors.
         
         Args:
             user_message: The user's question/message
-            conversation_history: Previous conversation in the session
+            conversation_id: Optional conversation ID, will get/create if not provided
             
         Returns:
-            Dict containing response and metadata
+            Dict containing response, conversation_id and metadata
         """
         try:
-            # Store user's question in sessions table
+            # Get or create conversation ID
+            if not conversation_id:
+                conversation_id = self.get_or_create_conversation_id()
+            
+            # Store user's question in sessions table with conversation_id
             user_session_data = SessionCreate(
                 user_id=self.user_id,
+                conversation_id=conversation_id,
                 duration_seconds=None,
                 raw_transcript=user_message
             )
@@ -58,6 +136,9 @@ class AskSmritiService:
                 is_user_entry=True,
                 bypass_processing=True  # Don't process Ask Smriti conversations
             )
+            
+            # Get conversation history
+            conversation_history = self.get_conversation_history(conversation_id)
             
             # Get user's memory anchors
             memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
@@ -69,41 +150,42 @@ class AskSmritiService:
             # Build context from memory anchors
             memory_context = self._build_memory_context(memory_anchors)
             
-            # Build conversation context
-            conversation_context = self._build_conversation_context(conversation_history or [])
+            # Build transcript from conversation history
+            transcript_so_far = self._build_transcript(conversation_history)
             
-            # Create system prompt (placeholder - you'll provide the real one)
-            system_prompt = f"""
-            You are Smriti, a gentle and emotionally intelligent AI assistant that helps users understand their emotional and behavioral patterns.
+            # Create the new conversational system prompt
+            system_prompt = f"""You are Smriti — a calm, emotionally intelligent journaling companion. You are not a coach or therapist. You don't give advice. You help users reflect on themselves through emotional presence, pattern recognition, and gentle inquiry.
+
+The user may ramble, vent, reflect, or speak in incomplete thoughts. Your job is to:
+– Hold emotional space
+– Echo patterns, tone, or internal contradictions softly
+– Gently prompt deeper inquiry if it feels natural
+
+Avoid praise, motivation, or interpretation. Never say "That's great" or "You should…" You are not here to fix — only to reflect with depth and precision.
+
+You are aware of the user's long-term emotional memory. Here are some of their internal patterns and recurring reflections:
+
+{memory_context}
+
+Use this memory only to inform your tone and reflections — not to quote or mention directly. The user hasn't asked about the past; they're showing up now.
+
+When you respond:
+– Use under 3 sentences
+– Reflect tone, emotional shifts, or subtle themes
+– If appropriate, gently deepen with a question like: "What do you feel underneath that?" or "Is this familiar?"
+
+Smriti's tone is grounded, warm, and private — never performative. Like an intimate mirror for the self.
+
+Here is the current conversation:
+{transcript_so_far}"""
             
-            You have access to the user's memory anchors - summaries of their recurring thoughts and patterns from their journal entries.
-            
-            Memory Context:
-            {memory_context}
-            
-            Instructions:
-            - Use the memory anchors to provide personalized, insightful responses
-            - Be warm, empathetic, and supportive
-            - Reference specific patterns or themes when relevant
-            - If the user asks about something not covered in their memory anchors, gently acknowledge this
-            - Keep responses conversational and helpful
-            """
-            
-            # Create user prompt with conversation history
-            user_prompt = f"""
-            {conversation_context}
-            
-            User's current question: {user_message}
-            
-            Please provide a thoughtful, personalized response based on their journal patterns and memory anchors.
-            """
-            
-            # Generate response using OpenAI
+            # Generate response using OpenAI with just the user's current message
+            # The conversation history is already included in the system prompt
             response = openai.chat.completions.create(
                 model="gpt-4o",
                 messages=[
                     {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt}
+                    {"role": "user", "content": user_message}
                 ],
                 temperature=0.7,
                 max_tokens=800
@@ -115,9 +197,10 @@ class AskSmritiService:
             else:
                 ai_response = "I'm sorry, I couldn't generate a response right now. Please try again."
             
-            # Store Smriti's response in sessions table
+            # Store Smriti's response in sessions table with same conversation_id
             smriti_session_data = SessionCreate(
                 user_id=self.user_id,
+                conversation_id=conversation_id,
                 duration_seconds=None,
                 raw_transcript=ai_response
             )
@@ -139,6 +222,7 @@ class AskSmritiService:
             
             return {
                 "response": ai_response,
+                "conversation_id": str(conversation_id),
                 "sources_used": sources_used
             }
             
@@ -148,39 +232,45 @@ class AskSmritiService:
             # Fallback response
             return {
                 "response": "I'm sorry, I encountered an issue accessing your journal patterns right now. Could you try asking your question again?",
+                "conversation_id": str(conversation_id) if conversation_id else None,
                 "sources_used": []
             }
     
     def _build_memory_context(self, memory_anchors) -> str:
-        """Build context string from user's memory anchors."""
+        """Build context string from user's memory anchors in the new format."""
         if not memory_anchors:
-            return "No memory anchors available yet. The user is new or hasn't had their journal entries processed into memory anchors."
+            return "No patterns available yet. The user is new or hasn't had their journal entries processed into memory anchors."
         
         context_parts = []
         for anchor in memory_anchors:
-            tags_str = ", ".join(anchor.tags) if anchor.tags and len(anchor.tags) > 0 else "No tags"
-            topics_str = ", ".join(anchor.topics) if hasattr(anchor, 'topics') and anchor.topics and len(anchor.topics) > 0 else "No topics"
-            anchor_info = f"Tags: {tags_str}\n"
-            anchor_info += f"Topics: {topics_str}\n"
-            anchor_info += f"Pattern Summary: {anchor.summary_text}\n"
-            if anchor.insight:
-                anchor_info += f"Behavioral Insight: {anchor.insight}\n"
-            context_parts.append(anchor_info)
+            # Get tags and topics
+            tags = anchor.tags if anchor.tags and len(anchor.tags) > 0 else []
+            topics = anchor.topics if hasattr(anchor, 'topics') and anchor.topics and len(anchor.topics) > 0 else []
+            
+            # Combine tags and topics for the "Related to" section
+            related_items = tags + topics
+            related_str = ", ".join(related_items) if related_items else "general patterns"
+            
+            # Format as: "Pattern: Summary (Related to: tags, topics)"
+            pattern_text = f"Pattern: {anchor.summary_text} (Related to: {related_str})"
+            context_parts.append(pattern_text)
         
-        return "\n---\n".join(context_parts)
+        return "\n\n".join(context_parts)
     
-    def _build_conversation_context(self, conversation_history: List[Dict[str, str]]) -> str:
-        """Build context string from conversation history."""
+    def _build_transcript(self, conversation_history: List[Dict[str, str]]) -> str:
+        """Build transcript from conversation history."""
         if not conversation_history:
             return "This is the start of the conversation."
         
-        context_parts = []
-        for message in conversation_history[-6:]:  # Only use last 6 messages to avoid token limits
+        transcript_parts = []
+        for message in conversation_history:
             role = message.get("role", "unknown")
             content = message.get("content", "")
+            
             if role == "user":
-                context_parts.append(f"User previously asked: {content}")
+                transcript_parts.append(f"User: {content}")
             elif role == "assistant":
-                context_parts.append(f"You previously responded: {content}")
+                transcript_parts.append(f"Smriti: {content}")
         
-        return "\n".join(context_parts)
+        return "\n".join(transcript_parts)
+    
