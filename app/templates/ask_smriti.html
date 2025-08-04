@@ -368,7 +368,9 @@
                 this.isSpeaking = false;
                 this.speechSynthesis = window.speechSynthesis;
                 this.voiceActivityTimer = null;
+                this.maxRecordingTimer = null;
                 this.silenceThreshold = 5000; // ms of silence before stopping recording (5 seconds)
+                this.maxRecordingTime = 30000; // Maximum recording time (30 seconds)
                 
                 this.initializeEventListeners();
                 this.adjustTextareaHeight();
@@ -424,6 +426,7 @@
 
             async toggleRecording() {
                 if (this.isRecording) {
+                    // Manual stop - user tapped mic while recording
                     this.stopRecording();
                 } else {
                     await this.startVoiceRecording();
@@ -473,12 +476,19 @@
                     this.micBtn.classList.add('recording');
                     this.micBtn.innerHTML = '<i class="bi bi-mic-fill"></i>';
                     
-                    // Show listening status
-                    this.showStatus('Listening...');
+                    // Show listening status with manual stop option
+                    this.showStatus('Listening... (tap mic to stop manually)');
                     
                     // Start voice activity detection
                     if (this.isVoiceMode) {
                         this.startVoiceActivityDetection(analyser, dataArray);
+                        
+                        // Set maximum recording time as a safety net
+                        this.maxRecordingTimer = setTimeout(() => {
+                            if (this.isRecording) {
+                                this.stopRecording();
+                            }
+                        }, this.maxRecordingTime);
                     }
                 } catch (error) {
                     console.error('Error accessing microphone:', error);
@@ -488,15 +498,22 @@
             }
 
             startVoiceActivityDetection(analyser, dataArray) {
+                let hasDetectedVoice = false;
+                
                 const checkVoiceActivity = () => {
                     if (!this.isRecording) return;
                     
                     analyser.getByteFrequencyData(dataArray);
                     const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
                     
-                    if (average > 10) { // Voice detected
+                    // Higher threshold for better voice detection
+                    if (average > 20) { 
+                        // Voice detected
+                        hasDetectedVoice = true;
                         clearTimeout(this.voiceActivityTimer);
-                    } else { // Silence detected
+                        this.voiceActivityTimer = null;
+                    } else if (hasDetectedVoice) { 
+                        // Silence detected after voice
                         if (!this.voiceActivityTimer) {
                             this.voiceActivityTimer = setTimeout(() => {
                                 if (this.isRecording && this.isVoiceMode) {
@@ -521,7 +538,9 @@
                     this.micBtn.classList.remove('recording');
                     
                     clearTimeout(this.voiceActivityTimer);
+                    clearTimeout(this.maxRecordingTimer);
                     this.voiceActivityTimer = null;
+                    this.maxRecordingTimer = null;
                     
                     if (this.isVoiceMode) {
                         this.micBtn.innerHTML = '<i class="bi bi-mic-mute"></i>';
