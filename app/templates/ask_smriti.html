@@ -244,6 +244,25 @@
             40% { transform: scale(1); opacity: 1; }
         }
 
+        /* Voice status indicator */
+        .voice-status {
+            padding: 12px 20px;
+            font-size: 14px;
+            color: #6c757d;
+            background-color: #e8f4fd;
+            border-radius: 15px;
+            margin: 10px 0;
+            border-left: 3px solid #007bff;
+            text-align: center;
+            animation: voicePulse 2s infinite;
+        }
+
+        @keyframes voicePulse {
+            0% { opacity: 0.8; }
+            50% { opacity: 1.0; }
+            100% { opacity: 0.8; }
+        }
+
         /* Empty state */
         .empty-state {
             text-align: center;
@@ -344,6 +363,13 @@
                 this.audioChunks = [];
                 this.conversationId = null; // Track conversation ID for conversational flow
                 
+                // Voice interaction properties
+                this.isVoiceMode = false;
+                this.isSpeaking = false;
+                this.speechSynthesis = window.speechSynthesis;
+                this.voiceActivityTimer = null;
+                this.silenceThreshold = 1500; // ms of silence before stopping recording
+                
                 this.initializeEventListeners();
                 this.adjustTextareaHeight();
             }
@@ -400,7 +426,18 @@
                 if (this.isRecording) {
                     this.stopRecording();
                 } else {
+                    await this.startVoiceRecording();
+                }
+            }
+
+            async startVoiceRecording() {
+                try {
+                    // Enter voice mode on first tap
+                    this.isVoiceMode = true;
                     await this.startRecording();
+                } catch (error) {
+                    console.error('Error starting voice recording:', error);
+                    this.isVoiceMode = false;
                 }
             }
 
@@ -410,6 +447,16 @@
                     this.mediaRecorder = new MediaRecorder(stream);
                     this.audioChunks = [];
 
+                    // Setup voice activity detection
+                    const audioContext = new AudioContext();
+                    const source = audioContext.createMediaStreamSource(stream);
+                    const analyser = audioContext.createAnalyser();
+                    source.connect(analyser);
+                    
+                    analyser.fftSize = 256;
+                    const bufferLength = analyser.frequencyBinCount;
+                    const dataArray = new Uint8Array(bufferLength);
+
                     this.mediaRecorder.ondataavailable = (event) => {
                         this.audioChunks.push(event.data);
                     };
@@ -418,16 +465,53 @@
                         const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
                         this.transcribeAudio(audioBlob);
                         stream.getTracks().forEach(track => track.stop());
+                        audioContext.close();
                     };
 
                     this.mediaRecorder.start();
                     this.isRecording = true;
                     this.micBtn.classList.add('recording');
-                    this.micBtn.innerHTML = '<i class="bi bi-stop-fill"></i>';
+                    this.micBtn.innerHTML = '<i class="bi bi-mic-fill"></i>';
+                    
+                    // Show listening status
+                    this.showStatus('Listening...');
+                    
+                    // Start voice activity detection
+                    if (this.isVoiceMode) {
+                        this.startVoiceActivityDetection(analyser, dataArray);
+                    }
                 } catch (error) {
                     console.error('Error accessing microphone:', error);
                     alert('Unable to access microphone. Please check permissions.');
+                    this.isVoiceMode = false;
                 }
+            }
+
+            startVoiceActivityDetection(analyser, dataArray) {
+                const checkVoiceActivity = () => {
+                    if (!this.isRecording) return;
+                    
+                    analyser.getByteFrequencyData(dataArray);
+                    const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
+                    
+                    if (average > 10) { // Voice detected
+                        clearTimeout(this.voiceActivityTimer);
+                    } else { // Silence detected
+                        if (!this.voiceActivityTimer) {
+                            this.voiceActivityTimer = setTimeout(() => {
+                                if (this.isRecording && this.isVoiceMode) {
+                                    this.stopRecording();
+                                }
+                            }, this.silenceThreshold);
+                        }
+                    }
+                    
+                    if (this.isRecording) {
+                        requestAnimationFrame(checkVoiceActivity);
+                    }
+                };
+                
+                checkVoiceActivity();
             }
 
             stopRecording() {
@@ -435,7 +519,17 @@
                     this.mediaRecorder.stop();
                     this.isRecording = false;
                     this.micBtn.classList.remove('recording');
-                    this.micBtn.innerHTML = '<i class="bi bi-mic"></i>';
+                    
+                    clearTimeout(this.voiceActivityTimer);
+                    this.voiceActivityTimer = null;
+                    
+                    if (this.isVoiceMode) {
+                        this.micBtn.innerHTML = '<i class="bi bi-mic-mute"></i>';
+                        this.showStatus('Processing...');
+                    } else {
+                        this.micBtn.innerHTML = '<i class="bi bi-mic"></i>';
+                        this.hideStatus();
+                    }
                 }
             }
 
@@ -455,17 +549,26 @@
                     if (response.ok) {
                         const data = await response.json();
                         if (data.transcribed_text) {
-                            this.chatInput.value = data.transcribed_text;
-                            this.adjustTextareaHeight();
-                            this.toggleSendButton();
-                            this.chatInput.focus();
+                            if (this.isVoiceMode) {
+                                // In voice mode, automatically send the message
+                                this.showStatus('Smriti is thinking...');
+                                await this.sendVoiceMessage(data.transcribed_text);
+                            } else {
+                                // In text mode, just populate the input
+                                this.chatInput.value = data.transcribed_text;
+                                this.adjustTextareaHeight();
+                                this.toggleSendButton();
+                                this.chatInput.focus();
+                                this.hideStatus();
+                            }
                         }
                     } else {
                         throw new Error('Transcription failed');
                     }
                 } catch (error) {
                     console.error('Transcription error:', error);
-                    alert('Failed to transcribe audio. Please try again.');
+                    this.showStatus('Failed to transcribe audio. Please try again.');
+                    setTimeout(() => this.hideStatus(), 3000);
                 }
             }
 
@@ -473,6 +576,10 @@
                 const message = this.chatInput.value.trim();
                 if (!message) return;
 
+                await this.sendVoiceMessage(message);
+            }
+
+            async sendVoiceMessage(message) {
                 // Add user message to chat
                 this.addMessage(message, 'user');
                 this.chatInput.value = '';
@@ -484,8 +591,12 @@
                     this.emptyState.style.display = 'none';
                 }
 
-                // Show typing indicator
-                this.showTypingIndicator();
+                // Show appropriate indicator
+                if (this.isVoiceMode) {
+                    this.showStatus('Smriti is thinking...');
+                } else {
+                    this.showTypingIndicator();
+                }
 
                 try {
                     // Send message to backend
@@ -500,7 +611,11 @@
                         })
                     });
 
-                    this.hideTypingIndicator();
+                    if (this.isVoiceMode) {
+                        this.hideStatus();
+                    } else {
+                        this.hideTypingIndicator();
+                    }
 
                     if (response.ok) {
                         const data = await response.json();
@@ -508,13 +623,117 @@
                         
                         // Update conversation ID for future messages
                         this.conversationId = data.conversation_id;
+
+                        // In voice mode, speak the response and prepare for next input
+                        if (this.isVoiceMode) {
+                            await this.speakResponse(data.response);
+                        }
                     } else {
                         throw new Error('Failed to get response');
                     }
                 } catch (error) {
-                    this.hideTypingIndicator();
+                    if (this.isVoiceMode) {
+                        this.hideStatus();
+                    } else {
+                        this.hideTypingIndicator();
+                    }
                     console.error('Chat error:', error);
-                    this.addMessage('Sorry, I encountered an error. Please try again.', 'assistant');
+                    const errorMsg = 'Sorry, I encountered an error. Please try again.';
+                    this.addMessage(errorMsg, 'assistant');
+                    
+                    if (this.isVoiceMode) {
+                        await this.speakResponse(errorMsg);
+                    }
+                }
+            }
+
+            async speakResponse(text) {
+                if (!this.speechSynthesis) return;
+
+                this.isSpeaking = true;
+                this.showStatus('Smriti is speaking');
+
+                // Stop any ongoing speech
+                this.speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                // Configure voice settings
+                utterance.rate = 0.9;
+                utterance.pitch = 1.0;
+                utterance.volume = 0.8;
+
+                utterance.onstart = () => {
+                    this.isSpeaking = true;
+                };
+
+                utterance.onend = () => {
+                    this.isSpeaking = false;
+                    this.hideStatus();
+                    
+                    // Auto-activate microphone for next input in voice mode
+                    if (this.isVoiceMode) {
+                        setTimeout(async () => {
+                            if (!this.isRecording && this.isVoiceMode) {
+                                await this.startRecording();
+                            }
+                        }, 500); // Brief pause before reactivating mic
+                    }
+                };
+
+                utterance.onerror = () => {
+                    this.isSpeaking = false;
+                    this.hideStatus();
+                    
+                    // Show fallback button on mobile or when speech fails
+                    this.showAudioFallback(text);
+                };
+
+                try {
+                    this.speechSynthesis.speak(utterance);
+                } catch (error) {
+                    console.error('Speech synthesis error:', error);
+                    this.showAudioFallback(text);
+                }
+            }
+
+            showAudioFallback(text) {
+                // Create a "Tap to hear" button for mobile fallback
+                const fallbackBtn = document.createElement('button');
+                fallbackBtn.className = 'btn btn-outline-primary btn-sm mt-2';
+                fallbackBtn.innerHTML = '<i class="bi bi-volume-up"></i> Tap to hear Smriti\'s response';
+                fallbackBtn.onclick = () => {
+                    this.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    this.speechSynthesis.speak(utterance);
+                    fallbackBtn.remove();
+                };
+
+                // Add to the last assistant message
+                const lastMessage = this.chatMessages.querySelector('.message.assistant:last-of-type');
+                if (lastMessage) {
+                    lastMessage.appendChild(fallbackBtn);
+                }
+            }
+
+            showStatus(message) {
+                // Remove any existing status
+                this.hideStatus();
+                
+                const statusDiv = document.createElement('div');
+                statusDiv.className = 'voice-status';
+                statusDiv.id = 'voiceStatus';
+                statusDiv.innerHTML = `<i class="bi bi-mic-fill"></i> ${message}`;
+                
+                // Insert status at the end of messages
+                this.chatMessages.appendChild(statusDiv);
+                this.scrollToBottom();
+            }
+
+            hideStatus() {
+                const existingStatus = document.getElementById('voiceStatus');
+                if (existingStatus) {
+                    existingStatus.remove();
                 }
             }
 
