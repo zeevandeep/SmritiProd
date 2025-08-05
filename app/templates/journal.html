@@ -480,7 +480,10 @@
             
             // Show "Add 5 Min" button at 4:00 (only if not extended yet)
             if (seconds >= ADD_BUTTON_TIME && !hasExtended) {
-                document.getElementById('addTimeButton').style.display = 'inline-block';
+                const addTimeButton = document.getElementById('addTimeButton');
+                if (addTimeButton) {
+                    addTimeButton.style.display = 'inline-block';
+                }
             }
             
             // Auto-stop at time limit (5 min or 10 min if extended)
@@ -503,7 +506,10 @@
                 hasExtended = false;
                 warningPlayed = false;
                 recordingTimer.classList.remove('time-warning');
-                document.getElementById('addTimeButton').style.display = 'none';
+                const addTimeButton = document.getElementById('addTimeButton');
+                if (addTimeButton) {
+                    addTimeButton.style.display = 'none';
+                }
                 
                 // Request microphone access
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -1053,7 +1059,10 @@
         cancelButton.addEventListener('click', cancelRecording);
         saveButton.addEventListener('click', saveJournalEntry);
         discardButton.addEventListener('click', discardJournalEntry);
-        document.getElementById('addTimeButton').addEventListener('click', addFiveMinutes);
+        const addTimeButton = document.getElementById('addTimeButton');
+        if (addTimeButton) {
+            addTimeButton.addEventListener('click', addFiveMinutes);
+        }
 
         
         // Check for new user tour trigger
