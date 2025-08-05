@@ -616,11 +616,11 @@
                 // Set up timer
                 timerInterval = setInterval(updateTimer, 1000);
                 
-                // Update UI
-                micButton.style.display = 'none';
-                recordingState.style.display = 'block';
-                statusIndicator.textContent = 'Listening...';
-                instructionText.style.display = 'none';
+                // Update UI with null checks
+                if (micButton) micButton.style.display = 'none';
+                if (recordingState) recordingState.style.display = 'block';
+                if (statusIndicator) statusIndicator.textContent = 'Listening...';
+                if (instructionText) instructionText.style.display = 'none';
                 
             } catch (error) {
                 console.error('[JOURNAL DEBUG] Error starting recording:', error);
@@ -636,7 +636,12 @@
                     errorMessage += error.message || 'Unknown error occurred.';
                 }
                 
-                statusIndicator.textContent = 'Error: ' + errorMessage;
+                if (statusIndicator) {
+                    statusIndicator.textContent = 'Error: ' + errorMessage;
+                } else {
+                    console.error('[JOURNAL DEBUG] statusIndicator element not found');
+                    alert('Error: ' + errorMessage);
+                }
             }
         }
         
