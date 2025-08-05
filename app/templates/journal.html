@@ -277,6 +277,23 @@
             color: white;
         }
         
+        /* Toggle button styles */
+        .toggle-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .toggle-btn.active {
+            background-color: #59C5B6 !important;
+            color: white !important;
+            border-color: #59C5B6 !important;
+        }
+        
+        .toggle-btn:not(.active) {
+            background-color: transparent !important;
+            color: rgba(255, 255, 255, 0.8) !important;
+            border: 2px solid rgba(255, 255, 255, 0.5) !important;
+        }
+        
 
         
 
@@ -496,6 +513,13 @@
         // Function to start recording
         async function startRecording() {
             try {
+                console.log('[JOURNAL DEBUG] Starting recording...');
+                
+                // Check if browser supports getUserMedia
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Your browser does not support microphone access. Please use a modern browser like Chrome, Firefox, or Safari.');
+                }
+                
                 // Reset state
                 audioChunks = [];
                 seconds = 0;
@@ -511,8 +535,10 @@
                     addTimeButton.style.display = 'none';
                 }
                 
+                console.log('[JOURNAL DEBUG] Requesting microphone access...');
                 // Request microphone access
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                console.log('[JOURNAL DEBUG] Microphone access granted');
                 
                 // Create media recorder
                 mediaRecorder = new MediaRecorder(stream);
@@ -597,8 +623,20 @@
                 instructionText.style.display = 'none';
                 
             } catch (error) {
-                console.error('Error starting recording:', error);
-                statusIndicator.textContent = 'Error: Could not access microphone. Please allow microphone access.';
+                console.error('[JOURNAL DEBUG] Error starting recording:', error);
+                
+                let errorMessage = 'Could not access microphone. ';
+                if (error.name === 'NotAllowedError') {
+                    errorMessage += 'Please allow microphone access in your browser settings and try again.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage += 'No microphone found. Please connect a microphone and try again.';
+                } else if (error.name === 'NotSupportedError') {
+                    errorMessage += 'Your browser does not support microphone recording.';
+                } else {
+                    errorMessage += error.message || 'Unknown error occurred.';
+                }
+                
+                statusIndicator.textContent = 'Error: ' + errorMessage;
             }
         }
         
@@ -939,7 +977,7 @@
         // Input Mode Toggle Functionality
         const voiceToggle = document.getElementById('voiceToggle');
         const textToggle = document.getElementById('textToggle');
-        const voiceInputArea = document.getElementById('voiceInputArea');
+        const voiceMainArea = document.querySelector('.min-h-screen'); // The main voice area with microphone
         const textInputArea = document.getElementById('textInputArea');
         // instructionText already declared above, reuse it
         const textAreaInput = document.getElementById('textAreaInput');
@@ -947,20 +985,36 @@
         const submitTextButton = document.getElementById('submitTextButton');
         
         function switchToVoiceMode() {
+            console.log('[JOURNAL DEBUG] Switching to voice mode');
             voiceToggle.classList.add('active');
             textToggle.classList.remove('active');
-            voiceInputArea.style.display = 'block';
-            textInputArea.style.display = 'none';
-            instructionText.textContent = 'Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.';
+            
+            // Show voice elements
+            if (voiceMainArea) voiceMainArea.style.display = 'flex';
+            if (textInputArea) textInputArea.style.display = 'none';
+            
+            // Update instruction text
+            if (instructionText) {
+                instructionText.textContent = 'Tap the microphone to start recording your thoughts. Your voice will be transcribed automatically.';
+            }
         }
         
         function switchToTextMode() {
+            console.log('[JOURNAL DEBUG] Switching to text mode');
             textToggle.classList.add('active');
             voiceToggle.classList.remove('active');
-            voiceInputArea.style.display = 'none';
-            textInputArea.style.display = 'block';
-            instructionText.textContent = 'Type your journal entry below. Share your thoughts, feelings, or experiences in writing.';
-            textAreaInput.focus(); // Focus on the text area when switching to text mode
+            
+            // Hide voice elements and show text area
+            if (voiceMainArea) voiceMainArea.style.display = 'none';
+            if (textInputArea) textInputArea.style.display = 'block';
+            
+            // Update instruction text
+            if (instructionText) {
+                instructionText.textContent = 'Type your journal entry below. Share your thoughts, feelings, or experiences in writing.';
+            }
+            
+            // Focus on text area
+            if (textAreaInput) textAreaInput.focus();
         }
         
         function clearTextEntry() {
