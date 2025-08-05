@@ -101,39 +101,60 @@ def process_session_transcript(
     Raises:
         HTTPException: If the session is not found, access is denied, or processing fails.
     """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Called for session: {session_id}")
+    logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Current user: {current_user_id}")
+    
     # Verify that the session exists
     db_session = session_repository.get_session(db, session_id=session_id)
     if db_session is None:
+        logger.error(f"[JOURNAL DEBUG] [NODE PROCESSING] Session not found: {session_id}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Session not found"
         )
+    
+    logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Session found, user_id: {db_session.user_id}")
+    logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Session has transcript: {bool(db_session.raw_transcript)}")
+    logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Session is_processed: {db_session.is_processed}")
     
     # Verify user has access to this session
     verify_user_access(str(db_session.user_id), current_user_id)
     
     # Check if the session has a transcript
     if not db_session.raw_transcript:
+        logger.error(f"[JOURNAL DEBUG] [NODE PROCESSING] Session has no transcript: {session_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Session has no transcript"
         )
     
+    logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Session transcript length: {len(db_session.raw_transcript)}")
+    
     # Check if the session is already processed
     if db_session.is_processed:
+        logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Session already processed, returning existing nodes")
         # Just return the existing nodes
         return node_repository.get_session_nodes(db, session_id=session_id)
     
     # Process the transcript
+    logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Starting transcript processing...")
     success = process_transcript(db, session_id)
+    logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Transcript processing result: {success}")
+    
     if not success:
+        logger.error(f"[JOURNAL DEBUG] [NODE PROCESSING] Failed to process transcript for session: {session_id}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to process transcript"
         )
     
     # Return the created nodes
-    return node_repository.get_session_nodes(db, session_id=session_id)
+    nodes = node_repository.get_session_nodes(db, session_id=session_id)
+    logger.info(f"[JOURNAL DEBUG] [NODE PROCESSING] Returning {len(nodes)} nodes")
+    return nodes
 
 
 @router.get("/{node_id}", response_model=NodeSchema)

@@ -723,7 +723,7 @@
         // Function to trigger real-time processing pipeline
         async function triggerProcessingPipeline(sessionId, userId) {
             try {
-                console.log(`[PIPELINE] Starting processing pipeline for session ${sessionId} user ${userId}`);
+                console.log(`[JOURNAL DEBUG] [PIPELINE] Starting processing pipeline for session ${sessionId} user ${userId}`);
                 
                 // Step 1: Extract nodes
                 showProcessingMessage('Analyzing your thoughts...');
@@ -840,10 +840,15 @@
 
         // Function to save the journal entry
         async function saveJournalEntry() {
+            console.log('[JOURNAL DEBUG] Starting saveJournalEntry function');
+            
             // Get the transcript
             const transcript = transcriptText.textContent.trim();
+            console.log('[JOURNAL DEBUG] Transcript length:', transcript.length);
+            console.log('[JOURNAL DEBUG] Transcript preview:', transcript.substring(0, 100) + '...');
             
             if (!transcript) {
+                console.log('[JOURNAL DEBUG] No transcript found, showing alert');
                 alert('Please record or type a journal entry first.');
                 return;
             }
@@ -875,6 +880,10 @@
                 console.log('Exact JSON being sent in request:', requestBody);
                 
                 // Create a new session with the transcript using secureFetch
+                console.log('[JOURNAL DEBUG] About to call /api/v1/sessions/ endpoint');
+                console.log('[JOURNAL DEBUG] Request headers:', {'Content-Type': 'application/json'});
+                console.log('[JOURNAL DEBUG] Request body:', requestBody);
+                
                 const response = await secureFetch('/api/v1/sessions/', {
                     method: 'POST',
                     headers: {
@@ -883,11 +892,18 @@
                     body: requestBody
                 });
                 
+                console.log('[JOURNAL DEBUG] Response status:', response.status);
+                console.log('[JOURNAL DEBUG] Response ok:', response.ok);
+                
                 if (!response.ok) {
-                    throw new Error(`API error: ${response.status}`);
+                    const errorText = await response.text();
+                    console.log('[JOURNAL DEBUG] Error response text:', errorText);
+                    throw new Error(`API error: ${response.status} - ${errorText}`);
                 }
                 
                 const data = await response.json();
+                console.log('[JOURNAL DEBUG] Session creation response:', data);
+                console.log('[JOURNAL DEBUG] Created session ID:', data.id);
                 
                 // Reset UI first
                 transcriptContainer.style.display = 'none';
@@ -899,10 +915,12 @@
                 
                 // Trigger the real-time processing pipeline
                 const sessionId = data.id;  // Get the session ID from the response
+                console.log('[JOURNAL DEBUG] About to trigger processing pipeline for session:', sessionId);
                 triggerProcessingPipeline(sessionId, userId);
                 
             } catch (error) {
-                console.error('Error saving journal entry:', error);
+                console.error('[JOURNAL DEBUG] Error in saveJournalEntry:', error);
+                console.error('[JOURNAL DEBUG] Error stack:', error.stack);
                 alert('Error saving journal entry. Please try again.');
             }
         }
