@@ -519,7 +519,7 @@
         const transcriptText = document.getElementById('transcriptText');
         const recordingTimer = document.getElementById('recordingTimer');
         const statusIndicator = document.getElementById('statusIndicator');
-        const instructionText = document.getElementById('instructionText');
+        // Note: instructionText element doesn't exist in new design
         
         // Timer configuration
         const INITIAL_TIME_LIMIT = 5 * 60; // 5 minutes in seconds
@@ -700,7 +700,6 @@
                 if (micButton) micButton.style.display = 'none';
                 if (recordingState) recordingState.style.display = 'block';
                 if (statusIndicator) statusIndicator.textContent = 'Listening...';
-                if (instructionText) instructionText.style.display = 'none';
                 
             } catch (error) {
                 console.error('[JOURNAL DEBUG] Error starting recording:', error);
@@ -759,10 +758,8 @@
                 clearInterval(timerInterval);
                 recordingState.style.display = 'none';
                 micButton.style.display = 'inline-flex';
-                statusIndicator.textContent = 'Paused. Ready when you are.';
-                statusIndicator.className = 'status-indicator text-sm fst-italic';
-                statusIndicator.style.color = '#5c6e76';
-                instructionText.style.display = 'block';
+                statusIndicator.textContent = 'Tap the microphone to start recording in {{ language_display_name }}';
+                statusIndicator.className = 'text-muted text-center small';
             }
         }
         
@@ -771,10 +768,8 @@
             // Reset UI
             transcriptContainer.style.display = 'none';
             micButton.style.display = 'inline-flex';
-            statusIndicator.textContent = 'Recording stopped. Tap to begin again.';
-            statusIndicator.className = 'status-indicator text-sm fst-italic';
-            statusIndicator.style.color = '#5c6e76';
-            instructionText.style.display = 'block';
+            statusIndicator.textContent = 'Tap the microphone to start recording in {{ language_display_name }}';
+            statusIndicator.className = 'text-muted text-center small';
             
             // Update security message visibility
             manageSecurityMessage();
@@ -934,13 +929,7 @@
                 // Auto-hide success message after 5 seconds
                 setTimeout(() => {
                     processingState.style.display = 'none';
-                    
-                    const isTextMode = !voiceInputArea.style.display || voiceInputArea.style.display === 'none';
-                    if (isTextMode) {
-                        instructionText.textContent = 'Type your journal entry below. Share your thoughts, feelings, or experiences in writing.';
-                    } else {
-                        statusIndicator.textContent = 'Journal entry saved! Click to start a new recording.';
-                    }
+                    statusIndicator.textContent = 'Journal entry saved! Click to start a new recording.';
                 }, 5000);
                 
             } catch (error) {
@@ -956,13 +945,7 @@
                 // Auto-hide warning after 5 seconds
                 setTimeout(() => {
                     processingState.style.display = 'none';
-                    
-                    const isTextMode = !voiceInputArea.style.display || voiceInputArea.style.display === 'none';
-                    if (isTextMode) {
-                        instructionText.textContent = 'Type your journal entry below. Share your thoughts, feelings, or experiences in writing.';
-                    } else {
-                        statusIndicator.textContent = 'Journal entry saved! Click to start a new recording.';
-                    }
+                    statusIndicator.textContent = 'Journal entry saved! Click to start a new recording.';
                 }, 5000);
             }
         }
@@ -1037,7 +1020,6 @@
                 // Reset UI first
                 transcriptContainer.style.display = 'none';
                 micButton.style.display = 'inline-flex';
-                instructionText.style.display = 'block';
                 
                 // Update security message visibility
                 manageSecurityMessage();
@@ -1165,18 +1147,14 @@
                 // Clear the text area first
                 textAreaInput.value = '';
                 
-                // Show processing state and hide instruction text for consistency with voice mode
+                // Show processing state
                 processingState.style.display = 'block';
-                instructionText.style.display = 'none';
                 
                 // Trigger the processing pipeline with detailed progress messages
                 const sessionId = data.id;
                 triggerProcessingPipeline(sessionId, userId);
                 
-                // Reset instruction text after 5 seconds
-                setTimeout(() => {
-                    instructionText.textContent = 'Type your journal entry below. Share your thoughts, feelings, or experiences in writing.';
-                }, 5000);
+                // No instruction text element in new design
                 
             } catch (error) {
                 console.error('Error saving text journal entry:', error);
