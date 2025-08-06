@@ -55,15 +55,15 @@
         
         body {
             font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            background: linear-gradient(to bottom, #7e7dd6, #6ac6c1);
+            background: #f8fafc;
             min-height: 100vh;
-            color: white;
+            color: #1e293b;
         }
 
         /* Journal page specific bottom navigation active state */
         .bottom-nav-item.active {
-            color: #4a5d6b !important;
-            background-color: #e6f1f7 !important;
+            color: #f97316 !important;
+            background-color: #fed7aa !important;
         }
         
         .journal-container {
@@ -86,10 +86,11 @@
             border-radius: 12px;
             padding: 15px;
             margin: 15px 0;
-            background-color: rgba(255, 255, 255, 0.1);
+            background-color: white;
             font-size: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: white;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
         }
         
         /* Mic button styling handled by Tailwind */
@@ -104,20 +105,21 @@
             min-height: 200px;
             border-radius: 12px;
             padding: 12px 8px;
-            background-color: rgba(255, 255, 255, 0.1);
-            border: 2px solid rgba(255, 255, 255, 0.2);
+            background-color: white;
+            border: 2px solid #e2e8f0;
             font-size: 16px;
             font-family: inherit;
             resize: vertical;
             transition: border-color 0.2s ease;
             width: 100%;
-            color: white;
+            color: #334155;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
         }
         
         .text-area:focus {
             outline: none;
-            border-color: #6ac6c1;
-            box-shadow: 0 0 0 3px rgba(106, 198, 193, 0.3);
+            border-color: #f97316;
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.3);
         }
         
         /* Button hover effects handled by Tailwind */
@@ -270,11 +272,11 @@
         }
         
         .text-area::placeholder {
-            color: rgba(255, 255, 255, 0.6);
+            color: #94a3b8;
         }
         
         .recording-timer {
-            color: white;
+            color: #334155;
         }
         
         /* Toggle button styles */
@@ -283,15 +285,15 @@
         }
         
         .toggle-btn.active {
-            background-color: #59C5B6 !important;
+            background-color: #f97316 !important;
             color: white !important;
-            border-color: #59C5B6 !important;
+            border-color: #f97316 !important;
         }
         
         .toggle-btn:not(.active) {
-            background-color: transparent !important;
-            color: rgba(255, 255, 255, 0.8) !important;
-            border: 2px solid rgba(255, 255, 255, 0.5) !important;
+            background-color: white !important;
+            color: #64748b !important;
+            border: 2px solid #e2e8f0 !important;
         }
         
 
@@ -306,23 +308,23 @@
         <div class="min-h-screen flex flex-col items-center justify-center px-6 -mt-16">
             <!-- Greeting -->
             <div class="text-center mb-12">
-                <h1 class="text-white text-2xl font-bold mb-2">Hi {{ display_name.split()[0] }}.</h1>
-                <p class="text-white/80 text-base">
+                <h1 class="text-slate-800 text-2xl font-bold mb-2">Hi {{ display_name.split()[0] }}.</h1>
+                <p class="text-slate-600 text-base">
                     Record your thoughts and let Smriti help you gain insights.
                 </p>
             </div>
 
             <!-- Entry Mode Buttons -->
             <div class="flex justify-center gap-4 mb-16">
-                <button id="voiceToggle" class="bg-[#59C5B6] text-white font-semibold px-8 py-3 rounded-xl flex items-center gap-3 shadow-lg toggle-btn active">
+                <button id="voiceToggle" class="bg-orange-500 text-white font-semibold px-8 py-3 rounded-xl flex items-center gap-3 shadow-lg toggle-btn active">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 fill-white" viewBox="0 0 20 20">
                         <path d="M10 14a4 4 0 0 0 4-4V6a4 4 0 1 0-8 0v4a4 4 0 0 0 4 4zm5-4a5 5 0 0 1-10 0H4a6 6 0 0 0 12 0h-1z"/>
                     </svg>
                     Voice
                 </button>
 
-                <button id="textToggle" class="border-2 border-white/50 text-white font-semibold px-8 py-3 rounded-xl flex items-center gap-3 toggle-btn">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 stroke-white" fill="none" viewBox="0 0 24 24" stroke-width="2">
+                <button id="textToggle" class="border-2 border-slate-300 text-slate-600 bg-white font-semibold px-8 py-3 rounded-xl flex items-center gap-3 toggle-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 stroke-slate-600" fill="none" viewBox="0 0 24 24" stroke-width="2">
                         <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                     </svg>
                     Text
@@ -332,14 +334,14 @@
             <!-- Microphone Icon -->
             <div class="flex justify-center mb-8">
                 <button id="micButton" class="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-2xl">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-[#59C5B6]" fill="currentColor" viewBox="0 0 24 24">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-orange-500" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3zm4-3a4 4 0 0 1-8 0H6a6 6 0 0 0 12 0h-2z"/>
                     </svg>
                 </button>
             </div>
 
             <!-- Hint Text -->
-            <p class="text-white/70 italic text-center text-sm" id="statusIndicator">
+            <p class="text-slate-600 italic text-center text-sm" id="statusIndicator">
                 Tap the microphone to start recording in {{ language_display_name }}
             </p>
         </div>
@@ -347,7 +349,7 @@
         <!-- Text Input Area (hidden initially) -->
         <div id="textInputArea" class="text-input-area px-6" style="display: none;">
             <div class="mb-3">
-                <textarea id="textAreaInput" class="text-area w-full" placeholder="Type your journal entry here..." style="color: white;"></textarea>
+                <textarea id="textAreaInput" class="text-area w-full" placeholder="Type your journal entry here..."></textarea>
                 
                 <div class="d-flex justify-content-end gap-3 mt-3">
                     <button id="clearTextButton" class="btn btn-secondary">
@@ -367,7 +369,7 @@
                 <span></span><span></span><span></span><span></span><span></span>
             </div>
             
-            <div class="recording-timer text-white" id="recordingTimer">
+            <div class="recording-timer text-slate-800" id="recordingTimer">
                 00:00/05:00
             </div>
             
@@ -387,7 +389,7 @@
         
         <!-- Transcript area (hidden initially) -->
         <div id="transcriptContainer" class="px-6" style="display: none;">
-            <h5 style="color: white;">Transcript</h5>
+            <h5 class="text-slate-800">Transcript</h5>
             <div class="transcript-area form-control" contenteditable="true" id="transcriptText">
                 <!-- Transcribed text will appear here -->
             </div>
@@ -408,7 +410,7 @@
                 <div class="spinner-border text-primary me-3" role="status">
                     <span class="visually-hidden">Processing...</span>
                 </div>
-                <span class="text-white">Processing your entry...</span>
+                <span class="text-slate-800">Processing your entry...</span>
             </div>
         </div>
         </div>
