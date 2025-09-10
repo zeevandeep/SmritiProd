@@ -629,12 +629,12 @@
                     console.log(`VAD: Audio level = ${average.toFixed(1)}, State = ${this.state}, Threshold = 30`);
                 }
                 
-                // Detect voice activity (threshold > 30 for sustained speech) - LOWERING TO 15 for testing
-                if (average > 15 && this.state === 'SESSION_ON') {
+                // Detect voice activity (threshold needs to be higher to prevent phantom recordings)
+                if (average > 25 && this.state === 'SESSION_ON') {
                     // User started speaking - begin recording
                     console.log(`Voice detected! Level: ${average.toFixed(1)}`);
                     this.startRecording();
-                } else if (average <= 10 && this.state === 'RECORDING') {
+                } else if (average <= 15 && this.state === 'RECORDING') {
                     // Silence detected during recording
                     this.consecutiveQuietFrames++;
                     
@@ -1038,11 +1038,10 @@
                         this.addMessage(data.response, 'assistant');
                         this.conversationId = data.conversation_id;
                         
-                        // NEW: Use single playback controller with monotonic ID
-                        if (this.state === 'SESSION_ON') {
-                            const replyId = ++this.currentReplyId;
-                            await this.startPlayback(data.response, replyId);
-                        }
+                        // Always play TTS for voice interactions - NEW: Use single playback controller with monotonic ID
+                        console.log(`TTS playback check: state=${this.state}, Should play TTS for voice response`);
+                        const replyId = ++this.currentReplyId;
+                        await this.startPlayback(data.response, replyId);
                     } else {
                         throw new Error('Failed to get response');
                     }
@@ -1053,10 +1052,9 @@
                         const errorMsg = 'Sorry, I encountered an error. Please try again.';
                         this.addMessage(errorMsg, 'assistant');
                         
-                        if (this.state === 'SESSION_ON') {
-                            const replyId = ++this.currentReplyId;
-                            await this.startPlayback(errorMsg, replyId);
-                        }
+                        // Always play TTS for error messages too
+                        const replyId = ++this.currentReplyId;
+                        await this.startPlayback(errorMsg, replyId);
                     }
                 } finally {
                     this.currentChatController = null;
