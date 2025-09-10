@@ -963,7 +963,7 @@ for route in api_v1_router.routes:
 
 # Include API routers (after HTML routes)
 app.include_router(api_v1_router, prefix=settings.API_V1_PREFIX)
-app.include_router(conversation_memory_router)
+app.include_router(conversation_memory_router, prefix="/api")
 
 # Initialize database tables at startup
 @app.on_event("startup")

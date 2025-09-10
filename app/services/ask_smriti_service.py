@@ -241,6 +241,7 @@ class AskSmritiService:
             
             # Get memory context with caching optimization
             memory_context = self._get_cached_memory_context(conversation_id)
+            memory_anchors = []  # Initialize to avoid scope issues
             
             if memory_context is None:
                 # Cache miss - query database and build context
@@ -252,6 +253,8 @@ class AskSmritiService:
                 self._cache_memory_context(conversation_id, memory_context)
             else:
                 logger.debug(f"Memory context cache hit for conversation {conversation_id}")
+                # When using cache, we still need anchors for sources, so fetch them
+                memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
             
             # Get user profile for personalization
             user_profile = get_user_profile(self.db, self.user_id)

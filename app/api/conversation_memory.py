@@ -39,7 +39,7 @@ def get_current_user_id(
         detail="Authentication required"
     )
 
-router = APIRouter(prefix="/api/v1/conversation-memory", tags=["conversation-memory"])
+router = APIRouter(prefix="/conversation-memory", tags=["conversation-memory"])
 
 
 @router.post("/process/{user_id}")
