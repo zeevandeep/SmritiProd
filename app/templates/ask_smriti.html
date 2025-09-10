@@ -182,9 +182,30 @@
             justify-content: center;
         }
 
+        .stop-btn {
+            background: none;
+            border: none;
+            color: #dc3545;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px; /* Square with slightly rounded corners */
+            transition: all 0.2s ease;
+            width: 36px;
+            height: 36px;
+            display: none; /* Hidden by default */
+            align-items: center;
+            justify-content: center;
+        }
+
         .mic-btn:hover, .send-btn:hover {
             color: var(--primary-color);
             background-color: var(--background-light);
+        }
+
+        .stop-btn:hover {
+            color: #bb2d3b;
+            background-color: rgba(220, 53, 69, 0.1);
         }
 
         .mic-btn.recording {
@@ -332,6 +353,9 @@
                     <button class="mic-btn" id="micBtn" title="Voice input">
                         <i class="bi bi-mic"></i>
                     </button>
+                    <button class="stop-btn" id="stopBtn" title="End conversation">
+                        <i class="bi bi-stop-fill"></i>
+                    </button>
                     <button class="send-btn" id="sendBtn" title="Send message" disabled>
                         <i class="bi bi-play-fill"></i>
                     </button>
@@ -356,6 +380,7 @@
                 this.chatInput = document.getElementById('chatInput');
                 this.micBtn = document.getElementById('micBtn');
                 this.sendBtn = document.getElementById('sendBtn');
+                this.stopBtn = document.getElementById('stopBtn');
                 this.emptyState = document.getElementById('emptyState');
                 
                 this.isRecording = false;
@@ -395,6 +420,7 @@
                 // Button event listeners
                 this.sendBtn.addEventListener('click', () => this.sendMessage());
                 this.micBtn.addEventListener('click', () => this.toggleRecording());
+                this.stopBtn.addEventListener('click', () => this.endConversation());
 
                 // Reset conversation when navigating away or 30 minutes of inactivity
                 window.addEventListener('beforeunload', () => {
@@ -642,6 +668,9 @@
                         
                         // Update conversation ID for future messages
                         this.conversationId = data.conversation_id;
+                        
+                        // Show stop button now that conversation has started
+                        this.showStopButton();
 
                         // In voice mode, speak the response and prepare for next input
                         if (this.isVoiceMode) {
@@ -801,6 +830,54 @@
                         this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
                     }, 50); // Reduced since layout is now proper
                 });
+            }
+
+            endConversation() {
+                // Stop any recording
+                if (this.isRecording) {
+                    this.stopRecording();
+                }
+
+                // Stop any speaking
+                if (this.isSpeaking) {
+                    this.speechSynthesis.cancel();
+                    this.isSpeaking = false;
+                }
+
+                // Exit voice mode
+                this.isVoiceMode = false;
+
+                // Clear conversation state
+                this.conversationId = null;
+
+                // Clear the chat messages
+                this.chatMessages.innerHTML = '';
+
+                // Show empty state again
+                if (this.emptyState) {
+                    this.emptyState.style.display = 'block';
+                }
+
+                // Hide stop button
+                this.hideStopButton();
+
+                // Reset input
+                this.chatInput.value = '';
+                this.adjustTextareaHeight();
+                this.toggleSendButton();
+
+                // Hide any status indicators
+                this.hideStatus();
+
+                console.log('Conversation ended');
+            }
+
+            showStopButton() {
+                this.stopBtn.style.display = 'flex';
+            }
+
+            hideStopButton() {
+                this.stopBtn.style.display = 'none';
             }
         }
 
