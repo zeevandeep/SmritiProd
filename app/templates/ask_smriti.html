@@ -265,164 +265,24 @@
             100% { opacity: 0.8; }
         }
 
-        /* Voice mode interface */
-        .voice-mode-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            z-index: 9999;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: white;
+        /* Subtle voice speaking indicator */
+        .mic-btn.speaking {
+            background-color: rgba(59, 130, 246, 0.8) !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+            animation: speakingGlow 2s ease-in-out infinite;
         }
 
-        .voice-mode-header {
-            position: absolute;
-            top: 20px;
-            right: 20px;
+        @keyframes speakingGlow {
+            0%, 100% { 
+                background-color: rgba(59, 130, 246, 0.8);
+                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+            }
+            50% { 
+                background-color: rgba(59, 130, 246, 1);
+                box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.5);
+            }
         }
 
-        .voice-mode-close {
-            background: rgba(255, 255, 255, 0.2);
-            border: none;
-            border-radius: 50%;
-            width: 44px;
-            height: 44px;
-            color: white;
-            font-size: 20px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s ease;
-        }
-
-        .voice-mode-close:hover {
-            background: rgba(255, 255, 255, 0.3);
-        }
-
-        .voice-mode-content {
-            text-align: center;
-            padding: 40px;
-        }
-
-        .voice-mode-title {
-            font-size: 28px;
-            font-weight: 600;
-            margin-bottom: 10px;
-        }
-
-        .voice-mode-subtitle {
-            font-size: 16px;
-            opacity: 0.8;
-            margin-bottom: 40px;
-        }
-
-        .voice-mode-mic {
-            width: 120px;
-            height: 120px;
-            background: rgba(255, 255, 255, 0.2);
-            border: 3px solid rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 48px;
-            cursor: pointer;
-            margin: 0 auto 30px;
-            transition: all 0.3s ease;
-        }
-
-        .voice-mode-mic:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(1.05);
-        }
-
-        .voice-mode-mic.recording {
-            background: rgba(220, 53, 69, 0.8);
-            border-color: #dc3545;
-            animation: voiceModePulse 1.5s infinite;
-        }
-
-        @keyframes voiceModePulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.1); }
-            100% { transform: scale(1); }
-        }
-
-        .voice-mode-status {
-            font-size: 18px;
-            opacity: 0.9;
-            min-height: 25px;
-            margin-bottom: 40px;
-        }
-
-        .voice-mode-controls {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .voice-control-btn {
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            border-radius: 12px;
-            color: white;
-            padding: 10px 15px;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 5px;
-            font-size: 14px;
-            transition: all 0.2s ease;
-            min-width: 80px;
-        }
-
-        .voice-control-btn:hover {
-            background: rgba(255, 255, 255, 0.25);
-            transform: translateY(-2px);
-        }
-
-        .voice-control-btn i {
-            font-size: 18px;
-        }
-
-        .voice-mode-mute {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-        }
-
-        .mute-toggle-btn {
-            background: rgba(255, 255, 255, 0.2);
-            border: none;
-            border-radius: 50%;
-            width: 44px;
-            height: 44px;
-            color: white;
-            font-size: 18px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s ease;
-        }
-
-        .mute-toggle-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-        }
-
-        .mute-toggle-btn.muted {
-            background: rgba(220, 53, 69, 0.8);
-        }
 
         /* Empty state */
         .empty-state {
@@ -501,40 +361,6 @@
         </div>
     </div>
 
-    <!-- Immersive voice mode overlay -->
-    <div class="voice-mode-overlay" id="voiceModeOverlay">
-        <div class="voice-mode-content">
-            <div class="voice-mode-title">Voice Chat</div>
-            <div class="voice-mode-subtitle">Speaking with Smriti</div>
-            <div class="voice-mode-mic" id="voiceModeMic">
-                <i class="bi bi-mic"></i>
-            </div>
-            <div class="voice-mode-status" id="voiceModeStatus">Listening...</div>
-            
-            <!-- Three exit buttons -->
-            <div class="voice-mode-controls">
-                <button class="voice-control-btn" id="switchToTextBtn" title="Switch to Text">
-                    <i class="bi bi-chat-text"></i>
-                    <span>Switch to Text</span>
-                </button>
-                <button class="voice-control-btn" id="pauseVoiceBtn" title="Pause Voice">
-                    <i class="bi bi-pause-circle"></i>
-                    <span>Pause Voice</span>
-                </button>
-                <button class="voice-control-btn" id="endConversationBtn" title="End Conversation">
-                    <i class="bi bi-x-circle"></i>
-                    <span>End Conversation</span>
-                </button>
-            </div>
-            
-            <!-- Mute toggle -->
-            <div class="voice-mode-mute">
-                <button class="mute-toggle-btn" id="muteToggleBtn" title="Mute Voice">
-                    <i class="bi bi-volume-up"></i>
-                </button>
-            </div>
-        </div>
-    </div>
 
     <!-- Include shared bottom navigation -->
     {% include 'partials/bottom_nav.html' %}
