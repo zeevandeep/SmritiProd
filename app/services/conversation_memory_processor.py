@@ -420,6 +420,31 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         return 0
 
 
+def has_unprocessed_conversation_sessions(db: Session, user_id: UUID) -> bool:
+    """
+    Check if a user has unprocessed Ask Smriti conversation sessions.
+    
+    Args:
+        db: Database session
+        user_id: User UUID
+        
+    Returns:
+        bool: True if user has unprocessed sessions, False otherwise
+    """
+    unprocessed_count = (
+        db.query(SessionModel)
+        .filter(
+            SessionModel.user_id == user_id,
+            SessionModel.conversation_id.isnot(None),
+            SessionModel.is_processed == False,
+            SessionModel.is_user_entry == False  # Only check Smriti responses
+        )
+        .count()
+    )
+    
+    return unprocessed_count > 0
+
+
 def process_all_conversation_sessions(db: Session) -> Dict[str, int]:
     """Process unprocessed Ask Smriti sessions for all users."""
     try:

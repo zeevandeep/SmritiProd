@@ -98,6 +98,41 @@ class AskSmritiService:
         
         # Periodic cleanup
         self._cleanup_expired_cache()
+    
+    @classmethod
+    def has_any_cached_memory_context(cls, user_id: UUID) -> bool:
+        """Check if user has ANY cached memory contexts across all conversations."""
+        user_prefix = f"{user_id}:"
+        timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
+        
+        # Check if any cache entries exist for this user that are not expired
+        for cache_key, timestamp in cls._cache_timestamps.items():
+            if cache_key.startswith(user_prefix) and timestamp > timeout_threshold:
+                logger.debug(f"Found valid cached memory context for user {user_id}")
+                return True
+        
+        logger.debug(f"No valid cached memory contexts found for user {user_id}")
+        return False
+    
+    def should_trigger_memory_processing(self) -> bool:
+        """Determine if memory anchor processing should be triggered for this user."""
+        # Check condition 1: No cached memory contexts exist
+        has_cache = self.has_any_cached_memory_context(self.user_id)
+        
+        if has_cache:
+            logger.debug(f"User {self.user_id} has cached memory contexts, skipping processing")
+            return False
+        
+        # Check condition 2: User has unprocessed Ask Smriti sessions
+        from app.services.conversation_memory_processor import has_unprocessed_conversation_sessions
+        has_unprocessed = has_unprocessed_conversation_sessions(self.db, self.user_id)
+        
+        if not has_unprocessed:
+            logger.debug(f"User {self.user_id} has no unprocessed conversations, skipping processing")
+            return False
+        
+        logger.info(f"Memory processing triggered for user {self.user_id} - no cache and has unprocessed sessions")
+        return True
         
     def get_or_create_conversation_id(self) -> UUID:
         """
