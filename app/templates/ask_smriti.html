@@ -501,10 +501,17 @@
                 return Math.sqrt(sum / audioData.length);
             }
             
-            // Calibrate noise floor during first 1.2 seconds
+            // Calibrate noise floor during first 1.2 seconds - ARCHITECT-FIXED for TTS contamination
             calibrate(audioData) {
                 const rms = this.computeRMS(audioData);
-                this.calibrationFrames.push(rms);
+                
+                // CRITICAL: Only collect quiet frames to prevent TTS contamination
+                if (rms <= 0.02) { // Empirically safe threshold for quiet frames
+                    this.calibrationFrames.push(rms);
+                } else {
+                    // Skip loud frames that might be TTS echo/bleed
+                    console.log(`Calibration: Skipping loud frame (RMS=${rms.toFixed(4)})`);
+                }
                 
                 if (this.calibrationFrames.length >= this.calibrationTargetFrames) {
                     // Compute robust statistics
@@ -632,12 +639,12 @@
             
             // Check if ambient noise has increased significantly  
             checkForRecalibration() {
-                // CRITICAL: Only recalibrate from quiet frames to prevent speech contamination
+                // ARCHITECT-FIXED: Corrected impossible condition that never triggered
                 if (this.isCalibrated && 
                     this.debugMetrics.currentState === 'LISTENING' &&
-                    this.smoothedRMS > this.noiseFloor + 6 * this.noiseSigma &&
-                    this.smoothedRMS < this.stopThreshold) { // Only when quiet!
-                    console.log('Ambient noise increased, recalibrating VAD (quiet-only)');
+                    this.smoothedRMS > this.noiseFloor + 2.5 * this.noiseSigma &&
+                    this.smoothedRMS < this.startThreshold) { // Dead-band: not quiet, not speech
+                    console.log('Ambient noise increased, recalibrating VAD (dead-band triggered)');
                     const prevState = this.debugMetrics.currentState; // Preserve state
                     this.reset();
                     this.debugMetrics.currentState = prevState; // Restore state after reset
