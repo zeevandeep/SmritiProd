@@ -1188,6 +1188,9 @@
                         this.setState('SESSION_ON', 'Playback completed');
                         this.currentPlaybackController = null;
                         
+                        // FIXED: Reset UI to show red square for next recording (not glowing mic)
+                        this.updateUI(); // Refresh UI to show proper recording state
+                        
                         // Resume barge-in detection if session is still active
                         if (this.state === 'SESSION_ON' && this.analyser) {
                             this.checkForBargeIn();
@@ -1314,10 +1317,20 @@
                         }
                     };
 
-                    // Start playback
-                    console.log('TTS: Attempting to speak...');
-                    this.speechSynthesis.speak(utterance);
-                    console.log('TTS: Speak() called successfully');
+                    // CRITICAL: Browser user activation fix for TTS
+                    // Modern browsers require user interaction before speech
+                    console.log('TTS: Attempting to speak with browser fix...');
+                    
+                    // Try a tiny warm-up utterance first (required for some browsers)
+                    const warmup = new SpeechSynthesisUtterance(' ');
+                    warmup.volume = 0.01;
+                    this.speechSynthesis.speak(warmup);
+                    
+                    // Small delay then speak the actual text
+                    setTimeout(() => {
+                        this.speechSynthesis.speak(utterance);
+                        console.log('TTS: Main utterance queued after warmup');
+                    }, 50);
                     
                     // Guard against cancelled playback
                     const checkCancelled = () => {
