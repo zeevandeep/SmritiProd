@@ -1189,8 +1189,44 @@
                 }
             }
 
+            // BROWSER TTS FIX: Ensure voices are loaded before using TTS
+            async ensureVoicesLoaded() {
+                return new Promise((resolve) => {
+                    const voices = this.speechSynthesis.getVoices();
+                    if (voices.length > 0) {
+                        resolve(voices);
+                        return;
+                    }
+                    
+                    // Wait for voiceschanged event (max 2 seconds)
+                    const timeoutId = setTimeout(() => {
+                        this.speechSynthesis.removeEventListener('voiceschanged', onVoicesLoaded);
+                        console.log('TTS voices timeout - using default voice');
+                        resolve(this.speechSynthesis.getVoices());
+                    }, 2000);
+                    
+                    const onVoicesLoaded = () => {
+                        clearTimeout(timeoutId);
+                        this.speechSynthesis.removeEventListener('voiceschanged', onVoicesLoaded);
+                        console.log(`TTS voices loaded: ${this.speechSynthesis.getVoices().length} available`);
+                        resolve(this.speechSynthesis.getVoices());
+                    };
+                    
+                    this.speechSynthesis.addEventListener('voiceschanged', onVoicesLoaded);
+                    
+                    // Trigger voice loading on some browsers
+                    if (this.speechSynthesis.getVoices().length === 0) {
+                        this.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+                    }
+                });
+            }
+
             async playTextToSpeech(text, controller) {
                 if (!this.speechSynthesis || controller.cancelled) return;
+
+                // CRITICAL: Ensure voices are loaded (browser TTS fix)
+                await this.ensureVoicesLoaded();
+                if (controller.cancelled) return;
 
                 const utterance = new SpeechSynthesisUtterance(text);
                 
@@ -1198,7 +1234,7 @@
                 const voices = this.speechSynthesis.getVoices();
                 const preferredVoices = [
                     'Samantha', // macOS - pleasant female voice
-                    'Alex', // macOS - pleasant voice
+                    'Alex', // macOS - pleasant voice  
                     'Google UK English Female', // Chrome
                     'Microsoft Zira Desktop - English (United States)', // Windows
                     'Google US English Female', // Chrome fallback
