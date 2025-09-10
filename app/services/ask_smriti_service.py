@@ -31,9 +31,73 @@ class AskSmritiService:
     # Conversation timeout: 30 minutes
     CONVERSATION_TIMEOUT_MINUTES = 30
     
+    # Class-level cache for memory anchors - shared across all instances
+    _memory_context_cache = {}  # Format: {cache_key: memory_context_string}
+    _cache_timestamps = {}      # Format: {cache_key: datetime}
+    _cache_cleanup_counter = 0  # For periodic cleanup
+    
     def __init__(self, db: Session, user_id: UUID):
         self.db = db
         self.user_id = user_id if isinstance(user_id, UUID) else UUID(user_id)
+    
+    @classmethod
+    def _get_cache_key(cls, user_id: UUID, conversation_id: UUID) -> str:
+        """Generate cache key for memory context."""
+        return f"{user_id}:{conversation_id}"
+    
+    @classmethod
+    def _is_cache_valid(cls, cache_key: str) -> bool:
+        """Check if cached memory context is still valid (not expired)."""
+        if cache_key not in cls._cache_timestamps:
+            return False
+        
+        cache_time = cls._cache_timestamps[cache_key]
+        timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
+        return cache_time > timeout_threshold
+    
+    @classmethod
+    def _cleanup_expired_cache(cls):
+        """Remove expired cache entries to prevent memory leaks."""
+        cls._cache_cleanup_counter += 1
+        
+        # Run cleanup every 10 requests to avoid overhead
+        if cls._cache_cleanup_counter % 10 != 0:
+            return
+        
+        timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
+        expired_keys = [
+            key for key, timestamp in cls._cache_timestamps.items()
+            if timestamp <= timeout_threshold
+        ]
+        
+        for key in expired_keys:
+            cls._cache_timestamps.pop(key, None)
+            cls._memory_context_cache.pop(key, None)
+        
+        if expired_keys:
+            logger.info(f"Cleaned up {len(expired_keys)} expired memory context cache entries")
+    
+    def _get_cached_memory_context(self, conversation_id: UUID) -> Optional[str]:
+        """Get cached memory context if valid, None otherwise."""
+        cache_key = self._get_cache_key(self.user_id, conversation_id)
+        
+        if self._is_cache_valid(cache_key):
+            logger.debug(f"Using cached memory context for conversation {conversation_id}")
+            return self._memory_context_cache.get(cache_key)
+        
+        return None
+    
+    def _cache_memory_context(self, conversation_id: UUID, memory_context: str):
+        """Cache memory context for the conversation."""
+        cache_key = self._get_cache_key(self.user_id, conversation_id)
+        
+        self._memory_context_cache[cache_key] = memory_context
+        self._cache_timestamps[cache_key] = datetime.utcnow()
+        
+        logger.debug(f"Cached memory context for conversation {conversation_id}")
+        
+        # Periodic cleanup
+        self._cleanup_expired_cache()
         
     def get_or_create_conversation_id(self) -> UUID:
         """
