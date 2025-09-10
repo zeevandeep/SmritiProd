@@ -1,0 +1,129 @@
+Here’s the add-on brief to fix the two pains: (A) random/laggy audio + can’t stop instantly, (B) awful TTS voice. Hand this to Replit as-is.
+
+⸻
+
+Add-On: Audio Discipline + Clean TTS
+
+0) Non-negotiables
+	•	Hard stop means hard stop. One tap ends the session: stop listening, cancel ASR, cancel any pending TTS, flush all audio buffers.
+	•	No zombie audio. After stop, nothing plays—no leftover chunks, no queued clips.
+
+⸻
+
+1) Instant STOP (client)
+
+When user taps the red button (session OFF):
+	1.	Cancel current capture
+	•	MediaRecorder.stop() (or WebAudio stop)
+	•	Drop any unsent audio chunks.
+	2.	Abort in-flight requests
+	•	Keep an AbortController for ASR and chat calls; call abort().
+	3.	Kill audio output
+	•	If using WebAudio: sourceNode.stop(0); gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+	•	If using <audio>/MediaSource: audio.pause(); audio.src = '' (forces MSE GC).
+	•	Clear local playback queue: playQueue.length = 0.
+	4.	UI
+	•	Mic returns to grey.
+	•	Any assistant bubble continues text streaming to completion (text is the source of truth).
+
+Acceptance: Tap stop during any playback → 0–150ms to silence.
+
+⸻
+
+2) Input Hygiene (recording)
+	•	VAD (voice activity detection): auto-close turn on 900–1200 ms of silence.
+	•	Min utterance gate: ignore bursts shorter than 250 ms (don’t send coughs/clicks).
+	•	Max utterance cap: force close at 20 s to prevent huge files.
+	•	Noise control (browser constraints):
+	•	{ echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+	•	Sample rate 16 kHz (or 24 kHz if your ASR prefers).
+	•	Opus/WebM, bitsPerSecond ~ 64–96 kbps.
+	•	Debounce barge-in: if user starts talking while TTS plays, immediately stop TTS and start capture; do not wait for VAD silence.
+
+Acceptance: No 5–10s dead air, no huge uploads; quick turn-taking works.
+
+⸻
+
+3) ASR Flow (to avoid “big big chunks” lag)
+	•	Chunked streaming over WebSocket; do not wait for full file.
+	•	Send 320-sample (20 ms @16k) or 480-sample (20 ms @24k) frames.
+	•	Emit partial transcripts early; replace with final when ASR commits.
+	•	If ASR shows empty/filler like “[inaudible]” for the whole turn → drop the turn (don’t send to chat).
+
+Acceptance: First partial text within <400 ms after speech end.
+
+⸻
+
+4) Output Hygiene (TTS playback)
+	•	Single playback pipeline with monotonic IDs:
+	•	Every assistant reply has reply_id.
+	•	Only the latest reply_id is allowed to play.
+	•	Starting a new reply auto-stops any older audio still buffering.
+	•	Cancelable streams:
+	•	Maintain currentPlaybackController. On new audio or stop, call controller.cancel() and drop the buffer.
+	•	Pre-roll gate: don’t start TTS until ≥200 ms of audio buffered to avoid stutter.
+
+Acceptance: No overlapping voices, no “tail” from previous reply after barge-in.
+
+⸻
+
+5) TTS Voice (make it tolerable)
+
+Pick one engine, set parameters, and lock them.
+
+Engine options (choose one and stick to it):
+	•	ElevenLabs / Amazon Polly Neural / Google Cloud TTS / Azure Neural.
+
+Params (baseline):
+	•	Voice: warm, neutral female (non-breathy).
+	•	Speaking rate: 0.92–0.96 of default (slightly slower).
+	•	Pitch: −2 to −4 semitones (less shrill).
+	•	Prosody: reduce expressiveness; aim for calm, steady cadence.
+	•	Silence trimming: enable (remove long leading/trailing silences).
+
+Implementation rules:
+	•	Cache voice id server-side; UI exposes a simple dropdown later (not now).
+	•	Normalize audio to −16 LUFS, hard-limit at −1 dBTP to avoid harshness.
+	•	Output OGG/Opus or MP3 at 22.05–24 kHz for smaller chunks.
+
+Acceptance: Voice is steady, non-piercing; no volume spikes; no robotic pitch jumps.
+
+⸻
+
+6) Queue & Race Control (the “random audio” bug)
+	•	Maintain a single global playback state:
+	•	currentReplyId, currentSource, playQueue=[].
+	•	On new reply:
+	1.	stopCurrent()
+	2.	clear playQueue
+	3.	set currentReplyId=newId
+	4.	start fresh stream.
+	•	Guard every audio chunk with its reply_id. If it doesn’t match currentReplyId, drop it (prevents late network ghosts).
+
+Acceptance: Never hear audio from an older message after a new one starts.
+
+⸻
+
+7) “Session Toggle” rules (from previous spec, reaffirmed)
+	•	One tap → session ON (button stays red).
+	•	VAD handles turn-taking; barge-in kills TTS immediately.
+	•	One tap again → session OFF (stop capture, stop TTS, flush queues). Text keeps streaming.
+
+⸻
+
+8) Minimal QA script
+	1.	Start session, speak short phrase → transcript <1s, TTS starts; acceptable voice.
+	2.	While TTS speaks, start talking → TTS stops instantly; new turn recorded.
+	3.	While TTS speaks, tap STOP → instant silence; assistant text continues to finish; session ends.
+	4.	Trigger two replies quickly (network delayed) → only latest plays; no old audio leaks.
+	5.	Make 200 ms cough → ignored (no bubble).
+	6.	Talk for 25 s → cut at ~20 s; still sends last chunk cleanly.
+	7.	Toggle session ON for 10 s of silence → app stays listening; no uploads until speech.
+
+⸻
+
+If they still can’t deliver, they’re not wiring cancel tokens + single playback state correctly. The two lines they must get right are:
+	•	On STOP: cancel capture + abort ASR/chat + stop playback + clear queue.
+	•	On NEW REPLY: stop playback + clear queue + accept only reply_id == currentReplyId.
+
+Ship this.

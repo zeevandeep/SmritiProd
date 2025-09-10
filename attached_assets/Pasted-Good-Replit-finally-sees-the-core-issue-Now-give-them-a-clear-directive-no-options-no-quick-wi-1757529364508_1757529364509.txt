@@ -1,0 +1,76 @@
+Good. Replit finally sees the core issue. Now give them a clear directive — no options, no “quick wins first.” Ship the full fix exactly like this.
+
+⸻
+
+Directive to Replit — Rebuild Audio as a Single, Cancellable, Session-Based Pipeline
+
+Scope (feature-only)
+	•	One screen.
+	•	One button = session toggle (grey ↔ red).
+	•	Hard stop kills everything (capture, ASR, TTS, queues).
+	•	Inline text always streams; voice is optional layer.
+
+Build Plan (non-negotiable order)
+	1.	Emergency STOP + Single Playback (same PR)
+	•	Central hardStop() that: cancels recorder, aborts ASR + chat requests, stops audio output immediately, clears queues, resets UI.
+	•	Single global playback controller with monotonic reply_id guard. Older chunks must be dropped.
+	•	Acceptance: tapping stop during playback silences in ≤150ms; no zombie audio ever.
+	2.	Session Toggle + Barge-In
+	•	Tap once → session ON (button stays red until OFF).
+	•	Voice activity detection (VAD) loop while ON; on user speech, start a turn; on ~900–1200ms silence, close turn and auto-send.
+	•	If user starts talking while TTS is playing → immediately stop TTS and begin new turn.
+	•	Acceptance: user can talk over Smriti and it just works.
+	3.	Streaming ASR (WebSocket)
+	•	Send 20ms frames; show partials quickly; replace with final.
+	•	Drop empty/filler turns.
+	•	Acceptance: first partial in <400ms after end of speech; no multi-second “big chunk” lag.
+	4.	Input Hygiene
+	•	Min utterance gate: ignore <250ms bursts.
+	•	Max utterance: hard cap at 20s.
+	•	getUserMedia constraints: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }.
+	•	Acceptance: coughs/clicks don’t create bubbles; long rambles auto-cut cleanly.
+	5.	Professional TTS (single voice, calm)
+	•	Integrate one cloud TTS and lock params.
+	•	Voice: neutral/warm female. Rate ~0.94. Pitch −3 semitones. Normalize to −16 LUFS, limit −1 dBTP.
+	•	Guard with reply_id and preload ≥200ms before starting playback.
+	•	Acceptance: no shrill/robotic output; no overlap; no tails after barge-in or stop.
+
+State Model (what to implement)
+	•	States: IDLE, SESSION_ON, RECORDING, PLAYBACK.
+	•	Events: SESSION_TOGGLE_ON, SESSION_TOGGLE_OFF/hardStop, USER_VOICE_START, USER_SILENCE_TIMEOUT, ASR_PARTIAL/FINAL, ASSISTANT_TTS_START/END, NEW_REPLY(reply_id).
+	•	Rules:
+	•	SESSION_TOGGLE_OFF is authoritative: stop capture, abort requests, stop playback, clear queues, return to IDLE.
+	•	NEW_REPLY → stop current playback, clear queue, set currentReplyId, accept only matching chunks.
+
+UI Rules (lock these)
+	•	Single chat view only.
+	•	Mic: grey (idle), red (session on). Do not change colors during playback.
+	•	No timer. No overlay. Minimal “speaking” cue only if you must (thin top bar).
+	•	Transcript always visible; it’s the source of truth.
+	•	Tapping red ends the session (stop listening + stop TTS); text keeps streaming to completion.
+
+QA Checklist (must pass before merge)
+	1.	Start session → speak → transcript bubble appears; Smriti streams text + clean voice.
+	2.	While Smriti is speaking, start talking → TTS stops instantly; new turn begins.
+	3.	While Smriti is speaking, tap red (STOP) → immediate silence; session ends; text finishes.
+	4.	Trigger two replies quickly → only latest plays; no old audio leaks.
+	5.	Cough (<250ms) → no bubble.
+	6.	Talk >20s → auto-cut, send what’s captured.
+	7.	Leave session ON and silent → no uploads until speech; still responsive.
+	8.	Deny mic permission → inline prompt; session cannot start.
+
+Explicit cuts (don’t build)
+	•	No “Voice Chat” page.
+	•	No gradients/orbs.
+	•	No “enter voice mode” button.
+	•	No timers, counters, or duration badges.
+
+⸻
+
+Deliverables from Replit
+	•	One PR implementing steps 1–2 together (STOP, single playback, session toggle, barge-in).
+	•	Second PR for streaming ASR + input hygiene.
+	•	Third PR for TTS integration + voice parameters.
+	•	Each PR must include a 30-second screen capture proving the QA items for that phase.
+
+If they deviate from this, they’re rebuilding the same problems. Stick to this spec.

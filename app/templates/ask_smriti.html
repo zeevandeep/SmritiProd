@@ -189,26 +189,33 @@
         }
 
 
-        /* Mic Button State System */
+        /* Mic Button State System - NEW STATE MACHINE */
         
-        /* State 1: Idle - Neutral gray mic icon */
+        /* IDLE: Gray mic - ready to start session */
         .mic-btn.idle {
             color: #6c757d;
             background: transparent;
         }
         
-        /* State 2: Listening - Red square with pulse */
-        .mic-btn.listening {
+        /* SESSION_ON: Red - session active, listening for voice */
+        .mic-btn.session-on {
+            background: #dc3545;
+            color: white;
+            animation: sessionPulse 2s ease-in-out infinite;
+        }
+        
+        /* RECORDING: Red square - actively recording */
+        .mic-btn.recording {
             background: #dc3545;
             color: white;
             animation: recordingPulse 1.5s ease-in-out infinite;
         }
         
-        .mic-btn.listening i {
+        .mic-btn.recording i {
             display: none; /* Hide mic icon */
         }
         
-        .mic-btn.listening::before {
+        .mic-btn.recording::before {
             content: '';
             display: block;
             width: 12px;
@@ -217,38 +224,12 @@
             border-radius: 2px;
         }
         
-        /* State 3: Processing - Gray circle with spinner */
-        .mic-btn.processing {
-            background: #6c757d;
+        /* PLAYBACK: Red - TTS playing, tap to stop */
+        .mic-btn.playback {
+            background: #dc3545;
             color: white;
-            animation: none;
-        }
-        
-        .mic-btn.processing i {
-            display: none; /* Hide mic icon */
-        }
-        
-        .mic-btn.processing::before {
-            content: '';
-            display: block;
-            width: 16px;
-            height: 16px;
-            border: 2px solid white;
-            border-top: 2px solid transparent;
-            border-radius: 50%;
-            animation: processingSpinner 1s linear infinite;
-        }
-        
-        /* State 4: Speaking - Blue with waveform animation */
-        .mic-btn.speaking {
-            background: #3b82f6;
-            color: white;
-            animation: speakingPulse 2s ease-in-out infinite;
-            cursor: pointer; /* Tap to stop */
-        }
-        
-        .mic-btn.speaking i {
-            animation: speakingIconPulse 1.5s ease-in-out infinite;
+            animation: playbackPulse 2s ease-in-out infinite;
+            cursor: pointer;
         }
 
         .send-btn {
@@ -324,6 +305,17 @@
 
         /* Button State Animations */
         
+        @keyframes sessionPulse {
+            0%, 100% { 
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.3);
+            }
+            50% { 
+                transform: scale(1.03);
+                box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+            }
+        }
+        
         @keyframes recordingPulse {
             0%, 100% { 
                 transform: scale(1);
@@ -332,6 +324,17 @@
             50% { 
                 transform: scale(1.05);
                 box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.2);
+            }
+        }
+        
+        @keyframes playbackPulse {
+            0%, 100% { 
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4);
+            }
+            50% { 
+                transform: scale(1.06);
+                box-shadow: 0 0 0 5px rgba(220, 53, 69, 0.15);
             }
         }
         
@@ -459,61 +462,207 @@
                 this.sendBtn = document.getElementById('sendBtn');
                 this.emptyState = document.getElementById('emptyState');
                 
+                // State Machine: IDLE, SESSION_ON, RECORDING, PLAYBACK
+                this.state = 'IDLE';
+                this.conversationId = null;
                 
-                this.isRecording = false;
+                // Audio Recording System
                 this.mediaRecorder = null;
                 this.audioChunks = [];
-                this.conversationId = null; // Track conversation ID for conversational flow
+                this.recordingStream = null;
+                this.recordingStartTime = null;
                 
-                // Voice interaction properties
-                this.isSpeaking = false;
+                // Cancellation System - AbortController for all requests
+                this.currentASRController = null;
+                this.currentChatController = null;
                 
-                // Initialize mic button state
-                this.setMicState('idle');
+                // Single Playback Controller with Monotonic IDs
+                this.currentReplyId = 0;
+                this.currentPlaybackController = null;
+                this.playbackQueue = [];
                 this.speechSynthesis = window.speechSynthesis;
-                this.voiceActivityTimer = null;
-                this.maxRecordingTimer = null;
-                this.silenceThreshold = 5000; // ms of silence before stopping recording (5 seconds)
-                this.maxRecordingTime = 30000; // Maximum recording time (30 seconds)
-                this.minRecordingDuration = 2000; // Minimum recording duration before transcription (2 seconds)
-                this.recordingStartTime = null; // Track when recording actually started
+                
+                // Voice Activity Detection (VAD)
+                this.vadTimer = null;
+                this.silenceThreshold = 1000; // 900-1200ms as specified
+                this.analyser = null;
+                this.vadDataArray = null;
+                this.consecutiveQuietFrames = 0;
+                
+                // Audio Configuration
+                this.audioConfig = {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true,
+                    sampleRate: 16000 // 16kHz for ASR
+                };
                 
                 this.initializeEventListeners();
                 this.adjustTextareaHeight();
+                this.updateUI();
             }
 
-            // Centralized mic button state management
-            setMicState(state) {
-                // Remove all existing state classes
-                this.micBtn.classList.remove('idle', 'listening', 'processing', 'speaking');
+            // === CENTRAL HARD STOP FUNCTION ===
+            // Cancels everything in ≤150ms: capture, ASR, TTS, queues
+            hardStop() {
+                const startTime = performance.now();
                 
-                // Add the new state class
-                this.micBtn.classList.add(state);
+                // 1. Cancel current capture
+                if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+                    this.mediaRecorder.stop();
+                }
+                if (this.recordingStream) {
+                    this.recordingStream.getTracks().forEach(track => track.stop());
+                    this.recordingStream = null;
+                }
+                this.audioChunks = [];
                 
-                console.log(`Mic button state: ${state}`);
+                // 2. Abort in-flight requests
+                if (this.currentASRController) {
+                    this.currentASRController.abort();
+                    this.currentASRController = null;
+                }
+                if (this.currentChatController) {
+                    this.currentChatController.abort();
+                    this.currentChatController = null;
+                }
                 
-                // Handle tap-to-stop functionality for speaking state
-                if (state === 'speaking') {
-                    this.micBtn.onclick = () => this.stopSpeaking();
-                } else {
-                    this.micBtn.onclick = () => this.toggleRecording();
+                // 3. Kill audio output immediately
+                this.speechSynthesis.cancel();
+                this.speechSynthesis.pause();
+                // Force clear any pending chunks
+                setTimeout(() => this.speechSynthesis.cancel(), 0);
+                
+                // 4. Clear playback state
+                this.playbackQueue = [];
+                if (this.currentPlaybackController) {
+                    this.currentPlaybackController.cancelled = true;
+                    this.currentPlaybackController = null;
+                }
+                
+                // 5. Clear VAD timers
+                if (this.vadTimer) {
+                    clearTimeout(this.vadTimer);
+                    this.vadTimer = null;
+                }
+                
+                // 6. Reset state
+                this.state = 'IDLE';
+                this.updateUI();
+                
+                const duration = performance.now() - startTime;
+                console.log(`hardStop() completed in ${duration.toFixed(1)}ms`);
+            }
+
+            // === STATE MACHINE METHODS ===
+            setState(newState, reason = '') {
+                if (this.state !== newState) {
+                    console.log(`State: ${this.state} → ${newState} (${reason})`);
+                    this.state = newState;
+                    this.updateUI();
                 }
             }
 
-            stopSpeaking() {
-                if (this.isSpeaking || this.speechSynthesis.speaking) {
-                    // Force stop all speech synthesis
-                    this.speechSynthesis.cancel();
-                    this.speechSynthesis.pause();
+            updateUI() {
+                // Remove all state classes
+                this.micBtn.classList.remove('idle', 'session-on', 'recording', 'playback');
+                
+                switch (this.state) {
+                    case 'IDLE':
+                        this.micBtn.classList.add('idle');
+                        this.micBtn.onclick = () => this.startSession();
+                        break;
+                    case 'SESSION_ON':
+                        this.micBtn.classList.add('session-on');
+                        this.micBtn.onclick = () => this.hardStop();
+                        break;
+                    case 'RECORDING':
+                        this.micBtn.classList.add('recording');
+                        this.micBtn.onclick = () => this.hardStop();
+                        break;
+                    case 'PLAYBACK':
+                        this.micBtn.classList.add('playback');
+                        this.micBtn.onclick = () => this.hardStop();
+                        break;
+                }
+            }
+
+            // === SESSION MANAGEMENT ===
+            async startSession() {
+                try {
+                    // Request microphone permission
+                    this.recordingStream = await navigator.mediaDevices.getUserMedia({
+                        audio: this.audioConfig
+                    });
                     
-                    // Clear any pending speech
-                    setTimeout(() => {
-                        this.speechSynthesis.cancel();
-                    }, 100);
+                    // Setup audio analysis for VAD
+                    const audioContext = new AudioContext();
+                    const source = audioContext.createMediaStreamSource(this.recordingStream);
+                    this.analyser = audioContext.createAnalyser();
+                    this.analyser.fftSize = 256;
+                    source.connect(this.analyser);
                     
-                    this.isSpeaking = false;
-                    this.setMicState('idle');
-                    console.log('Speech stopped by user tap');
+                    this.vadDataArray = new Uint8Array(this.analyser.frequencyBinCount);
+                    
+                    this.setState('SESSION_ON', 'Session started');
+                    this.startVADLoop();
+                    
+                } catch (error) {
+                    console.error('Failed to start session:', error);
+                    alert('Microphone access required. Please check your permissions.');
+                }
+            }
+
+            // === VOICE ACTIVITY DETECTION ===
+            startVADLoop() {
+                if (this.state !== 'SESSION_ON' && this.state !== 'RECORDING') {
+                    return;
+                }
+                
+                this.analyser.getByteFrequencyData(this.vadDataArray);
+                const average = this.vadDataArray.reduce((a, b) => a + b) / this.vadDataArray.length;
+                
+                // Detect voice activity (threshold > 30 for sustained speech)
+                if (average > 30 && this.state === 'SESSION_ON') {
+                    // User started speaking - begin recording
+                    this.startRecording();
+                } else if (average <= 20 && this.state === 'RECORDING') {
+                    // Silence detected during recording
+                    this.consecutiveQuietFrames++;
+                    
+                    // Auto-end turn after ~1 second of silence (60 frames @ 16ms each)
+                    if (this.consecutiveQuietFrames > 60) {
+                        this.endRecording();
+                        return;
+                    }
+                } else if (average > 30) {
+                    this.consecutiveQuietFrames = 0;
+                }
+                
+                // Continue VAD loop
+                requestAnimationFrame(() => this.startVADLoop());
+            }
+
+            // === BARGE-IN DETECTION ===
+            checkForBargeIn() {
+                if (this.state === 'PLAYBACK' && this.analyser) {
+                    this.analyser.getByteFrequencyData(this.vadDataArray);
+                    const average = this.vadDataArray.reduce((a, b) => a + b) / this.vadDataArray.length;
+                    
+                    if (average > 30) {
+                        // User is speaking during TTS - immediate barge-in
+                        console.log('Barge-in detected - stopping TTS');
+                        this.hardStop();
+                        this.setState('SESSION_ON', 'Barge-in detected');
+                        // Resume VAD loop to catch the user's speech
+                        setTimeout(() => this.startVADLoop(), 50);
+                        return;
+                    }
+                }
+                
+                // Continue barge-in detection during playback
+                if (this.state === 'PLAYBACK') {
+                    requestAnimationFrame(() => this.checkForBargeIn());
                 }
             }
 
@@ -535,11 +684,11 @@
 
                 // Button event listeners
                 this.sendBtn.addEventListener('click', () => this.sendMessage());
-                this.micBtn.addEventListener('click', () => this.toggleRecording());
-                
+                // Note: mic button click handler is set in updateUI() based on state
 
-                // Reset conversation when navigating away or 30 minutes of inactivity
+                // Reset conversation when navigating away
                 window.addEventListener('beforeunload', () => {
+                    this.hardStop();
                     this.conversationId = null;
                 });
             }
@@ -571,153 +720,220 @@
                 this.sendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
             }
 
-            async toggleRecording() {
-                if (this.isRecording) {
-                    // Manual stop - user tapped mic while recording
-                    this.stopRecording();
-                } else {
-                    await this.startVoiceRecording();
-                }
-            }
-
-            async startVoiceRecording() {
-                try {
-                    // Enter voice mode on first tap
-                    this.isVoiceMode = true;
-                    await this.startRecording();
-                } catch (error) {
-                    console.error('Error starting voice recording:', error);
-                    this.isVoiceMode = false;
-                }
-            }
-
+            // === RECORDING METHODS ===
             async startRecording() {
                 try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    this.mediaRecorder = new MediaRecorder(stream);
+                    this.setState('RECORDING', 'Voice detected');
+                    this.consecutiveQuietFrames = 0;
+                    this.recordingStartTime = Date.now();
                     this.audioChunks = [];
-
-                    // Setup voice activity detection
-                    const audioContext = new AudioContext();
-                    const source = audioContext.createMediaStreamSource(stream);
-                    const analyser = audioContext.createAnalyser();
-                    source.connect(analyser);
                     
-                    analyser.fftSize = 256;
-                    const bufferLength = analyser.frequencyBinCount;
-                    const dataArray = new Uint8Array(bufferLength);
-
+                    // Create MediaRecorder with proper settings
+                    this.mediaRecorder = new MediaRecorder(this.recordingStream, {
+                        mimeType: 'audio/webm',
+                        bitsPerSecond: 64000 // 64kbps as specified
+                    });
+                    
                     this.mediaRecorder.ondataavailable = (event) => {
-                        this.audioChunks.push(event.data);
+                        if (event.data.size > 0) {
+                            this.audioChunks.push(event.data);
+                        }
                     };
-
+                    
                     this.mediaRecorder.onstop = () => {
-                        const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
-                        this.transcribeAudio(audioBlob);
-                        stream.getTracks().forEach(track => track.stop());
-                        audioContext.close();
+                        this.processRecording();
                     };
-
+                    
                     this.mediaRecorder.start();
-                    this.isRecording = true;
-                    this.recordingStartTime = Date.now(); // Track recording start time
+                    console.log('Recording started');
                     
-                    // Set listening state when recording starts
-                    this.setMicState('listening');
+                } catch (error) {
+                    console.error('Failed to start recording:', error);
+                    this.setState('SESSION_ON', 'Recording failed');
+                }
+            }
+
+            async endRecording() {
+                if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+                    this.mediaRecorder.stop();
+                    console.log('Recording ended by VAD');
+                }
+            }
+
+            async processRecording() {
+                const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                const duration = Date.now() - this.recordingStartTime;
+                
+                // Input hygiene: minimum utterance gate (250ms)
+                if (duration < 250) {
+                    console.log(`Recording too short (${duration}ms), ignoring`);
+                    this.setState('SESSION_ON', 'Recording too short');
+                    return;
+                }
+                
+                // Input hygiene: reasonable size check
+                if (audioBlob.size < 1000) {
+                    console.log(`Audio too small (${audioBlob.size} bytes), ignoring`);
+                    this.setState('SESSION_ON', 'Audio too small');
+                    return;
+                }
+                
+                console.log(`Processing recording: ${duration}ms, ${audioBlob.size} bytes`);
+                await this.transcribeAudio(audioBlob);
+            }
+
+            // === TRANSCRIPTION WITH ABORTCONTROLLER ===
+            async transcribeAudio(audioBlob) {
+                try {
+                    // Create AbortController for this ASR request
+                    this.currentASRController = new AbortController();
                     
-                    // Show listening status with manual stop option
-                    this.showStatus('Listening... (tap mic to stop manually)');
-                    
-                    // Start voice activity detection
-                    if (this.isVoiceMode) {
-                        this.startVoiceActivityDetection(analyser, dataArray);
-                        
-                        // Set maximum recording time as a safety net
-                        this.maxRecordingTimer = setTimeout(() => {
-                            if (this.isRecording) {
-                                this.stopRecording();
-                            }
-                        }, this.maxRecordingTime);
+                    const formData = new FormData();
+                    formData.append('file', audioBlob, 'recording.webm');
+
+                    const response = await secureFetch('/api/v1/audio/transcribe/', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'Cache-Control': 'no-cache'
+                        },
+                        signal: this.currentASRController.signal
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.transcribed_text && data.transcribed_text.trim()) {
+                            console.log('Transcription successful:', data.transcribed_text);
+                            // Send transcribed text as voice message
+                            await this.sendVoiceMessage(data.transcribed_text);
+                        } else {
+                            console.log('Empty transcription, returning to session');
+                            this.setState('SESSION_ON', 'Empty transcription');
+                        }
+                    } else {
+                        console.error('Transcription failed:', response.status);
+                        this.setState('SESSION_ON', 'Transcription failed');
                     }
                 } catch (error) {
-                    console.error('Error accessing microphone:', error);
-                    alert('Unable to access microphone. Please check permissions.');
-                    this.isVoiceMode = false;
+                    if (error.name !== 'AbortError') {
+                        console.error('Transcription error:', error);
+                        this.setState('SESSION_ON', 'Transcription error');
+                    }
+                } finally {
+                    this.currentASRController = null;
                 }
             }
 
-            startVoiceActivityDetection(analyser, dataArray) {
-                let hasDetectedVoice = false;
-                this.speechLevels = []; // Track speech levels over time
-                this.consecutiveHighLevels = 0; // Track consecutive high audio levels
+            // === SINGLE PLAYBACK CONTROLLER ===
+            async startPlayback(text, replyId) {
+                // Stop any current playback and clear queue
+                this.hardStop();
                 
-                const checkVoiceActivity = () => {
-                    if (!this.isRecording) return;
-                    
-                    analyser.getByteFrequencyData(dataArray);
-                    const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
-                    
-                    // VERY high threshold and sustained speech requirement to prevent phantom audio
-                    if (average > 80 && this.hasSustainedSpeech(average)) { 
-                        // Voice detected
-                        hasDetectedVoice = true;
-                        clearTimeout(this.voiceActivityTimer);
-                        this.voiceActivityTimer = null;
-                    } else if (hasDetectedVoice) { 
-                        // Silence detected after voice
-                        if (!this.voiceActivityTimer) {
-                            this.voiceActivityTimer = setTimeout(() => {
-                                if (this.isRecording && this.isVoiceMode) {
-                                    this.stopRecording();
-                                }
-                            }, this.silenceThreshold);
-                        }
-                    }
-                    
-                    if (this.isRecording) {
-                        requestAnimationFrame(checkVoiceActivity);
-                    }
+                // Set new reply ID
+                this.currentReplyId = replyId;
+                
+                // Create new playback controller
+                this.currentPlaybackController = {
+                    replyId: replyId,
+                    cancelled: false
                 };
                 
-                checkVoiceActivity();
+                this.setState('PLAYBACK', `Starting playback for reply ${replyId}`);
+                
+                try {
+                    await this.playTextToSpeech(text, this.currentPlaybackController);
+                } catch (error) {
+                    if (this.currentPlaybackController && !this.currentPlaybackController.cancelled) {
+                        console.error('Playback error:', error);
+                    }
+                } finally {
+                    // Only reset state if this playback controller is still current
+                    if (this.currentPlaybackController && this.currentPlaybackController.replyId === replyId) {
+                        this.setState('SESSION_ON', 'Playback completed');
+                        this.currentPlaybackController = null;
+                        
+                        // Resume barge-in detection if session is still active
+                        if (this.state === 'SESSION_ON' && this.analyser) {
+                            this.checkForBargeIn();
+                        }
+                    }
+                }
             }
 
-            // Check if we have sustained speech patterns (not just noise spikes)
-            hasSustainedSpeech(currentLevel) {
-                // Track recent audio levels
-                this.speechLevels.push(currentLevel);
-                if (this.speechLevels.length > 10) {
-                    this.speechLevels.shift(); // Keep only last 10 measurements
-                }
-                
-                // Count consecutive high levels
-                if (currentLevel > 80) {
-                    this.consecutiveHighLevels++;
-                } else {
-                    this.consecutiveHighLevels = 0;
-                }
-                
-                // Require at least 3 consecutive high levels AND average must be consistently high
-                const recentAverage = this.speechLevels.reduce((a, b) => a + b, 0) / this.speechLevels.length;
-                return this.consecutiveHighLevels >= 3 && recentAverage > 60;
-            }
+            async playTextToSpeech(text, controller) {
+                if (!this.speechSynthesis || controller.cancelled) return;
 
-            stopRecording() {
-                if (this.mediaRecorder && this.isRecording) {
-                    this.mediaRecorder.stop();
-                    this.isRecording = false;
-                    
-                    // Set processing state while transcribing
-                    this.setMicState('processing');
-                    
-                    clearTimeout(this.voiceActivityTimer);
-                    clearTimeout(this.maxRecordingTimer);
-                    this.voiceActivityTimer = null;
-                    this.maxRecordingTimer = null;
-                    // Don't reset recordingStartTime yet - transcribeAudio needs it for duration check
-                    
-                    console.log('Recording stopped, processing audio...');
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                // Select a pleasant female voice if available
+                const voices = this.speechSynthesis.getVoices();
+                const preferredVoices = [
+                    'Samantha', // macOS - pleasant female voice
+                    'Alex', // macOS - pleasant voice
+                    'Google UK English Female', // Chrome
+                    'Microsoft Zira Desktop - English (United States)', // Windows
+                    'Google US English Female', // Chrome fallback
+                ];
+                
+                let selectedVoice = null;
+                for (const voiceName of preferredVoices) {
+                    selectedVoice = voices.find(voice => 
+                        voice.name.includes(voiceName) || voice.name === voiceName
+                    );
+                    if (selectedVoice) break;
                 }
+                
+                if (selectedVoice) {
+                    utterance.voice = selectedVoice;
+                }
+                
+                // Configure voice settings
+                utterance.rate = 0.85;
+                utterance.pitch = 1.1;
+                utterance.volume = 0.9;
+
+                return new Promise((resolve, reject) => {
+                    if (controller.cancelled) {
+                        resolve();
+                        return;
+                    }
+
+                    utterance.onstart = () => {
+                        if (!controller.cancelled) {
+                            console.log(`TTS started for reply ${controller.replyId}`);
+                        }
+                    };
+
+                    utterance.onend = () => {
+                        if (!controller.cancelled) {
+                            console.log(`TTS completed for reply ${controller.replyId}`);
+                            resolve();
+                        }
+                    };
+
+                    utterance.onerror = (error) => {
+                        if (!controller.cancelled) {
+                            console.error('TTS error:', error);
+                            reject(error);
+                        }
+                    };
+
+                    // Start playback
+                    this.speechSynthesis.speak(utterance);
+                    
+                    // Guard against cancelled playback
+                    const checkCancelled = () => {
+                        if (controller.cancelled) {
+                            this.speechSynthesis.cancel();
+                            resolve();
+                            return;
+                        }
+                        if (this.speechSynthesis.speaking) {
+                            setTimeout(checkCancelled, 100);
+                        }
+                    };
+                    setTimeout(checkCancelled, 100);
+                });
             }
 
             async transcribeAudio(audioBlob) {
@@ -730,14 +946,14 @@
                     
                     if (recordingDuration < this.minRecordingDuration) {
                         console.log(`Recording too short (${recordingDuration}ms), ignoring...`);
-                        this.setMicState('idle');
+                        this.setState('IDLE', 'Recording too short');
                         return;
                     }
 
                     // Check if audio file is substantial enough for real speech
                     if (audioBlob.size < 20000) { // Less than 20KB likely just noise or phantom audio
                         console.log(`Audio file too small (${audioBlob.size} bytes), ignoring...`);
-                        this.setMicState('idle');
+                        this.setState('IDLE', 'Audio too small');
                         return;
                     }
                     
@@ -757,12 +973,7 @@
                     if (response.ok) {
                         const data = await response.json();
                         if (data.transcribed_text) {
-                            // Unified experience: always auto-send voice transcripts
-                            // Return to idle state after successful transcription
-                            this.setMicState('idle');
-                            
-                            // Mark this as a voice interaction for auto-play
-                            this.isVoiceInteraction = true;
+                            // Send transcribed text as voice message
                             await this.sendVoiceMessage(data.transcribed_text);
                         }
                     } else {
@@ -770,8 +981,7 @@
                     }
                 } catch (error) {
                     console.error('Transcription error:', error);
-                    this.showStatus('Failed to transcribe audio. Please try again.');
-                    setTimeout(() => this.hideStatus(), 3000);
+                    this.setState('SESSION_ON', 'Transcription failed');
                 }
             }
 
@@ -789,23 +999,18 @@
                 this.adjustTextareaHeight();
                 this.toggleSendButton();
                 
-                // After sending, ensure mic button is visible again
-                this.resetInputButtons();
-                
                 // Hide empty state
                 if (this.emptyState) {
                     this.emptyState.style.display = 'none';
                 }
 
-                // Show appropriate indicator
-                if (this.isVoiceMode) {
-                    this.showStatus('Smriti is thinking...');
-                } else {
-                    this.showTypingIndicator();
-                }
+                // Show typing indicator
+                this.showTypingIndicator();
 
                 try {
-                    // Send message to backend
+                    // Create AbortController for this chat request
+                    this.currentChatController = new AbortController();
+                    
                     const response = await secureFetch('/api/v1/ask-smriti/chat', {
                         method: 'POST',
                         headers: {
@@ -814,167 +1019,43 @@
                         body: JSON.stringify({
                             message: message,
                             conversation_id: this.conversationId
-                        })
+                        }),
+                        signal: this.currentChatController.signal
                     });
 
-                    if (this.isVoiceMode) {
-                        this.hideStatus();
-                    } else {
-                        this.hideTypingIndicator();
-                    }
+                    this.hideTypingIndicator();
 
                     if (response.ok) {
                         const data = await response.json();
                         this.addMessage(data.response, 'assistant');
-                        
-                        // Update conversation ID for future messages
                         this.conversationId = data.conversation_id;
                         
-                        // Unified experience: auto-play voice for voice interactions  
-                        if (this.isVoiceInteraction) {
-                            await this.speakResponse(data.response);
-                            this.isVoiceInteraction = false; // Reset flag
+                        // NEW: Use single playback controller with monotonic ID
+                        if (this.state === 'SESSION_ON') {
+                            const replyId = ++this.currentReplyId;
+                            await this.startPlayback(data.response, replyId);
                         }
                     } else {
                         throw new Error('Failed to get response');
                     }
                 } catch (error) {
-                    if (this.isVoiceMode) {
-                        this.hideStatus();
-                    } else {
+                    if (error.name !== 'AbortError') {
                         this.hideTypingIndicator();
+                        console.error('Chat error:', error);
+                        const errorMsg = 'Sorry, I encountered an error. Please try again.';
+                        this.addMessage(errorMsg, 'assistant');
+                        
+                        if (this.state === 'SESSION_ON') {
+                            const replyId = ++this.currentReplyId;
+                            await this.startPlayback(errorMsg, replyId);
+                        }
                     }
-                    console.error('Chat error:', error);
-                    const errorMsg = 'Sorry, I encountered an error. Please try again.';
-                    this.addMessage(errorMsg, 'assistant');
-                    
-                    if (this.isVoiceMode) {
-                        await this.speakResponse(errorMsg);
-                    }
+                } finally {
+                    this.currentChatController = null;
                 }
             }
 
-            async speakResponse(text) {
-                if (!this.speechSynthesis) return;
-
-                this.isSpeaking = true;
-                // Set speaking state with blue animation and tap-to-stop
-                this.setMicState('speaking');
-
-                // Stop any ongoing speech
-                this.speechSynthesis.cancel();
-
-                const utterance = new SpeechSynthesisUtterance(text);
-                
-                // Select a pleasant female voice if available
-                const voices = this.speechSynthesis.getVoices();
-                const preferredVoices = [
-                    'Samantha', // macOS - pleasant female voice
-                    'Alex', // macOS - pleasant voice
-                    'Google UK English Female', // Chrome
-                    'Microsoft Zira Desktop - English (United States)', // Windows
-                    'Google US English Female', // Chrome fallback
-                    'Fiona', // macOS female voice
-                    'Karen', // macOS female voice
-                    'Moira' // macOS female voice
-                ];
-                
-                // Find the best available voice
-                let selectedVoice = null;
-                for (const voiceName of preferredVoices) {
-                    selectedVoice = voices.find(voice => 
-                        voice.name.includes(voiceName) || voice.name === voiceName
-                    );
-                    if (selectedVoice) break;
-                }
-                
-                // If no preferred voice found, try to get any pleasant female voice
-                if (!selectedVoice) {
-                    selectedVoice = voices.find(voice => 
-                        voice.name.toLowerCase().includes('female') && 
-                        voice.lang.startsWith('en')
-                    );
-                }
-                
-                // Set the voice if we found one
-                if (selectedVoice) {
-                    utterance.voice = selectedVoice;
-                }
-                
-                // Configure voice settings for a more pleasant sound
-                utterance.rate = 0.85; // Slightly slower for better clarity
-                utterance.pitch = 1.1; // Slightly higher pitch for warmth
-                utterance.volume = 0.9; // Higher volume for clarity
-
-                utterance.onstart = () => {
-                    this.isSpeaking = true;
-                    this.setMicState('speaking');
-                };
-
-                utterance.onend = () => {
-                    this.isSpeaking = false;
-                    // Return to idle state when speaking finishes
-                    this.setMicState('idle');
-                    
-                    // Speech finished - ready for next input
-                };
-
-                utterance.onerror = () => {
-                    this.isSpeaking = false;
-                    // Return to idle state on error
-                    this.setMicState('idle');
-                    
-                    // Show fallback button on mobile or when speech fails
-                    this.showAudioFallback(text);
-                };
-
-                try {
-                    this.speechSynthesis.speak(utterance);
-                } catch (error) {
-                    console.error('Speech synthesis error:', error);
-                    this.showAudioFallback(text);
-                }
-            }
-
-            showAudioFallback(text) {
-                // Create a "Tap to hear" button for mobile fallback
-                const fallbackBtn = document.createElement('button');
-                fallbackBtn.className = 'btn btn-outline-primary btn-sm mt-2';
-                fallbackBtn.innerHTML = '<i class="bi bi-volume-up"></i> Tap to hear Smriti\'s response';
-                fallbackBtn.onclick = () => {
-                    this.speechSynthesis.cancel();
-                    const utterance = new SpeechSynthesisUtterance(text);
-                    this.speechSynthesis.speak(utterance);
-                    fallbackBtn.remove();
-                };
-
-                // Add to the last assistant message
-                const lastMessage = this.chatMessages.querySelector('.message.assistant:last-of-type');
-                if (lastMessage) {
-                    lastMessage.appendChild(fallbackBtn);
-                }
-            }
-
-            showStatus(message) {
-                // Remove any existing status
-                this.hideStatus();
-                
-                const statusDiv = document.createElement('div');
-                statusDiv.className = 'voice-status';
-                statusDiv.id = 'voiceStatus';
-                statusDiv.innerHTML = `<i class="bi bi-mic-fill"></i> ${message}`;
-                
-                // Insert status at the end of messages
-                this.chatMessages.appendChild(statusDiv);
-                this.scrollToBottom();
-            }
-
-            hideStatus() {
-                const existingStatus = document.getElementById('voiceStatus');
-                if (existingStatus) {
-                    existingStatus.remove();
-                }
-            }
+            // OLD METHODS REMOVED - Using new playback system
 
             addMessage(content, sender) {
                 const messageDiv = document.createElement('div');
