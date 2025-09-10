@@ -265,6 +265,102 @@
             100% { opacity: 0.8; }
         }
 
+        /* Voice mode interface */
+        .voice-mode-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .voice-mode-header {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .voice-mode-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .voice-mode-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .voice-mode-content {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .voice-mode-title {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .voice-mode-subtitle {
+            font-size: 16px;
+            opacity: 0.8;
+            margin-bottom: 40px;
+        }
+
+        .voice-mode-mic {
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            cursor: pointer;
+            margin: 0 auto 30px;
+            transition: all 0.3s ease;
+        }
+
+        .voice-mode-mic:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .voice-mode-mic.recording {
+            background: rgba(220, 53, 69, 0.8);
+            border-color: #dc3545;
+            animation: voiceModePulse 1.5s infinite;
+        }
+
+        @keyframes voiceModePulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .voice-mode-status {
+            font-size: 18px;
+            opacity: 0.9;
+            min-height: 25px;
+        }
+
         /* Empty state */
         .empty-state {
             text-align: center;
@@ -339,6 +435,23 @@
                     </button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Voice mode overlay -->
+    <div class="voice-mode-overlay" id="voiceModeOverlay">
+        <div class="voice-mode-header">
+            <button class="voice-mode-close" id="voiceModeClose" title="Exit voice mode">
+                <i class="bi bi-x"></i>
+            </button>
+        </div>
+        <div class="voice-mode-content">
+            <div class="voice-mode-title">Voice Chat</div>
+            <div class="voice-mode-subtitle">Tap to speak with Smriti</div>
+            <div class="voice-mode-mic" id="voiceModeMic">
+                <i class="bi bi-mic"></i>
+            </div>
+            <div class="voice-mode-status" id="voiceModeStatus">Tap the microphone to start</div>
         </div>
     </div>
 
