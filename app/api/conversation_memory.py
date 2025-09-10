@@ -110,3 +110,110 @@ async def process_all_conversation_sessions_endpoint(
             status_code=500, 
             detail=f"Failed to process all conversation sessions: {str(e)}"
         )
+
+
+@router.get("/check-processing-needed/{user_id}")
+async def check_memory_processing_needed(
+    user_id: UUID,
+    current_user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Check if memory anchor processing should be triggered for a user.
+    This checks both cache status and unprocessed session availability.
+    
+    Args:
+        user_id: Target user UUID
+        current_user_id: Current authenticated user UUID
+        db: Database session
+        
+    Returns:
+        Dict with processing status and recommendations
+    """
+    # Only allow users to check their own status
+    if current_user_id != user_id:
+        raise HTTPException(
+            status_code=403, 
+            detail="You can only check your own processing status"
+        )
+    
+    try:
+        from app.services.ask_smriti_service import AskSmritiService
+        
+        # Initialize service to check processing status
+        ask_smriti_service = AskSmritiService(db, user_id)
+        should_process = ask_smriti_service.should_trigger_memory_processing()
+        has_cache = AskSmritiService.has_any_cached_memory_context(user_id)
+        
+        return {
+            "success": True,
+            "user_id": str(user_id),
+            "should_trigger_processing": should_process,
+            "has_cached_memory": has_cache,
+            "message": "Processing needed" if should_process else "No processing needed"
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to check processing status: {str(e)}"
+        )
+
+
+@router.post("/auto-process/{user_id}")
+async def auto_process_user_memory(
+    user_id: UUID,
+    current_user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Automatically process memory anchors for a user if conditions are met.
+    This is triggered when user accesses Ask Smriti and has no cached memory.
+    
+    Args:
+        user_id: Target user UUID
+        current_user_id: Current authenticated user UUID
+        db: Database session
+        
+    Returns:
+        Dict with processing results
+    """
+    # Only allow users to process their own sessions
+    if current_user_id != user_id:
+        raise HTTPException(
+            status_code=403, 
+            detail="You can only process your own conversation sessions"
+        )
+    
+    try:
+        from app.services.ask_smriti_service import AskSmritiService
+        
+        # Check if processing should be triggered
+        ask_smriti_service = AskSmritiService(db, user_id)
+        should_process = ask_smriti_service.should_trigger_memory_processing()
+        
+        if not should_process:
+            return {
+                "success": True,
+                "user_id": str(user_id),
+                "anchors_created": 0,
+                "message": "No processing needed - cache exists or no unprocessed sessions",
+                "processing_triggered": False
+            }
+        
+        # Trigger processing
+        anchors_created = process_conversation_sessions_for_user(db, user_id)
+        
+        return {
+            "success": True,
+            "user_id": str(user_id),
+            "anchors_created": anchors_created,
+            "message": f"Successfully processed and created {anchors_created} conversation memory anchors",
+            "processing_triggered": True
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Failed to auto-process memory anchors: {str(e)}"
+        )
