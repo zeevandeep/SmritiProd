@@ -951,9 +951,9 @@
                     }
 
                     // Check if audio file is substantial enough for real speech
-                    if (audioBlob.size < 20000) { // Less than 20KB likely just noise or phantom audio
+                    if (audioBlob.size < 2000) { // Less than 2KB likely just noise or phantom audio
                         console.log(`Audio file too small (${audioBlob.size} bytes), ignoring...`);
-                        this.setState('IDLE', 'Audio too small');
+                        this.setState('SESSION_ON', 'Audio too small');
                         return;
                     }
                     
