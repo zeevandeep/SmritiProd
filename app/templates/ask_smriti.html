@@ -626,15 +626,15 @@
                 if (!this.vadDebugCounter) this.vadDebugCounter = 0;
                 this.vadDebugCounter++;
                 if (this.vadDebugCounter % 20 === 0) {
-                    console.log(`VAD: Audio level = ${average.toFixed(1)}, State = ${this.state}, Threshold = 30`);
+                    console.log(`VAD: Audio level = ${average.toFixed(1)}, State = ${this.state}, Threshold = 18`);
                 }
                 
-                // Detect voice activity (threshold needs to be higher to prevent phantom recordings)
-                if (average > 25 && this.state === 'SESSION_ON') {
+                // Detect voice activity - balanced threshold to catch speech but avoid phantom recordings
+                if (average > 18 && this.state === 'SESSION_ON') {
                     // User started speaking - begin recording
                     console.log(`Voice detected! Level: ${average.toFixed(1)}`);
                     this.startRecording();
-                } else if (average <= 15 && this.state === 'RECORDING') {
+                } else if (average <= 12 && this.state === 'RECORDING') {
                     // Silence detected during recording
                     this.consecutiveQuietFrames++;
                     
