@@ -475,6 +475,8 @@
                 this.maxRecordingTimer = null;
                 this.silenceThreshold = 5000; // ms of silence before stopping recording (5 seconds)
                 this.maxRecordingTime = 30000; // Maximum recording time (30 seconds)
+                this.minRecordingDuration = 1000; // Minimum recording duration before transcription (1 second)
+                this.recordingStartTime = null; // Track when recording actually started
                 
                 this.initializeEventListeners();
                 this.adjustTextareaHeight();
@@ -610,6 +612,7 @@
 
                     this.mediaRecorder.start();
                     this.isRecording = true;
+                    this.recordingStartTime = Date.now(); // Track recording start time
                     
                     // Set listening state when recording starts
                     this.setMicState('listening');
@@ -644,8 +647,8 @@
                     analyser.getByteFrequencyData(dataArray);
                     const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
                     
-                    // Higher threshold for better voice detection
-                    if (average > 20) { 
+                    // Much higher threshold to prevent phantom audio detection
+                    if (average > 50) { 
                         // Voice detected
                         hasDetectedVoice = true;
                         clearTimeout(this.voiceActivityTimer);
@@ -681,6 +684,8 @@
                     clearTimeout(this.maxRecordingTimer);
                     this.voiceActivityTimer = null;
                     this.maxRecordingTimer = null;
+                    // Reset recording start time for next session
+                    this.recordingStartTime = null;
                     
                     console.log('Recording stopped, processing audio...');
                 }
@@ -688,6 +693,21 @@
 
             async transcribeAudio(audioBlob) {
                 try {
+                    // Check if recording was long enough to contain actual speech
+                    const recordingDuration = this.recordingStartTime ? Date.now() - this.recordingStartTime : 0;
+                    if (recordingDuration < this.minRecordingDuration) {
+                        console.log(`Recording too short (${recordingDuration}ms), ignoring...`);
+                        this.setMicState('idle');
+                        return;
+                    }
+
+                    // Check if audio file is substantial enough
+                    if (audioBlob.size < 5000) { // Less than 5KB likely just noise
+                        console.log(`Audio file too small (${audioBlob.size} bytes), ignoring...`);
+                        this.setMicState('idle');
+                        return;
+                    }
+
                     const formData = new FormData();
                     formData.append('file', audioBlob, 'recording.webm');
 
