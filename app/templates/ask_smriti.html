@@ -804,9 +804,196 @@
             }
         }
 
-        // Initialize chat when page loads
-        document.addEventListener('DOMContentLoaded', () => {
-            new AskSmritiChat();
+        // Memory processing auto-trigger functionality
+        class MemoryProcessor {
+            constructor(userId) {
+                this.userId = userId;
+                this.isProcessing = false;
+            }
+
+            async checkAndTriggerProcessing() {
+                // Check if processing should be triggered based on template variables
+                const shouldTrigger = {{ should_trigger_processing|lower }};
+                const hasCachedMemory = {{ has_cached_memory|lower }};
+                
+                console.log('Memory processing check:', {
+                    shouldTrigger,
+                    hasCachedMemory,
+                    userId: this.userId
+                });
+
+                if (!shouldTrigger) {
+                    console.log('Memory processing not needed - cache exists or no unprocessed sessions');
+                    return;
+                }
+
+                // Show processing feedback
+                this.showProcessingFeedback();
+                
+                try {
+                    this.isProcessing = true;
+                    const response = await this.triggerMemoryProcessing();
+                    
+                    if (response.success && response.processing_triggered) {
+                        console.log(`Memory processing completed: ${response.anchors_created} anchors created`);
+                        this.showProcessingSuccess(response.anchors_created);
+                    } else {
+                        console.log('Memory processing skipped:', response.message);
+                        this.hideProcessingFeedback();
+                    }
+                } catch (error) {
+                    console.error('Memory processing failed:', error);
+                    this.showProcessingError();
+                } finally {
+                    this.isProcessing = false;
+                }
+            }
+
+            async triggerMemoryProcessing() {
+                const response = await fetch(`/api/conversation-memory/auto-process/${this.userId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Processing failed: ${response.status}`);
+                }
+
+                return await response.json();
+            }
+
+            showProcessingFeedback() {
+                // Create processing indicator
+                const processingDiv = document.createElement('div');
+                processingDiv.id = 'memoryProcessingIndicator';
+                processingDiv.className = 'memory-processing-indicator';
+                processingDiv.innerHTML = `
+                    <div class="processing-content">
+                        <div class="processing-spinner"></div>
+                        <div class="processing-text">
+                            <div class="processing-title">Processing your memories...</div>
+                            <div class="processing-subtitle">Smriti is getting to know you better</div>
+                        </div>
+                    </div>
+                `;
+
+                // Add styles
+                const style = document.createElement('style');
+                style.textContent = `
+                    .memory-processing-indicator {
+                        position: fixed;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        background: rgba(255, 255, 255, 0.95);
+                        backdrop-filter: blur(10px);
+                        border-radius: 16px;
+                        padding: 30px;
+                        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+                        z-index: 1000;
+                        text-align: center;
+                        min-width: 300px;
+                    }
+                    .processing-content {
+                        display: flex;
+                        align-items: center;
+                        gap: 15px;
+                    }
+                    .processing-spinner {
+                        width: 24px;
+                        height: 24px;
+                        border: 3px solid #f3f3f3;
+                        border-top: 3px solid #4a90e2;
+                        border-radius: 50%;
+                        animation: spin 1s linear infinite;
+                        flex-shrink: 0;
+                    }
+                    .processing-text {
+                        text-align: left;
+                    }
+                    .processing-title {
+                        font-weight: 600;
+                        color: #3b4b5a;
+                        margin-bottom: 4px;
+                    }
+                    .processing-subtitle {
+                        font-size: 14px;
+                        color: #6b7c93;
+                    }
+                    @keyframes spin {
+                        0% { transform: rotate(0deg); }
+                        100% { transform: rotate(360deg); }
+                    }
+                `;
+                document.head.appendChild(style);
+                document.body.appendChild(processingDiv);
+            }
+
+            showProcessingSuccess(anchorsCreated) {
+                const indicator = document.getElementById('memoryProcessingIndicator');
+                if (indicator) {
+                    indicator.innerHTML = `
+                        <div class="processing-content">
+                            <div style="color: #28a745; font-size: 24px;">✓</div>
+                            <div class="processing-text">
+                                <div class="processing-title">Memories processed!</div>
+                                <div class="processing-subtitle">${anchorsCreated} new insights added</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Hide after 2 seconds
+                    setTimeout(() => {
+                        this.hideProcessingFeedback();
+                    }, 2000);
+                }
+            }
+
+            showProcessingError() {
+                const indicator = document.getElementById('memoryProcessingIndicator');
+                if (indicator) {
+                    indicator.innerHTML = `
+                        <div class="processing-content">
+                            <div style="color: #dc3545; font-size: 24px;">⚠</div>
+                            <div class="processing-text">
+                                <div class="processing-title">Processing failed</div>
+                                <div class="processing-subtitle">Will try again later</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Hide after 3 seconds
+                    setTimeout(() => {
+                        this.hideProcessingFeedback();
+                    }, 3000);
+                }
+            }
+
+            hideProcessingFeedback() {
+                const indicator = document.getElementById('memoryProcessingIndicator');
+                if (indicator) {
+                    indicator.remove();
+                }
+            }
+        }
+
+        // Initialize chat and memory processing when page loads
+        document.addEventListener('DOMContentLoaded', async () => {
+            const chat = new AskSmritiChat();
+            
+            // Initialize memory processor
+            const userId = '{{ user_id }}';
+            if (userId) {
+                const memoryProcessor = new MemoryProcessor(userId);
+                
+                // Check and trigger processing after a brief delay to let the page load
+                setTimeout(async () => {
+                    await memoryProcessor.checkAndTriggerProcessing();
+                }, 1000);
+            }
         });
     </script>
 </body>
