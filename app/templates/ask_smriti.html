@@ -684,8 +684,7 @@
                     clearTimeout(this.maxRecordingTimer);
                     this.voiceActivityTimer = null;
                     this.maxRecordingTimer = null;
-                    // Reset recording start time for next session
-                    this.recordingStartTime = null;
+                    // Don't reset recordingStartTime yet - transcribeAudio needs it for duration check
                     
                     console.log('Recording stopped, processing audio...');
                 }
@@ -695,6 +694,10 @@
                 try {
                     // Check if recording was long enough to contain actual speech
                     const recordingDuration = this.recordingStartTime ? Date.now() - this.recordingStartTime : 0;
+                    
+                    // Always reset recording start time after capturing duration
+                    this.recordingStartTime = null;
+                    
                     if (recordingDuration < this.minRecordingDuration) {
                         console.log(`Recording too short (${recordingDuration}ms), ignoring...`);
                         this.setMicState('idle');
