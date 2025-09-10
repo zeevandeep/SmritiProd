@@ -189,9 +189,66 @@
         }
 
 
-        .mic-btn.recording {
-            color: #dc3545;
-            animation: pulse 1.5s infinite;
+        /* Mic Button State System */
+        
+        /* State 1: Idle - Neutral gray mic icon */
+        .mic-btn.idle {
+            color: #6c757d;
+            background: transparent;
+        }
+        
+        /* State 2: Listening - Red square with pulse */
+        .mic-btn.listening {
+            background: #dc3545;
+            color: white;
+            animation: recordingPulse 1.5s ease-in-out infinite;
+        }
+        
+        .mic-btn.listening i {
+            display: none; /* Hide mic icon */
+        }
+        
+        .mic-btn.listening::before {
+            content: '';
+            display: block;
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 2px;
+        }
+        
+        /* State 3: Processing - Gray circle with spinner */
+        .mic-btn.processing {
+            background: #6c757d;
+            color: white;
+            animation: none;
+        }
+        
+        .mic-btn.processing i {
+            display: none; /* Hide mic icon */
+        }
+        
+        .mic-btn.processing::before {
+            content: '';
+            display: block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid white;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: processingSpinner 1s linear infinite;
+        }
+        
+        /* State 4: Speaking - Blue with waveform animation */
+        .mic-btn.speaking {
+            background: #3b82f6;
+            color: white;
+            animation: speakingPulse 2s ease-in-out infinite;
+            cursor: pointer; /* Tap to stop */
+        }
+        
+        .mic-btn.speaking i {
+            animation: speakingIconPulse 1.5s ease-in-out infinite;
         }
 
         .send-btn {
@@ -265,21 +322,43 @@
             100% { opacity: 0.8; }
         }
 
-        /* Subtle voice speaking indicator */
-        .mic-btn.speaking {
-            background-color: rgba(59, 130, 246, 0.8) !important;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
-            animation: speakingGlow 2s ease-in-out infinite;
-        }
-
-        @keyframes speakingGlow {
+        /* Button State Animations */
+        
+        @keyframes recordingPulse {
             0%, 100% { 
-                background-color: rgba(59, 130, 246, 0.8);
-                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.5);
             }
             50% { 
-                background-color: rgba(59, 130, 246, 1);
-                box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.5);
+                transform: scale(1.05);
+                box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.2);
+            }
+        }
+        
+        @keyframes processingSpinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes speakingPulse {
+            0%, 100% { 
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+            }
+            50% { 
+                transform: scale(1.08);
+                box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.1);
+            }
+        }
+        
+        @keyframes speakingIconPulse {
+            0%, 100% { 
+                transform: scale(1);
+                opacity: 0.9;
+            }
+            50% { 
+                transform: scale(1.1);
+                opacity: 1;
             }
         }
 
