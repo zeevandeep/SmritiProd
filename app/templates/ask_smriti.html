@@ -579,21 +579,28 @@
                     this.speechStartTime = 0; // Reset speech timer if below threshold
                 }
                 
-                // Speech end detection
-                if (this.debugMetrics.currentState === 'SPEECH_DETECTED' && 
-                    this.smoothedRMS < this.stopThreshold) {
+                // Speech end detection with PROPER HYSTERESIS (architect-fixed)
+                if (this.debugMetrics.currentState === 'SPEECH_DETECTED') {
+                    const eps = Math.max(0.5 * this.noiseSigma, 0.0003);
+                    const belowStop = this.smoothedRMS <= this.stopThreshold + eps;
+                    const aboveStart = this.smoothedRMS >= this.startThreshold - eps;
                     
-                    if (this.silenceStartTime === 0) {
-                        this.silenceStartTime = currentTime;
-                    } else if (currentTime - this.silenceStartTime >= this.silenceHangover) {
-                        this.debugMetrics.currentState = 'LISTENING';
-                        this.lastTurnEndTime = currentTime;
-                        this.speechStartTime = 0;
+                    if (belowStop) {
+                        // Accumulate silence time
+                        if (this.silenceStartTime === 0) {
+                            this.silenceStartTime = currentTime;
+                        } else if (currentTime - this.silenceStartTime >= this.silenceHangover) {
+                            this.debugMetrics.currentState = 'LISTENING';
+                            this.lastTurnEndTime = currentTime;
+                            this.speechStartTime = 0;
+                            this.silenceStartTime = 0;
+                            event = 'STOP';
+                        }
+                    } else if (aboveStart) {
+                        // Only reset when speech truly returns (above START threshold)
                         this.silenceStartTime = 0;
-                        event = 'STOP';
                     }
-                } else if (this.smoothedRMS >= this.stopThreshold) {
-                    this.silenceStartTime = 0; // Reset silence timer if above threshold
+                    // Dead-band between stop+eps and start-eps: no reset, keep accumulating
                 }
                 
                 return {
