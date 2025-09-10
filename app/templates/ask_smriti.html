@@ -674,6 +674,13 @@
                     this.isRecording = false;
                     this.micBtn.classList.remove('recording');
                     
+                    // Update voice mode interface if in voice mode overlay
+                    if (this.voiceModeOverlay.style.display === 'flex') {
+                        this.voiceModeMic.classList.remove('recording');
+                        this.voiceModeMic.innerHTML = '<i class="bi bi-mic"></i>';
+                        this.voiceModeStatus.textContent = 'Processing...';
+                    }
+                    
                     clearTimeout(this.voiceActivityTimer);
                     clearTimeout(this.maxRecordingTimer);
                     this.voiceActivityTimer = null;
