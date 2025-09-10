@@ -473,6 +473,12 @@
                 this.sendBtn = document.getElementById('sendBtn');
                 this.emptyState = document.getElementById('emptyState');
                 
+                // Voice mode elements
+                this.voiceModeOverlay = document.getElementById('voiceModeOverlay');
+                this.voiceModeClose = document.getElementById('voiceModeClose');
+                this.voiceModeMic = document.getElementById('voiceModeMic');
+                this.voiceModeStatus = document.getElementById('voiceModeStatus');
+                
                 this.isRecording = false;
                 this.mediaRecorder = null;
                 this.audioChunks = [];
@@ -510,6 +516,11 @@
                 // Button event listeners
                 this.sendBtn.addEventListener('click', () => this.sendMessage());
                 this.micBtn.addEventListener('click', () => this.toggleRecording());
+                
+                // Voice mode event listeners
+                this.micBtn.addEventListener('dblclick', () => this.enterVoiceMode());
+                this.voiceModeClose.addEventListener('click', () => this.exitVoiceMode());
+                this.voiceModeMic.addEventListener('click', () => this.toggleVoiceModeRecording());
 
                 // Reset conversation when navigating away or 30 minutes of inactivity
                 window.addEventListener('beforeunload', () => {
@@ -939,6 +950,64 @@
                 this.sendBtn.style.display = 'flex';
                 this.sendBtn.disabled = true;
                 this.sendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
+            }
+
+            enterVoiceMode() {
+                this.isVoiceMode = true;
+                this.voiceModeOverlay.style.display = 'flex';
+                this.voiceModeStatus.textContent = 'Tap the microphone to start';
+                console.log('Entered voice mode');
+            }
+
+            exitVoiceMode() {
+                // Stop any recording if active
+                if (this.isRecording) {
+                    this.stopRecording();
+                }
+                
+                // Stop any speaking
+                if (this.isSpeaking) {
+                    this.speechSynthesis.cancel();
+                    this.isSpeaking = false;
+                }
+                
+                this.isVoiceMode = false;
+                this.voiceModeOverlay.style.display = 'none';
+                this.voiceModeMic.classList.remove('recording');
+                this.voiceModeMic.innerHTML = '<i class="bi bi-mic"></i>';
+                
+                // Reset conversation state
+                this.conversationId = null;
+                
+                // Clear the chat messages
+                this.chatMessages.innerHTML = '';
+                
+                // Show empty state again
+                if (this.emptyState) {
+                    this.emptyState.style.display = 'block';
+                }
+                
+                console.log('Exited voice mode - conversation ended');
+            }
+
+            async toggleVoiceModeRecording() {
+                if (this.isRecording) {
+                    this.stopRecording();
+                } else {
+                    await this.startVoiceModeRecording();
+                }
+            }
+
+            async startVoiceModeRecording() {
+                try {
+                    await this.startRecording();
+                    this.voiceModeMic.classList.add('recording');
+                    this.voiceModeMic.innerHTML = '<i class="bi bi-mic-fill"></i>';
+                    this.voiceModeStatus.textContent = 'Listening... (tap to stop)';
+                } catch (error) {
+                    console.error('Error starting voice mode recording:', error);
+                    this.voiceModeStatus.textContent = 'Unable to access microphone';
+                }
             }
 
         }
