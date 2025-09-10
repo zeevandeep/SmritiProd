@@ -762,8 +762,11 @@
                     this.currentChatController = null;
                 }
                 
-                // 3. Kill audio output immediately (FIXED: removed pause() that kept engine stuck)
+                // 3. Kill audio output immediately
                 this.speechSynthesis.cancel();
+                this.speechSynthesis.pause();
+                // Force clear any pending chunks
+                setTimeout(() => this.speechSynthesis.cancel(), 0);
                 
                 // 4. Clear playback state
                 this.playbackQueue = [];
@@ -1314,20 +1317,19 @@
                         }
                     };
 
-                    // CRITICAL: Ensure TTS engine is not paused (architect fix)
-                    this.speechSynthesis.resume();
-                    console.log('TTS: Engine resumed, attempting to speak...');
+                    // CRITICAL: Browser user activation fix for TTS
+                    // Modern browsers require user interaction before speech
+                    console.log('TTS: Attempting to speak with browser fix...');
                     
                     // Try a tiny warm-up utterance first (required for some browsers)
                     const warmup = new SpeechSynthesisUtterance(' ');
                     warmup.volume = 0.01;
                     this.speechSynthesis.speak(warmup);
                     
-                    // Small delay then speak the actual text with resume guarantee
+                    // Small delay then speak the actual text
                     setTimeout(() => {
-                        this.speechSynthesis.resume(); // Double-ensure not paused
                         this.speechSynthesis.speak(utterance);
-                        console.log('TTS: Main utterance queued after warmup and resume');
+                        console.log('TTS: Main utterance queued after warmup');
                     }, 50);
                     
                     // Guard against cancelled playback
