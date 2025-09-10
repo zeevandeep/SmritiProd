@@ -725,14 +725,7 @@
                     // Remove speaking indicator from mic button
                     this.micBtn.classList.remove('speaking');
                     
-                    // Auto-activate microphone for next input in voice mode
-                    if (this.isVoiceMode) {
-                        setTimeout(async () => {
-                            if (!this.isRecording && this.isVoiceMode) {
-                                await this.startRecording();
-                            }
-                        }, 500); // Brief pause before reactivating mic
-                    }
+                    // Speech finished - ready for next input
                 };
 
                 utterance.onerror = () => {
