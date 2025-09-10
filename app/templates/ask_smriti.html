@@ -1199,70 +1199,89 @@
             // BROWSER TTS FIX: Ensure voices are loaded before using TTS
             async ensureVoicesLoaded() {
                 return new Promise((resolve) => {
+                    console.log('TTS: Checking for voices...');
+                    
                     const voices = this.speechSynthesis.getVoices();
                     if (voices.length > 0) {
+                        console.log(`TTS: Found ${voices.length} voices immediately`);
                         resolve(voices);
                         return;
                     }
                     
-                    // Wait for voiceschanged event (max 2 seconds)
+                    console.log('TTS: No voices found, waiting for voiceschanged event...');
+                    
+                    // Wait for voiceschanged event (max 3 seconds for slower browsers)  
                     const timeoutId = setTimeout(() => {
                         this.speechSynthesis.removeEventListener('voiceschanged', onVoicesLoaded);
-                        console.log('TTS voices timeout - using default voice');
-                        resolve(this.speechSynthesis.getVoices());
-                    }, 2000);
+                        const fallbackVoices = this.speechSynthesis.getVoices();
+                        console.log(`TTS: Timeout - using ${fallbackVoices.length} voices as fallback`);
+                        resolve(fallbackVoices);
+                    }, 3000);
                     
                     const onVoicesLoaded = () => {
                         clearTimeout(timeoutId);
                         this.speechSynthesis.removeEventListener('voiceschanged', onVoicesLoaded);
-                        console.log(`TTS voices loaded: ${this.speechSynthesis.getVoices().length} available`);
-                        resolve(this.speechSynthesis.getVoices());
+                        const loadedVoices = this.speechSynthesis.getVoices();
+                        console.log(`TTS: Voices event fired - ${loadedVoices.length} available`);
+                        resolve(loadedVoices);
                     };
                     
                     this.speechSynthesis.addEventListener('voiceschanged', onVoicesLoaded);
                     
                     // Trigger voice loading on some browsers
-                    if (this.speechSynthesis.getVoices().length === 0) {
-                        this.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
-                    }
+                    console.log('TTS: Attempting to trigger voice loading...');
+                    this.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
                 });
             }
 
             async playTextToSpeech(text, controller) {
-                if (!this.speechSynthesis || controller.cancelled) return;
+                try {
+                    console.log(`TTS: Starting playback of "${text.substring(0, 50)}..."`);
+                    
+                    if (!this.speechSynthesis) {
+                        throw new Error('SpeechSynthesis not available');
+                    }
+                    if (controller.cancelled) {
+                        console.log('TTS: Controller cancelled before start');
+                        return;
+                    }
 
-                // CRITICAL: Ensure voices are loaded (browser TTS fix)
-                await this.ensureVoicesLoaded();
-                if (controller.cancelled) return;
+                    // CRITICAL: Ensure voices are loaded (browser TTS fix)
+                    const voices = await this.ensureVoicesLoaded();
+                    console.log(`TTS: Using ${voices.length} available voices`);
+                    
+                    if (controller.cancelled) return;
 
-                const utterance = new SpeechSynthesisUtterance(text);
-                
-                // Select a pleasant female voice if available
-                const voices = this.speechSynthesis.getVoices();
-                const preferredVoices = [
-                    'Samantha', // macOS - pleasant female voice
-                    'Alex', // macOS - pleasant voice  
-                    'Google UK English Female', // Chrome
-                    'Microsoft Zira Desktop - English (United States)', // Windows
-                    'Google US English Female', // Chrome fallback
-                ];
-                
-                let selectedVoice = null;
-                for (const voiceName of preferredVoices) {
-                    selectedVoice = voices.find(voice => 
-                        voice.name.includes(voiceName) || voice.name === voiceName
-                    );
-                    if (selectedVoice) break;
-                }
-                
-                if (selectedVoice) {
-                    utterance.voice = selectedVoice;
-                }
-                
-                // Configure voice settings
-                utterance.rate = 0.85;
-                utterance.pitch = 1.1;
-                utterance.volume = 0.9;
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    
+                    // Select a pleasant female voice if available
+                    const preferredVoices = [
+                        'Samantha', // macOS - pleasant female voice
+                        'Alex', // macOS - pleasant voice  
+                        'Google UK English Female', // Chrome
+                        'Microsoft Zira Desktop - English (United States)', // Windows
+                        'Google US English Female', // Chrome fallback
+                    ];
+                    
+                    let selectedVoice = null;
+                    for (const voiceName of preferredVoices) {
+                        selectedVoice = voices.find(voice => 
+                            voice.name.includes(voiceName) || voice.name === voiceName
+                        );
+                        if (selectedVoice) break;
+                    }
+                    
+                    if (selectedVoice) {
+                        utterance.voice = selectedVoice;
+                        console.log(`TTS: Selected voice: ${selectedVoice.name}`);
+                    } else {
+                        console.log('TTS: Using default voice (no preferred voice found)');
+                    }
+                    
+                    // Configure voice settings
+                    utterance.rate = 0.85;
+                    utterance.pitch = 1.1;
+                    utterance.volume = 0.9;
 
                 return new Promise((resolve, reject) => {
                     if (controller.cancelled) {
@@ -1285,13 +1304,20 @@
 
                     utterance.onerror = (error) => {
                         if (!controller.cancelled) {
-                            console.error('TTS error:', error);
+                            console.error('TTS error details:', {
+                                error: error,
+                                type: error.type,
+                                reason: error.reason || 'unknown',
+                                message: error.message || 'No error message'
+                            });
                             reject(error);
                         }
                     };
 
                     // Start playback
+                    console.log('TTS: Attempting to speak...');
                     this.speechSynthesis.speak(utterance);
+                    console.log('TTS: Speak() called successfully');
                     
                     // Guard against cancelled playback
                     const checkCancelled = () => {
@@ -1306,6 +1332,15 @@
                     };
                     setTimeout(checkCancelled, 100);
                 });
+                    
+                } catch (error) {
+                    console.error('TTS function error:', {
+                        error: error,
+                        message: error.message || 'No error message',
+                        stack: error.stack
+                    });
+                    throw error;
+                }
             }
 
             async transcribeAudio(audioBlob) {
