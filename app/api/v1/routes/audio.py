@@ -93,7 +93,7 @@ async def transcribe_audio_file(
     file_size = len(file_content)
     
     # Enhanced validation to prevent phantom audio transcription
-    if file_size < 20000:  # Less than 20KB likely phantom audio
+    if file_size < 2000:  # Less than 2KB likely phantom audio
         logger.warning(f"Audio file too small ({file_size} bytes), rejecting as phantom audio")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
