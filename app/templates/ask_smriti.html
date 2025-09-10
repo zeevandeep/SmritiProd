@@ -359,6 +359,69 @@
             font-size: 18px;
             opacity: 0.9;
             min-height: 25px;
+            margin-bottom: 40px;
+        }
+
+        .voice-mode-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .voice-control-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            color: white;
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            min-width: 80px;
+        }
+
+        .voice-control-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .voice-control-btn i {
+            font-size: 18px;
+        }
+
+        .voice-mode-mute {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .mute-toggle-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .mute-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .mute-toggle-btn.muted {
+            background: rgba(220, 53, 69, 0.8);
         }
 
         /* Empty state */
@@ -438,20 +501,38 @@
         </div>
     </div>
 
-    <!-- Voice mode overlay -->
+    <!-- Immersive voice mode overlay -->
     <div class="voice-mode-overlay" id="voiceModeOverlay">
-        <div class="voice-mode-header">
-            <button class="voice-mode-close" id="voiceModeClose" title="Exit voice mode">
-                <i class="bi bi-x"></i>
-            </button>
-        </div>
         <div class="voice-mode-content">
             <div class="voice-mode-title">Voice Chat</div>
-            <div class="voice-mode-subtitle">Tap to speak with Smriti</div>
+            <div class="voice-mode-subtitle">Speaking with Smriti</div>
             <div class="voice-mode-mic" id="voiceModeMic">
                 <i class="bi bi-mic"></i>
             </div>
-            <div class="voice-mode-status" id="voiceModeStatus">Tap the microphone to start</div>
+            <div class="voice-mode-status" id="voiceModeStatus">Listening...</div>
+            
+            <!-- Three exit buttons -->
+            <div class="voice-mode-controls">
+                <button class="voice-control-btn" id="switchToTextBtn" title="Switch to Text">
+                    <i class="bi bi-chat-text"></i>
+                    <span>Switch to Text</span>
+                </button>
+                <button class="voice-control-btn" id="pauseVoiceBtn" title="Pause Voice">
+                    <i class="bi bi-pause-circle"></i>
+                    <span>Pause Voice</span>
+                </button>
+                <button class="voice-control-btn" id="endConversationBtn" title="End Conversation">
+                    <i class="bi bi-x-circle"></i>
+                    <span>End Conversation</span>
+                </button>
+            </div>
+            
+            <!-- Mute toggle -->
+            <div class="voice-mode-mute">
+                <button class="mute-toggle-btn" id="muteToggleBtn" title="Mute Voice">
+                    <i class="bi bi-volume-up"></i>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -475,9 +556,14 @@
                 
                 // Voice mode elements
                 this.voiceModeOverlay = document.getElementById('voiceModeOverlay');
-                this.voiceModeClose = document.getElementById('voiceModeClose');
                 this.voiceModeMic = document.getElementById('voiceModeMic');
                 this.voiceModeStatus = document.getElementById('voiceModeStatus');
+                
+                // New immersive mode controls
+                this.switchToTextBtn = document.getElementById('switchToTextBtn');
+                this.pauseVoiceBtn = document.getElementById('pauseVoiceBtn');
+                this.endConversationBtn = document.getElementById('endConversationBtn');
+                this.muteToggleBtn = document.getElementById('muteToggleBtn');
                 
                 this.isRecording = false;
                 this.mediaRecorder = null;
@@ -486,6 +572,8 @@
                 
                 // Voice interaction properties
                 this.isVoiceMode = false;
+                this.isImmersiveMode = false;
+                this.isVoiceMuted = false;
                 this.isSpeaking = false;
                 this.speechSynthesis = window.speechSynthesis;
                 this.voiceActivityTimer = null;
@@ -517,10 +605,14 @@
                 this.sendBtn.addEventListener('click', () => this.sendMessage());
                 this.micBtn.addEventListener('click', () => this.toggleRecording());
                 
-                // Voice mode event listeners
-                this.micBtn.addEventListener('dblclick', () => this.enterVoiceMode());
-                this.voiceModeClose.addEventListener('click', () => this.exitVoiceMode());
+                // Voice mode event listeners (for overlay UI)
                 this.voiceModeMic.addEventListener('click', () => this.toggleVoiceModeRecording());
+                
+                // New immersive mode controls
+                this.switchToTextBtn.addEventListener('click', () => this.switchToText());
+                this.pauseVoiceBtn.addEventListener('click', () => this.pauseVoice());
+                this.endConversationBtn.addEventListener('click', () => this.endConversation());
+                this.muteToggleBtn.addEventListener('click', () => this.toggleMute());
 
                 // Reset conversation when navigating away or 30 minutes of inactivity
                 window.addEventListener('beforeunload', () => {
@@ -549,16 +641,10 @@
                 const hasText = this.chatInput.value.trim().length > 0;
                 this.sendBtn.disabled = !hasText;
                 
-                // ChatGPT-like behavior: hide mic and show send when typing
-                if (hasText) {
-                    this.micBtn.style.display = 'none';
-                    this.sendBtn.style.display = 'flex';
-                    this.sendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
-                } else {
-                    this.micBtn.style.display = 'flex';
-                    this.sendBtn.style.display = 'flex';
-                    this.sendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
-                }
+                // Unified experience: mic always visible, send button activates when text present
+                this.micBtn.style.display = 'flex';
+                this.sendBtn.style.display = 'flex';
+                this.sendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
             }
 
             async toggleRecording() {
@@ -712,18 +798,11 @@
                     if (response.ok) {
                         const data = await response.json();
                         if (data.transcribed_text) {
-                            if (this.isVoiceMode) {
-                                // In voice mode, automatically send the message
-                                this.showStatus('Smriti is thinking...');
-                                await this.sendVoiceMessage(data.transcribed_text);
-                            } else {
-                                // In text mode, just populate the input
-                                this.chatInput.value = data.transcribed_text;
-                                this.adjustTextareaHeight();
-                                this.toggleSendButton();
-                                this.chatInput.focus();
-                                this.hideStatus();
-                            }
+                            // Unified experience: always auto-send voice transcripts
+                            this.hideStatus();
+                            // Mark this as a voice interaction for immersive mode triggering
+                            this.isVoiceInteraction = true;
+                            await this.sendVoiceMessage(data.transcribed_text);
                         }
                     } else {
                         throw new Error('Transcription failed');
@@ -790,10 +869,13 @@
                         // Update conversation ID for future messages
                         this.conversationId = data.conversation_id;
                         
-
-                        // In voice mode, speak the response and prepare for next input
-                        if (this.isVoiceMode) {
-                            await this.speakResponse(data.response);
+                        // Unified experience: immediate immersive transition for voice interactions
+                        if (this.isVoiceInteraction) {
+                            this.enterImmersiveMode();
+                            if (!this.isVoiceMuted) {
+                                await this.speakResponse(data.response);
+                            }
+                            this.isVoiceInteraction = false; // Reset flag
                         }
                     } else {
                         throw new Error('Failed to get response');
@@ -959,42 +1041,89 @@
                 this.sendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
             }
 
-            enterVoiceMode() {
-                this.isVoiceMode = true;
+            enterImmersiveMode() {
+                this.isImmersiveMode = true;
                 this.voiceModeOverlay.style.display = 'flex';
-                this.voiceModeStatus.textContent = 'Tap the microphone to start';
-                console.log('Entered voice mode');
+                this.voiceModeStatus.textContent = 'In conversation with Smriti';
+                console.log('Entered immersive voice mode');
             }
 
-            exitVoiceMode() {
-                // Stop any recording if active
-                if (this.isRecording) {
-                    this.stopRecording();
-                }
-                
+            switchToText() {
                 // Stop any speaking
                 if (this.isSpeaking) {
                     this.speechSynthesis.cancel();
                     this.isSpeaking = false;
                 }
                 
+                this.isImmersiveMode = false;
+                this.voiceModeOverlay.style.display = 'none';
+                
+                // Keep conversation context - just switch back to text mode
+                console.log('Switched to text mode - conversation continues');
+            }
+
+            pauseVoice() {
+                // Stop any speaking
+                if (this.isSpeaking) {
+                    this.speechSynthesis.cancel();
+                    this.isSpeaking = false;
+                }
+                
+                this.isImmersiveMode = false;
+                this.voiceModeOverlay.style.display = 'none';
+                
+                // Keep everything alive, just pause voice mode temporarily
+                console.log('Voice mode paused - context preserved');
+            }
+
+            endConversation() {
+                // Stop any recording
+                if (this.isRecording) {
+                    this.stopRecording();
+                }
+
+                // Stop any speaking
+                if (this.isSpeaking) {
+                    this.speechSynthesis.cancel();
+                    this.isSpeaking = false;
+                }
+
+                this.isImmersiveMode = false;
                 this.isVoiceMode = false;
                 this.voiceModeOverlay.style.display = 'none';
-                this.voiceModeMic.classList.remove('recording');
-                this.voiceModeMic.innerHTML = '<i class="bi bi-mic"></i>';
-                
-                // Reset conversation state
+
+                // Clear conversation state
                 this.conversationId = null;
-                
+
                 // Clear the chat messages
                 this.chatMessages.innerHTML = '';
-                
+
                 // Show empty state again
                 if (this.emptyState) {
                     this.emptyState.style.display = 'block';
                 }
+
+                console.log('Conversation ended completely');
+            }
+
+            toggleMute() {
+                this.isVoiceMuted = !this.isVoiceMuted;
                 
-                console.log('Exited voice mode - conversation ended');
+                if (this.isVoiceMuted) {
+                    this.muteToggleBtn.classList.add('muted');
+                    this.muteToggleBtn.innerHTML = '<i class="bi bi-volume-mute"></i>';
+                    
+                    // Stop current speech
+                    if (this.isSpeaking) {
+                        this.speechSynthesis.cancel();
+                        this.isSpeaking = false;
+                    }
+                } else {
+                    this.muteToggleBtn.classList.remove('muted');
+                    this.muteToggleBtn.innerHTML = '<i class="bi bi-volume-up"></i>';
+                }
+                
+                console.log(`Voice ${this.isVoiceMuted ? 'muted' : 'unmuted'}`);
             }
 
             async toggleVoiceModeRecording() {

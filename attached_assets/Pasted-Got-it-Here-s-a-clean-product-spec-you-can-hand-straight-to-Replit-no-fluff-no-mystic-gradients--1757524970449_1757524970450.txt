@@ -1,0 +1,75 @@
+Got it. Here’s a clean product spec you can hand straight to Replit — no fluff, no mystic gradients, just mechanics that nail the “unified voice” principle:
+
+⸻
+
+Smriti – Unified Voice Experience Spec
+
+1. Default Chat UI (Normal State)
+	•	Chat area: Scrollable text conversation.
+	•	Bottom bar:
+	•	Mic button (always visible, left).
+	•	Send button (right).
+	•	Active only if text is present.
+	•	Disabled (greyed) if text box empty.
+
+⸻
+
+2. Interaction Paths
+
+Path A: Text
+	1.	User types message → Send button activates.
+	2.	User taps Send → message sent, Smriti replies in text.
+	3.	Chat remains in normal state.
+
+Path B: Voice
+	1.	User taps Mic → mic enters “recording” state.
+	•	Mic icon changes to “stop recording.”
+	•	Optional: show recording animation (basic red dot / waveform).
+	2.	User speaks → recording ends on tap or auto-stop (silence detection).
+	3.	Transcript appears instantly in chat → auto-sent (no “send” button press required).
+	4.	Key Trigger: As soon as Smriti’s reply begins → system transitions into Immersive Voice Mode.
+
+⸻
+
+3. Immersive Voice Mode UI
+	•	Full screen overlay with subtle background change (darker gradient or soft blur, not flashy).
+	•	Transcript + Voice Output:
+	•	Smriti’s spoken response shown as live transcript.
+	•	Voice activity indicator: Simple waveform or animated dots synced to Smriti’s speech.
+
+Controls (bottom of screen):
+	1.	Switch to Text → returns to normal chat, conversation continues in text.
+	2.	Pause Voice → pauses voice mode but keeps context active (Smriti can still respond in text until voice is resumed).
+	3.	End Conversation → exits immersive mode completely.
+
+Additional:
+	•	Mute toggle (🔇) for users who want to silence Smriti’s voice but keep immersive mode open.
+
+⸻
+
+4. Mode Rules
+	•	User action defines mode.
+	•	If user speaks → immersive voice.
+	•	If user types → text mode.
+	•	Mic never disappears. Always available for immediate switch back to voice.
+	•	Transcript auto-sent. No extra tap required after recording.
+
+⸻
+
+5. Edge Cases
+	•	Typing during immersive voice: prompt user → “Switch to Text?” If confirmed, system exits immersive mode.
+	•	Mic tap during text mode: stays in text UI until Smriti speaks back → then immersive mode.
+	•	No network / failed recording: show inline error with retry.
+
+⸻
+
+6. Key Principle
+
+No manual mode switching. The user’s action (typing or speaking) determines the mode.
+This ensures zero friction and keeps the flow natural.
+
+⸻
+
+This spec is bare-metal enough for implementation but still preserves the “sanctuary” feel by using subtle transitions, not gimmicks.
+
+Do you want me to also mock up a UI flow diagram (nodes → transitions → states) so Replit sees exactly how the state machine works?
