@@ -454,6 +454,182 @@
     <script src="/static/js/secureFetch.js"></script>
 
     <script>
+        // === ADAPTIVE VOICE ACTIVITY DETECTION CLASS ===
+        class AdaptiveVAD {
+            constructor() {
+                // Calibration state
+                this.isCalibrated = false;
+                this.calibrationFrames = [];
+                this.calibrationTargetFrames = 60; // 1.2s at 20ms frames
+                
+                // Noise statistics
+                this.noiseFloor = 0;
+                this.noiseSigma = 0;
+                
+                // Dynamic thresholds (no magic numbers)
+                this.kStart = 3.0; // Multiplier for start threshold
+                this.kStop = 1.8;  // Multiplier for stop threshold
+                this.startThreshold = 0;
+                this.stopThreshold = 0;
+                
+                // EMA smoothing
+                this.smoothedRMS = 0;
+                this.emaAlpha = 0.2;
+                
+                // Timing and state
+                this.speechStartTime = 0;
+                this.silenceStartTime = 0;
+                this.lastTurnEndTime = 0;
+                this.minSpeechDuration = 200; // ms
+                this.silenceHangover = 1000; // ms
+                this.minGapBetweenTurns = 200; // ms
+                this.maxUtteranceDuration = 20000; // ms
+                
+                // Debug metrics
+                this.debugMetrics = {
+                    lastRMS: 0,
+                    currentState: 'IDLE'
+                };
+            }
+            
+            // Compute RMS from time-domain audio data
+            computeRMS(audioData) {
+                let sum = 0;
+                for (let i = 0; i < audioData.length; i++) {
+                    sum += audioData[i] * audioData[i];
+                }
+                return Math.sqrt(sum / audioData.length);
+            }
+            
+            // Calibrate noise floor during first 1.2 seconds
+            calibrate(audioData) {
+                const rms = this.computeRMS(audioData);
+                this.calibrationFrames.push(rms);
+                
+                if (this.calibrationFrames.length >= this.calibrationTargetFrames) {
+                    // Compute robust statistics
+                    const sorted = [...this.calibrationFrames].sort((a, b) => a - b);
+                    this.noiseFloor = sorted[Math.floor(sorted.length / 2)]; // Median
+                    
+                    // Compute MAD (Median Absolute Deviation)
+                    const deviations = this.calibrationFrames.map(x => Math.abs(x - this.noiseFloor));
+                    deviations.sort((a, b) => a - b);
+                    const mad = deviations[Math.floor(deviations.length / 2)];
+                    this.noiseSigma = 1.4826 * mad; // Convert MAD to standard deviation estimate
+                    
+                    // Ensure minimum sigma to avoid division by zero
+                    this.noiseSigma = Math.max(this.noiseSigma, 0.001);
+                    
+                    // Compute dynamic thresholds with hysteresis
+                    this.startThreshold = this.noiseFloor + this.kStart * this.noiseSigma;
+                    this.stopThreshold = this.noiseFloor + this.kStop * this.noiseSigma;
+                    
+                    // Ensure hysteresis: START > STOP
+                    if (this.startThreshold <= this.stopThreshold) {
+                        this.stopThreshold = this.startThreshold * 0.8;
+                    }
+                    
+                    this.isCalibrated = true;
+                    this.smoothedRMS = this.noiseFloor; // Initialize EMA
+                    
+                    console.log(`VAD Calibrated: floor=${this.noiseFloor.toFixed(4)}, sigma=${this.noiseSigma.toFixed(4)}, start=${this.startThreshold.toFixed(4)}, stop=${this.stopThreshold.toFixed(4)}`);
+                }
+                
+                return this.isCalibrated;
+            }
+            
+            // Process frame and return detection event
+            update(audioData) {
+                const rms = this.computeRMS(audioData);
+                
+                // If not calibrated, try to calibrate
+                if (!this.isCalibrated) {
+                    this.calibrate(audioData);
+                    return { event: 'CALIBRATING', rms, thresholds: { start: 0, stop: 0 } };
+                }
+                
+                // Apply EMA smoothing
+                this.smoothedRMS = this.emaAlpha * rms + (1 - this.emaAlpha) * this.smoothedRMS;
+                
+                // Update debug metrics
+                this.debugMetrics.lastRMS = this.smoothedRMS;
+                
+                const currentTime = Date.now();
+                let event = 'NONE';
+                
+                // Speech start detection
+                if (this.debugMetrics.currentState === 'LISTENING' && 
+                    this.smoothedRMS > this.startThreshold) {
+                    
+                    if (this.speechStartTime === 0) {
+                        this.speechStartTime = currentTime;
+                    } else if (currentTime - this.speechStartTime >= this.minSpeechDuration) {
+                        // Minimum gap between turns
+                        if (currentTime - this.lastTurnEndTime >= this.minGapBetweenTurns) {
+                            this.debugMetrics.currentState = 'SPEECH_DETECTED';
+                            this.silenceStartTime = 0; // Reset silence timer
+                            event = 'START';
+                        }
+                    }
+                } else if (this.smoothedRMS <= this.startThreshold) {
+                    this.speechStartTime = 0; // Reset speech timer if below threshold
+                }
+                
+                // Speech end detection
+                if (this.debugMetrics.currentState === 'SPEECH_DETECTED' && 
+                    this.smoothedRMS < this.stopThreshold) {
+                    
+                    if (this.silenceStartTime === 0) {
+                        this.silenceStartTime = currentTime;
+                    } else if (currentTime - this.silenceStartTime >= this.silenceHangover) {
+                        this.debugMetrics.currentState = 'LISTENING';
+                        this.lastTurnEndTime = currentTime;
+                        this.speechStartTime = 0;
+                        this.silenceStartTime = 0;
+                        event = 'STOP';
+                    }
+                } else if (this.smoothedRMS >= this.stopThreshold) {
+                    this.silenceStartTime = 0; // Reset silence timer if above threshold
+                }
+                
+                return {
+                    event,
+                    rms: this.smoothedRMS,
+                    thresholds: { start: this.startThreshold, stop: this.stopThreshold },
+                    state: this.debugMetrics.currentState
+                };
+            }
+            
+            // Set VAD state
+            setState(state) {
+                this.debugMetrics.currentState = state;
+                if (state === 'LISTENING') {
+                    this.speechStartTime = 0;
+                    this.silenceStartTime = 0;
+                }
+            }
+            
+            // Reset calibration (for recalibration)
+            reset() {
+                this.isCalibrated = false;
+                this.calibrationFrames = [];
+                this.speechStartTime = 0;
+                this.silenceStartTime = 0;
+                this.smoothedRMS = 0;
+                this.debugMetrics.currentState = 'IDLE';
+            }
+            
+            // Check if ambient noise has increased significantly  
+            checkForRecalibration() {
+                if (this.isCalibrated && this.smoothedRMS > this.noiseFloor + 6 * this.noiseSigma) {
+                    console.log('Ambient noise increased, recalibrating VAD');
+                    this.reset();
+                    return true;
+                }
+                return false;
+            }
+        }
+
         class AskSmritiChat {
             constructor() {
                 this.chatMessages = document.getElementById('chatMessages');
@@ -489,7 +665,7 @@
                 this.vadDataArray = null;
                 this.consecutiveQuietFrames = 0;
                 
-                // Audio Configuration
+                // Professional Audio Configuration
                 this.audioConfig = {
                     echoCancellation: true,
                     noiseSuppression: true,
@@ -497,13 +673,24 @@
                     sampleRate: 16000 // 16kHz for ASR
                 };
                 
+                // Adaptive VAD System (Professional Audio Pipeline)
+                this.adaptiveVAD = new AdaptiveVAD();
+                this.compressor = null;
+                this.recordingDestination = null;
+                this.vadAudioContext = null;
+                this.vadTimer = null;
+                this.timedomainDataArray = null;
+                
+                // Debug HUD
+                this.showDebug = new URLSearchParams(window.location.search).get('debug') === '1';
+                
                 this.initializeEventListeners();
                 this.adjustTextareaHeight();
                 this.updateUI();
             }
 
             // === CENTRAL HARD STOP FUNCTION ===
-            // Cancels everything in ≤150ms: capture, ASR, TTS, queues
+            // Cancels everything in ≤150ms: capture, ASR, TTS, queues + PROFESSIONAL AUDIO CLEANUP
             hardStop() {
                 const startTime = performance.now();
                 
@@ -516,6 +703,37 @@
                     this.recordingStream = null;
                 }
                 this.audioChunks = [];
+                
+                // 2. CRITICAL: Professional audio pipeline cleanup (prevents mic lock)
+                if (this.vadTimer) {
+                    clearTimeout(this.vadTimer);
+                    this.vadTimer = null;
+                }
+                
+                // Disconnect and close professional audio nodes
+                if (this.compressor) {
+                    this.compressor.disconnect();
+                    this.compressor = null;
+                }
+                if (this.analyser) {
+                    this.analyser.disconnect();
+                    this.analyser = null;
+                }
+                if (this.recordingDestination) {
+                    this.recordingDestination.disconnect();
+                    this.recordingDestination = null;
+                }
+                
+                // Close AudioContext to release resources
+                if (this.vadAudioContext && this.vadAudioContext.state !== 'closed') {
+                    this.vadAudioContext.close();
+                    this.vadAudioContext = null;
+                }
+                
+                // Reset adaptive VAD
+                if (this.adaptiveVAD) {
+                    this.adaptiveVAD.reset();
+                }
                 
                 // 2. Abort in-flight requests
                 if (this.currentASRController) {
@@ -587,25 +805,58 @@
                 }
             }
 
-            // === SESSION MANAGEMENT ===
+            // === SESSION MANAGEMENT - PROFESSIONAL AUDIO PIPELINE ===
             async startSession() {
                 try {
-                    // Request microphone permission
-                    this.recordingStream = await navigator.mediaDevices.getUserMedia({
+                    // Request microphone permission with professional settings
+                    const rawStream = await navigator.mediaDevices.getUserMedia({
                         audio: this.audioConfig
                     });
                     
-                    // Setup audio analysis for VAD
-                    const audioContext = new AudioContext();
-                    const source = audioContext.createMediaStreamSource(this.recordingStream);
-                    this.analyser = audioContext.createAnalyser();
-                    this.analyser.fftSize = 256;
-                    source.connect(this.analyser);
+                    // Create professional audio processing chain
+                    this.vadAudioContext = new AudioContext();
+                    const source = this.vadAudioContext.createMediaStreamSource(rawStream);
                     
-                    this.vadDataArray = new Uint8Array(this.analyser.frequencyBinCount);
+                    // DynamicsCompressorNode for level normalization (prevents threshold drift)
+                    this.compressor = this.vadAudioContext.createDynamicsCompressor();
+                    this.compressor.threshold.setValueAtTime(-24, this.vadAudioContext.currentTime); // dB
+                    this.compressor.knee.setValueAtTime(30, this.vadAudioContext.currentTime);       // dB
+                    this.compressor.ratio.setValueAtTime(12, this.vadAudioContext.currentTime);      // 12:1
+                    this.compressor.attack.setValueAtTime(0.003, this.vadAudioContext.currentTime); // 3ms
+                    this.compressor.release.setValueAtTime(0.25, this.vadAudioContext.currentTime); // 250ms
                     
-                    this.setState('SESSION_ON', 'Session started');
-                    this.startVADLoop();
+                    // Create analyser for time-domain analysis (RMS-based, not frequency-based)
+                    this.analyser = this.vadAudioContext.createAnalyser();
+                    this.analyser.fftSize = 1024; // Higher resolution for accurate RMS
+                    this.analyser.smoothingTimeConstant = 0; // No built-in smoothing, we do EMA
+                    
+                    // Create destination for MediaRecorder (records compressed audio)
+                    this.recordingDestination = this.vadAudioContext.createMediaStreamDestination();
+                    
+                    // Professional audio chain: source → compressor → [analyser + recorder]
+                    source.connect(this.compressor);
+                    this.compressor.connect(this.analyser);
+                    this.compressor.connect(this.recordingDestination);
+                    
+                    // Setup time-domain analysis (higher resolution for accurate RMS)
+                    this.timedomainDataArray = new Float32Array(this.analyser.fftSize);
+                    
+                    // CRITICAL: MediaRecorder records from the compressed stream (matches what VAD hears)
+                    this.recordingStream = this.recordingDestination.stream;
+                    
+                    console.log('Professional audio pipeline ready:', {
+                        sampleRate: this.vadAudioContext.sampleRate,
+                        fftSize: this.analyser.fftSize,
+                        compressionEnabled: true
+                    });
+                    
+                    // Reset AdaptiveVAD for new session
+                    this.adaptiveVAD.reset();
+                    this.adaptiveVAD.setState('LISTENING');
+                    
+                    this.setState('SESSION_ON', 'Professional audio pipeline started');
+                    this.startAdaptiveVADLoop();
+                    this.createDebugHUD();
                     
                 } catch (error) {
                     console.error('Failed to start session:', error);
@@ -613,51 +864,111 @@
                 }
             }
 
-            // === VOICE ACTIVITY DETECTION ===
-            startVADLoop() {
+            // === ADAPTIVE VOICE ACTIVITY DETECTION ===  
+            startAdaptiveVADLoop() {
                 if (this.state !== 'SESSION_ON' && this.state !== 'RECORDING') {
                     return;
                 }
                 
-                this.analyser.getByteFrequencyData(this.vadDataArray);
-                const average = this.vadDataArray.reduce((a, b) => a + b) / this.vadDataArray.length;
+                // Get time-domain data for RMS analysis (not frequency domain!)
+                this.analyser.getFloatTimeDomainData(this.timedomainDataArray);
                 
-                // DEBUG: Log audio levels every 20 loops (~1 second)
+                // Process frame through AdaptiveVAD
+                const vadResult = this.adaptiveVAD.update(this.timedomainDataArray);
+                
+                // Handle VAD events  
+                if (vadResult.event === 'START' && this.state === 'SESSION_ON') {
+                    console.log(`Adaptive VAD: Speech detected! RMS=${vadResult.rms.toFixed(4)}, StartThreshold=${vadResult.thresholds.start.toFixed(4)}`);
+                    this.startRecording();
+                } else if (vadResult.event === 'STOP' && this.state === 'RECORDING') {
+                    console.log(`Adaptive VAD: Speech ended! RMS=${vadResult.rms.toFixed(4)}, StopThreshold=${vadResult.thresholds.stop.toFixed(4)}`);
+                    this.endRecording();
+                    return;
+                }
+                
+                // Debug logging every ~1 second (50 frames at 20ms) - only after calibration
                 if (!this.vadDebugCounter) this.vadDebugCounter = 0;
                 this.vadDebugCounter++;
-                if (this.vadDebugCounter % 20 === 0) {
-                    console.log(`VAD: Audio level = ${average.toFixed(1)}, State = ${this.state}, Threshold = 18`);
+                if (this.vadDebugCounter % 50 === 0 && this.adaptiveVAD.isCalibrated) {
+                    const f = vadResult.thresholds.start.toFixed(3);
+                    const s = vadResult.thresholds.stop.toFixed(3);
+                    console.log(`VAD rms=${vadResult.rms.toFixed(3)} floor=${this.adaptiveVAD.noiseFloor.toFixed(3)} start=${f} stop=${s} state=${vadResult.state}`);
                 }
                 
-                // Detect voice activity - balanced threshold to catch speech but avoid phantom recordings
-                if (average > 18 && this.state === 'SESSION_ON') {
-                    // User started speaking - begin recording
-                    console.log(`Voice detected! Level: ${average.toFixed(1)}`);
-                    this.startRecording();
-                } else if (average <= 12 && this.state === 'RECORDING') {
-                    // Silence detected during recording
-                    this.consecutiveQuietFrames++;
-                    
-                    // Auto-end turn after ~1 second of silence (60 frames @ 16ms each)
-                    if (this.consecutiveQuietFrames > 60) {
-                        this.endRecording();
-                        return;
-                    }
-                } else if (average > 15) {
-                    this.consecutiveQuietFrames = 0;
+                // Update debug HUD
+                this.updateDebugHUD(vadResult);
+                
+                // Check for ambient recalibration
+                if (this.adaptiveVAD.checkForRecalibration()) {
+                    console.log('Recalibrating due to ambient noise increase');
                 }
                 
-                // Continue VAD loop
-                requestAnimationFrame(() => this.startVADLoop());
+                // Continue at 20ms intervals (50 FPS)
+                setTimeout(() => this.startAdaptiveVADLoop(), 20);
+            }
+
+            // === DEBUG HUD (Development only) ===
+            createDebugHUD() {
+                if (!this.showDebug) return;
+                
+                // Remove existing HUD
+                const existingHUD = document.getElementById('vadDebugHUD');
+                if (existingHUD) existingHUD.remove();
+                
+                const hud = document.createElement('div');
+                hud.id = 'vadDebugHUD';
+                hud.style.cssText = `
+                    position: fixed;
+                    top: 10px;
+                    right: 10px;
+                    background: rgba(0, 0, 0, 0.8);
+                    color: white;
+                    padding: 10px;
+                    border-radius: 5px;
+                    font-family: monospace;
+                    font-size: 12px;
+                    z-index: 10000;
+                    min-width: 200px;
+                `;
+                hud.innerHTML = `
+                    <div><strong>Adaptive VAD Debug</strong></div>
+                    <div id="vadRMS">RMS: --</div>
+                    <div id="vadFloor">Floor: --</div>
+                    <div id="vadStart">Start: --</div>
+                    <div id="vadStop">Stop: --</div>
+                    <div id="vadState">State: --</div>
+                    <div id="vadCalibration">Calibration: --</div>
+                `;
+                document.body.appendChild(hud);
+            }
+            
+            updateDebugHUD(vadResult) {
+                if (!this.showDebug) return;
+                
+                const rmsEl = document.getElementById('vadRMS');
+                const floorEl = document.getElementById('vadFloor');
+                const startEl = document.getElementById('vadStart');
+                const stopEl = document.getElementById('vadStop');
+                const stateEl = document.getElementById('vadState');
+                const calibrationEl = document.getElementById('vadCalibration');
+                
+                if (rmsEl) rmsEl.textContent = `RMS: ${vadResult.rms.toFixed(4)}`;
+                if (floorEl) floorEl.textContent = `Floor: ${this.adaptiveVAD.noiseFloor.toFixed(4)}`;
+                if (startEl) startEl.textContent = `Start: ${vadResult.thresholds.start.toFixed(4)}`;
+                if (stopEl) stopEl.textContent = `Stop: ${vadResult.thresholds.stop.toFixed(4)}`;
+                if (stateEl) stateEl.textContent = `State: ${vadResult.state}`;
+                if (calibrationEl) calibrationEl.textContent = `Calibrated: ${this.adaptiveVAD.isCalibrated ? 'YES' : 'NO'}`;
             }
 
             // === BARGE-IN DETECTION ===
             checkForBargeIn() {
-                if (this.state === 'PLAYBACK' && this.analyser) {
-                    this.analyser.getByteFrequencyData(this.vadDataArray);
-                    const average = this.vadDataArray.reduce((a, b) => a + b) / this.vadDataArray.length;
+                if (this.state === 'PLAYBACK' && this.analyser && this.adaptiveVAD.isCalibrated) {
+                    // Get time-domain data for adaptive VAD analysis
+                    this.analyser.getFloatTimeDomainData(this.timedomainDataArray);
+                    const vadResult = this.adaptiveVAD.update(this.timedomainDataArray);
                     
-                    if (average > 30) {
+                    // If user speech crosses START threshold during TTS playback
+                    if (vadResult.rms > vadResult.thresholds.start) {
                         // User is speaking during TTS - immediate barge-in
                         console.log('Barge-in detected - stopping TTS');
                         this.hardStop();

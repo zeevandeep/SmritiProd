@@ -1,0 +1,67 @@
+Lowering the thresholds “to 18/12” is a band-aid. It will fail on a different mic/room. Fix it properly with adaptive VAD + hysteresis + hangover. Hand this to Replit:
+
+⸻
+
+Replace Magic Numbers with Adaptive VAD
+
+1) Calibrate per session (1.2s)
+	•	On session ON (red): capture ~60 frames @20ms.
+	•	Compute noise_floor = median RMS of those frames.
+	•	Compute noise_sigma = MAD (robust deviation).
+
+2) Dynamic thresholds (no constants like 25)
+	•	START_THRESHOLD = noise_floor + k_start * noise_sigma (use 3.0 to start).
+	•	STOP_THRESHOLD  = noise_floor + k_stop * noise_sigma  (use 1.8 to start).
+	•	Always keep START_THRESHOLD > STOP_THRESHOLD (hysteresis) so it doesn’t flap.
+
+3) Smoothing + hangover
+	•	RMS smoothing: EMA with α ≈ 0.2 on 20ms frames.
+	•	Min speech duration to start: 180–220ms over START_THRESHOLD.
+	•	Silence hangover to stop: 900–1200ms continuously under STOP_THRESHOLD.
+	•	Min gap between turns: 200ms (prevents back-to-back micro turns).
+
+4) Hard guards
+	•	Ignore blips shorter than 200ms (no bubble).
+	•	Max utterance 20s → force close & send.
+	•	Barge-in: if TTS is playing and smoothed RMS crosses START_THRESHOLD, stop TTS immediately and begin capture.
+
+5) Level normalization (so thresholds don’t drift)
+	•	Request getUserMedia with:
+	•	echoCancellation:true, noiseSuppression:true, autoGainControl:true
+	•	Insert DynamicsCompressorNode (threshold −24dB, knee 30dB, ratio 12:1, attack 0.003s, release 0.25s) before analysis. This stabilizes peaks across devices without audible pumping.
+
+6) Implementation notes (browser)
+	•	Use WebAudio AnalyserNode or custom RMS from AudioWorklet on 20ms frames.
+	•	Persist noise_floor and noise_sigma in memory; recalibrate when session toggles ON or if ambient level rises > +6dB for >2s.
+	•	Expose a hidden debug HUD (only in dev): show current RMS, floor, thresholds, and state (IDLE/RECORDING).
+	•	Keep the one-button session model unchanged.
+
+7) Fallback control (only if absolutely needed)
+	•	Add a tiny, dev-only slider to adjust k_start/k_stop live. Remove in production once stable.
+
+8) Acceptance tests
+	1.	Quiet room, normal speech → starts within ~200ms; stops ~1s after you finish.
+	2.	Fan/AC on (higher noise) → auto-calibrates; still triggers on speech; no phantom turns.
+	3.	Whisper test → still detected if SNR ≥ ~6–8dB; otherwise doesn’t open (correct).
+	4.	Cough/keyboard taps (<200ms) → ignored.
+	5.	TTS barge-in → speaking crosses START_THRESHOLD → TTS stops instantly; new turn starts.
+	6.	Switch mic device mid-session → thresholds re-calibrate on next ON.
+
+9) Remove fixed thresholds in code
+	•	Delete literals like 25, 18, 12.
+	•	Replace with computed START_THRESHOLD/STOP_THRESHOLD.
+	•	Log a single line per second in dev:
+VAD rms=XX floor=YY start=ZZ stop=AA state=RECORDING|IDLE
+
+⸻
+
+Also fix the “irritating voice” now (lock params)
+	•	Engine: pick one neural TTS and stick to it (don’t flip at runtime).
+	•	Voice: warm/neutral female, rate ~0.94, pitch −3 semitones, low expressiveness.
+	•	Normalize to −16 LUFS, limit at −1 dBTP.
+	•	Pre-buffer ≥200ms before starting playback.
+	•	Keep the reply_id guard and single playback controller from earlier.
+
+⸻
+
+If they push back with “we already lowered to 18/12,” reject it. Adaptive VAD is the only stable fix across rooms/devices.
