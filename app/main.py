@@ -373,7 +373,7 @@ async def oauth_success(request: Request):
 
 @app.get("/ask-smriti", response_class=HTMLResponse)
 async def ask_smriti_page(request: Request, db: Session = Depends(get_db)):
-    """Render the Ask Smriti chat page."""
+    """Render the Ask Smriti chat page with auto-processing check."""
     # Check JWT authentication first, then fallback to session
     user_id = get_current_user_id(request)
     if not user_id:
@@ -387,11 +387,32 @@ async def ask_smriti_page(request: Request, db: Session = Depends(get_db)):
     user_profile = get_user_profile_data(user_id, db)
     display_name = user_profile.get('display_name') if user_profile else None
     
-    return templates.TemplateResponse("ask_smriti.html", {
-        "request": request,
-        "user_id": user_id,
-        "display_name": display_name
-    })
+    # Check if memory anchor processing should be triggered
+    from app.services.ask_smriti_service import AskSmritiService
+    from uuid import UUID
+    
+    try:
+        ask_smriti_service = AskSmritiService(db, UUID(user_id))
+        should_trigger_processing = ask_smriti_service.should_trigger_memory_processing()
+        has_cached_memory = AskSmritiService.has_any_cached_memory_context(UUID(user_id))
+        
+        return templates.TemplateResponse("ask_smriti.html", {
+            "request": request,
+            "user_id": user_id,
+            "display_name": display_name,
+            "should_trigger_processing": should_trigger_processing,
+            "has_cached_memory": has_cached_memory
+        })
+        
+    except Exception as e:
+        # If there's an error checking processing status, continue with page load
+        return templates.TemplateResponse("ask_smriti.html", {
+            "request": request,
+            "user_id": user_id,
+            "display_name": display_name,
+            "should_trigger_processing": False,
+            "has_cached_memory": False
+        })
 
 @app.get("/generate-reflection", response_class=HTMLResponse)
 async def generate_reflection_page(request: Request, db: Session = Depends(get_db)):
