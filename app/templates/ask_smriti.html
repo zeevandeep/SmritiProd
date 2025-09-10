@@ -475,7 +475,7 @@
                 this.maxRecordingTimer = null;
                 this.silenceThreshold = 5000; // ms of silence before stopping recording (5 seconds)
                 this.maxRecordingTime = 30000; // Maximum recording time (30 seconds)
-                this.minRecordingDuration = 1000; // Minimum recording duration before transcription (1 second)
+                this.minRecordingDuration = 2000; // Minimum recording duration before transcription (2 seconds)
                 this.recordingStartTime = null; // Track when recording actually started
                 
                 this.initializeEventListeners();
@@ -501,8 +501,16 @@
             }
 
             stopSpeaking() {
-                if (this.isSpeaking) {
+                if (this.isSpeaking || this.speechSynthesis.speaking) {
+                    // Force stop all speech synthesis
                     this.speechSynthesis.cancel();
+                    this.speechSynthesis.pause();
+                    
+                    // Clear any pending speech
+                    setTimeout(() => {
+                        this.speechSynthesis.cancel();
+                    }, 100);
+                    
                     this.isSpeaking = false;
                     this.setMicState('idle');
                     console.log('Speech stopped by user tap');
@@ -640,6 +648,8 @@
 
             startVoiceActivityDetection(analyser, dataArray) {
                 let hasDetectedVoice = false;
+                this.speechLevels = []; // Track speech levels over time
+                this.consecutiveHighLevels = 0; // Track consecutive high audio levels
                 
                 const checkVoiceActivity = () => {
                     if (!this.isRecording) return;
@@ -647,8 +657,8 @@
                     analyser.getByteFrequencyData(dataArray);
                     const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
                     
-                    // Much higher threshold to prevent phantom audio detection
-                    if (average > 50) { 
+                    // VERY high threshold and sustained speech requirement to prevent phantom audio
+                    if (average > 80 && this.hasSustainedSpeech(average)) { 
                         // Voice detected
                         hasDetectedVoice = true;
                         clearTimeout(this.voiceActivityTimer);
@@ -670,6 +680,26 @@
                 };
                 
                 checkVoiceActivity();
+            }
+
+            // Check if we have sustained speech patterns (not just noise spikes)
+            hasSustainedSpeech(currentLevel) {
+                // Track recent audio levels
+                this.speechLevels.push(currentLevel);
+                if (this.speechLevels.length > 10) {
+                    this.speechLevels.shift(); // Keep only last 10 measurements
+                }
+                
+                // Count consecutive high levels
+                if (currentLevel > 80) {
+                    this.consecutiveHighLevels++;
+                } else {
+                    this.consecutiveHighLevels = 0;
+                }
+                
+                // Require at least 3 consecutive high levels AND average must be consistently high
+                const recentAverage = this.speechLevels.reduce((a, b) => a + b, 0) / this.speechLevels.length;
+                return this.consecutiveHighLevels >= 3 && recentAverage > 60;
             }
 
             stopRecording() {
@@ -704,12 +734,14 @@
                         return;
                     }
 
-                    // Check if audio file is substantial enough
-                    if (audioBlob.size < 5000) { // Less than 5KB likely just noise
+                    // Check if audio file is substantial enough for real speech
+                    if (audioBlob.size < 20000) { // Less than 20KB likely just noise or phantom audio
                         console.log(`Audio file too small (${audioBlob.size} bytes), ignoring...`);
                         this.setMicState('idle');
                         return;
                     }
+                    
+                    console.log(`Audio file size: ${audioBlob.size} bytes, duration: ${recordingDuration}ms - proceeding with transcription`);
 
                     const formData = new FormData();
                     formData.append('file', audioBlob, 'recording.webm');

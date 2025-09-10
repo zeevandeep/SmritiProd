@@ -90,10 +90,26 @@ async def transcribe_audio_file(
     
     # Read the file content
     file_content = await file.read()
+    file_size = len(file_content)
+    
+    # Enhanced validation to prevent phantom audio transcription
+    if file_size < 20000:  # Less than 20KB likely phantom audio
+        logger.warning(f"Audio file too small ({file_size} bytes), rejecting as phantom audio")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Audio file too small - please speak clearly into the microphone"
+        )
+    
+    if file_size > 10000000:  # More than 10MB is suspicious
+        logger.warning(f"Audio file too large ({file_size} bytes), rejecting")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Audio file too large"
+        )
     
     # Transcribe the audio with user's language preference
     filename = file.filename if file.filename else "audio.webm"
-    logger.info(f"Starting transcription with file: {filename}, size: {len(file_content)} bytes")
+    logger.info(f"Starting transcription with file: {filename}, size: {file_size} bytes")
     
     try:
         transcribed_text = transcribe_audio(
