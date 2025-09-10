@@ -424,6 +424,17 @@
             toggleSendButton() {
                 const hasText = this.chatInput.value.trim().length > 0;
                 this.sendBtn.disabled = !hasText;
+                
+                // ChatGPT-like behavior: hide mic and show send when typing
+                if (hasText) {
+                    this.micBtn.style.display = 'none';
+                    this.sendBtn.style.display = 'flex';
+                    this.sendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
+                } else {
+                    this.micBtn.style.display = 'flex';
+                    this.sendBtn.style.display = 'flex';
+                    this.sendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
+                }
             }
 
             async toggleRecording() {
@@ -606,6 +617,9 @@
                 this.chatInput.value = '';
                 this.adjustTextareaHeight();
                 this.toggleSendButton();
+                
+                // After sending, ensure mic button is visible again
+                this.resetInputButtons();
                 
                 // Hide empty state
                 if (this.emptyState) {
@@ -804,6 +818,14 @@
                         this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
                     }, 50); // Reduced since layout is now proper
                 });
+            }
+
+            resetInputButtons() {
+                // Reset to default state: both mic and send visible, send disabled
+                this.micBtn.style.display = 'flex';
+                this.sendBtn.style.display = 'flex';
+                this.sendBtn.disabled = true;
+                this.sendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
             }
 
         }
