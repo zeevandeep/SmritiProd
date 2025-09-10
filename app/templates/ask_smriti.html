@@ -467,6 +467,9 @@
                 
                 // Voice interaction properties
                 this.isSpeaking = false;
+                
+                // Initialize mic button state
+                this.setMicState('idle');
                 this.speechSynthesis = window.speechSynthesis;
                 this.voiceActivityTimer = null;
                 this.maxRecordingTimer = null;
@@ -475,6 +478,33 @@
                 
                 this.initializeEventListeners();
                 this.adjustTextareaHeight();
+            }
+
+            // Centralized mic button state management
+            setMicState(state) {
+                // Remove all existing state classes
+                this.micBtn.classList.remove('idle', 'listening', 'processing', 'speaking');
+                
+                // Add the new state class
+                this.micBtn.classList.add(state);
+                
+                console.log(`Mic button state: ${state}`);
+                
+                // Handle tap-to-stop functionality for speaking state
+                if (state === 'speaking') {
+                    this.micBtn.onclick = () => this.stopSpeaking();
+                } else {
+                    this.micBtn.onclick = () => this.toggleRecording();
+                }
+            }
+
+            stopSpeaking() {
+                if (this.isSpeaking) {
+                    this.speechSynthesis.cancel();
+                    this.isSpeaking = false;
+                    this.setMicState('idle');
+                    console.log('Speech stopped by user tap');
+                }
             }
 
             initializeEventListeners() {
@@ -580,8 +610,9 @@
 
                     this.mediaRecorder.start();
                     this.isRecording = true;
-                    this.micBtn.classList.add('recording');
-                    this.micBtn.innerHTML = '<i class="bi bi-mic-fill"></i>';
+                    
+                    // Set listening state when recording starts
+                    this.setMicState('listening');
                     
                     // Show listening status with manual stop option
                     this.showStatus('Listening... (tap mic to stop manually)');
@@ -642,27 +673,16 @@
                 if (this.mediaRecorder && this.isRecording) {
                     this.mediaRecorder.stop();
                     this.isRecording = false;
-                    this.micBtn.classList.remove('recording');
                     
-                    // Update voice mode interface if in voice mode overlay
-                    if (this.voiceModeOverlay.style.display === 'flex') {
-                        this.voiceModeMic.classList.remove('recording');
-                        this.voiceModeMic.innerHTML = '<i class="bi bi-mic"></i>';
-                        this.voiceModeStatus.textContent = 'Processing...';
-                    }
+                    // Set processing state while transcribing
+                    this.setMicState('processing');
                     
                     clearTimeout(this.voiceActivityTimer);
                     clearTimeout(this.maxRecordingTimer);
                     this.voiceActivityTimer = null;
                     this.maxRecordingTimer = null;
                     
-                    if (this.isVoiceMode) {
-                        this.micBtn.innerHTML = '<i class="bi bi-mic-mute"></i>';
-                        this.showStatus('Processing...');
-                    } else {
-                        this.micBtn.innerHTML = '<i class="bi bi-mic"></i>';
-                        this.hideStatus();
-                    }
+                    console.log('Recording stopped, processing audio...');
                 }
             }
 
@@ -683,8 +703,10 @@
                         const data = await response.json();
                         if (data.transcribed_text) {
                             // Unified experience: always auto-send voice transcripts
-                            this.hideStatus();
-                            // Mark this as a voice interaction for immersive mode triggering
+                            // Return to idle state after successful transcription
+                            this.setMicState('idle');
+                            
+                            // Mark this as a voice interaction for auto-play
                             this.isVoiceInteraction = true;
                             await this.sendVoiceMessage(data.transcribed_text);
                         }
@@ -781,8 +803,8 @@
                 if (!this.speechSynthesis) return;
 
                 this.isSpeaking = true;
-                // Add subtle speaking indicator to mic button
-                this.micBtn.classList.add('speaking');
+                // Set speaking state with blue animation and tap-to-stop
+                this.setMicState('speaking');
 
                 // Stop any ongoing speech
                 this.speechSynthesis.cancel();
@@ -796,21 +818,21 @@
 
                 utterance.onstart = () => {
                     this.isSpeaking = true;
-                    this.micBtn.classList.add('speaking');
+                    this.setMicState('speaking');
                 };
 
                 utterance.onend = () => {
                     this.isSpeaking = false;
-                    // Remove speaking indicator from mic button
-                    this.micBtn.classList.remove('speaking');
+                    // Return to idle state when speaking finishes
+                    this.setMicState('idle');
                     
                     // Speech finished - ready for next input
                 };
 
                 utterance.onerror = () => {
                     this.isSpeaking = false;
-                    // Remove speaking indicator from mic button
-                    this.micBtn.classList.remove('speaking');
+                    // Return to idle state on error
+                    this.setMicState('idle');
                     
                     // Show fallback button on mobile or when speech fails
                     this.showAudioFallback(text);
