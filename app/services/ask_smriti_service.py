@@ -204,15 +204,23 @@ class AskSmritiService:
             # Get conversation history
             conversation_history = self.get_conversation_history(conversation_id)
             
-            # Get user's memory anchors
-            memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
+            # Get memory context with caching optimization
+            memory_context = self._get_cached_memory_context(conversation_id)
+            
+            if memory_context is None:
+                # Cache miss - query database and build context
+                logger.debug(f"Memory context cache miss for conversation {conversation_id}, querying database")
+                memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
+                memory_context = self._build_memory_context(memory_anchors)
+                
+                # Cache the result for future use
+                self._cache_memory_context(conversation_id, memory_context)
+            else:
+                logger.debug(f"Memory context cache hit for conversation {conversation_id}")
             
             # Get user profile for personalization
             user_profile = get_user_profile(self.db, self.user_id)
             user_name = user_profile.display_name if user_profile else "there"
-            
-            # Build context from memory anchors
-            memory_context = self._build_memory_context(memory_anchors)
             
             # Build transcript from conversation history
             transcript_so_far = self._build_transcript(conversation_history)
