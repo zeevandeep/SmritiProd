@@ -622,11 +622,19 @@
                 this.analyser.getByteFrequencyData(this.vadDataArray);
                 const average = this.vadDataArray.reduce((a, b) => a + b) / this.vadDataArray.length;
                 
-                // Detect voice activity (threshold > 30 for sustained speech)
-                if (average > 30 && this.state === 'SESSION_ON') {
+                // DEBUG: Log audio levels every 20 loops (~1 second)
+                if (!this.vadDebugCounter) this.vadDebugCounter = 0;
+                this.vadDebugCounter++;
+                if (this.vadDebugCounter % 20 === 0) {
+                    console.log(`VAD: Audio level = ${average.toFixed(1)}, State = ${this.state}, Threshold = 30`);
+                }
+                
+                // Detect voice activity (threshold > 30 for sustained speech) - LOWERING TO 15 for testing
+                if (average > 15 && this.state === 'SESSION_ON') {
                     // User started speaking - begin recording
+                    console.log(`Voice detected! Level: ${average.toFixed(1)}`);
                     this.startRecording();
-                } else if (average <= 20 && this.state === 'RECORDING') {
+                } else if (average <= 10 && this.state === 'RECORDING') {
                     // Silence detected during recording
                     this.consecutiveQuietFrames++;
                     
@@ -635,7 +643,7 @@
                         this.endRecording();
                         return;
                     }
-                } else if (average > 30) {
+                } else if (average > 15) {
                     this.consecutiveQuietFrames = 0;
                 }
                 
