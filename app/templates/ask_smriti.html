@@ -467,14 +467,14 @@
                 this.noiseSigma = 0;
                 
                 // Dynamic thresholds (no magic numbers) - TUNED FOR REAL-WORLD USE
-                this.kStart = 2.5; // Multiplier for start threshold (reduced from 3.0)
-                this.kStop = 1.5;  // Multiplier for stop threshold (reduced from 1.8)
+                this.kStart = 1.8; // Multiplier for start threshold (architect-tuned for sensitivity)
+                this.kStop = 1.2;  // Multiplier for stop threshold (architect-tuned for hysteresis)
                 this.startThreshold = 0;
                 this.stopThreshold = 0;
                 
                 // EMA smoothing
                 this.smoothedRMS = 0;
-                this.emaAlpha = 0.2;
+                this.emaAlpha = 0.35; // Increased responsiveness per architect recommendation
                 
                 // Timing and state
                 this.speechStartTime = 0;
@@ -625,8 +625,12 @@
             
             // Check if ambient noise has increased significantly  
             checkForRecalibration() {
-                if (this.isCalibrated && this.smoothedRMS > this.noiseFloor + 6 * this.noiseSigma) {
-                    console.log('Ambient noise increased, recalibrating VAD');
+                // CRITICAL: Only recalibrate from quiet frames to prevent speech contamination
+                if (this.isCalibrated && 
+                    this.debugMetrics.currentState === 'LISTENING' &&
+                    this.smoothedRMS > this.noiseFloor + 6 * this.noiseSigma &&
+                    this.smoothedRMS < this.stopThreshold) { // Only when quiet!
+                    console.log('Ambient noise increased, recalibrating VAD (quiet-only)');
                     const prevState = this.debugMetrics.currentState; // Preserve state
                     this.reset();
                     this.debugMetrics.currentState = prevState; // Restore state after reset
