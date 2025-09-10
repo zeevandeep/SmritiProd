@@ -834,10 +834,45 @@
 
                 const utterance = new SpeechSynthesisUtterance(text);
                 
-                // Configure voice settings
-                utterance.rate = 0.9;
-                utterance.pitch = 1.0;
-                utterance.volume = 0.8;
+                // Select a pleasant female voice if available
+                const voices = this.speechSynthesis.getVoices();
+                const preferredVoices = [
+                    'Samantha', // macOS - pleasant female voice
+                    'Alex', // macOS - pleasant voice
+                    'Google UK English Female', // Chrome
+                    'Microsoft Zira Desktop - English (United States)', // Windows
+                    'Google US English Female', // Chrome fallback
+                    'Fiona', // macOS female voice
+                    'Karen', // macOS female voice
+                    'Moira' // macOS female voice
+                ];
+                
+                // Find the best available voice
+                let selectedVoice = null;
+                for (const voiceName of preferredVoices) {
+                    selectedVoice = voices.find(voice => 
+                        voice.name.includes(voiceName) || voice.name === voiceName
+                    );
+                    if (selectedVoice) break;
+                }
+                
+                // If no preferred voice found, try to get any pleasant female voice
+                if (!selectedVoice) {
+                    selectedVoice = voices.find(voice => 
+                        voice.name.toLowerCase().includes('female') && 
+                        voice.lang.startsWith('en')
+                    );
+                }
+                
+                // Set the voice if we found one
+                if (selectedVoice) {
+                    utterance.voice = selectedVoice;
+                }
+                
+                // Configure voice settings for a more pleasant sound
+                utterance.rate = 0.85; // Slightly slower for better clarity
+                utterance.pitch = 1.1; // Slightly higher pitch for warmth
+                utterance.volume = 0.9; // Higher volume for clarity
 
                 utterance.onstart = () => {
                     this.isSpeaking = true;
