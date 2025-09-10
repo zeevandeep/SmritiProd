@@ -466,9 +466,9 @@
                 this.noiseFloor = 0;
                 this.noiseSigma = 0;
                 
-                // Dynamic thresholds (no magic numbers)
-                this.kStart = 3.0; // Multiplier for start threshold
-                this.kStop = 1.8;  // Multiplier for stop threshold
+                // Dynamic thresholds (no magic numbers) - TUNED FOR REAL-WORLD USE
+                this.kStart = 2.5; // Multiplier for start threshold (reduced from 3.0)
+                this.kStop = 1.5;  // Multiplier for stop threshold (reduced from 1.8)
                 this.startThreshold = 0;
                 this.stopThreshold = 0;
                 
@@ -542,9 +542,13 @@
             update(audioData) {
                 const rms = this.computeRMS(audioData);
                 
-                // If not calibrated, try to calibrate
+                // If not calibrated, try to calibrate but PRESERVE LISTENING STATE
                 if (!this.isCalibrated) {
                     this.calibrate(audioData);
+                    // During calibration, maintain LISTENING state if session is active
+                    if (this.debugMetrics.currentState === 'IDLE') {
+                        this.debugMetrics.currentState = 'LISTENING';
+                    }
                     return { event: 'CALIBRATING', rms, thresholds: { start: 0, stop: 0 } };
                 }
                 
@@ -623,7 +627,9 @@
             checkForRecalibration() {
                 if (this.isCalibrated && this.smoothedRMS > this.noiseFloor + 6 * this.noiseSigma) {
                     console.log('Ambient noise increased, recalibrating VAD');
+                    const prevState = this.debugMetrics.currentState; // Preserve state
                     this.reset();
+                    this.debugMetrics.currentState = prevState; // Restore state after reset
                     return true;
                 }
                 return false;
