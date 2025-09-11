@@ -1217,9 +1217,9 @@
                         // FIXED: Reset UI to show red square for next recording (not glowing mic)
                         this.updateUI(); // Refresh UI to show proper recording state
                         
-                        // Resume barge-in detection if session is still active
+                        // Resume normal VAD listening for next question (not barge-in detection)
                         if (this.state === 'SESSION_ON' && this.analyser) {
-                            this.checkForBargeIn();
+                            this.startVADLoop(); // Restart normal listening for next question
                         }
                     }
                 }
