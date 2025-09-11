@@ -430,9 +430,13 @@
                 
                 // TTS state
                 this.currentSpeech = null;
+                this.voicesLoaded = false;
+                this.voiceReady = null;  // Promise for voice loading
+                this.selectedVoice = null;  // Cached optimal voice
                 
                 // Initialize
                 this.initializeEventListeners();
+                this.initializeVoices();
                 this.updateUI();
             }
             
@@ -709,25 +713,44 @@
             
             // === TEXT-TO-SPEECH ===
             async playTTS(text) {
-                return new Promise((resolve) => {
+                try {
                     // Stop any current speech
                     speechSynthesis.cancel();
                     
-                    const utterance = new SpeechSynthesisUtterance(text);
+                    // Wait for optimal voice to be loaded and cached
+                    await this.voiceReady;
                     
-                    // Use a calm, neutral voice
-                    const voices = speechSynthesis.getVoices();
-                    const preferredVoice = voices.find(voice => 
-                        voice.name.includes('Female') || 
-                        voice.name.includes('Google')
-                    ) || voices[0];
+                    // Brief cleanup pause
+                    await new Promise(resolve => setTimeout(resolve, 100));
                     
-                    if (preferredVoice) {
-                        utterance.voice = preferredVoice;
+                    return this.speakWithCachedVoice(text);
+                } catch (error) {
+                    console.error('TTS error:', error);
+                    // Return to listening state on any error
+                    if (this.state === 'RESPONDING') {
+                        this.setState('LISTENING', 'TTS failed');
                     }
-                    
-                    utterance.rate = 0.9;   // Slightly slower than default
-                    utterance.pitch = 0.8; // Slightly lower pitch
+                }
+            }
+            
+            speakWithCachedVoice(text) {
+                return new Promise((resolve) => {
+                    try {
+                        const utterance = new SpeechSynthesisUtterance(text);
+                        
+                        // Use cached voice for consistency (prevents accent switching)
+                        if (this.selectedVoice) {
+                            utterance.voice = this.selectedVoice;
+                            utterance.lang = this.selectedVoice.lang;  // Explicit language setting
+                            console.log(`TTS: Using cached voice "${this.selectedVoice.name}" (${this.selectedVoice.lang})`);
+                        } else {
+                            console.log('TTS: Using default voice (no cached voice available)');
+                        }
+                        
+                        // ChatGPT-like voice characteristics: calm, bright, inquisitive
+                        utterance.rate = 0.92;    // Slightly slower for calm effect
+                        utterance.pitch = 1.1;    // Slightly higher for bright, friendly tone
+                        utterance.volume = 0.9;   // Full but not overwhelming
                     
                     utterance.onend = () => {
                         console.log('TTS completed');
@@ -751,7 +774,65 @@
                     
                     this.currentSpeech = utterance;
                     speechSynthesis.speak(utterance);
-                });
+                    
+                } catch (error) {
+                    console.error('TTS setup error:', error);
+                    resolve();
+                }
+            }
+            
+            // Optimal voice selection for ChatGPT-like experience
+            getOptimalVoice() {
+                const voices = speechSynthesis.getVoices();
+                if (!voices.length) {
+                    console.log('TTS: No voices available yet');
+                    return null;
+                }
+                
+                // Priority order for ChatGPT-like voice (calm, bright, inquisitive)
+                const priorityNames = [
+                    // US English Premium voices
+                    'Google US English',
+                    'Microsoft Zira - English (United States)',
+                    'Microsoft Aria Online (Natural) - English (United States)',
+                    'Samantha',
+                    'Alex',
+                    'Victoria',
+                    
+                    // UK English alternatives  
+                    'Google UK English Female',
+                    'Microsoft Hazel - English (Great Britain)',
+                    
+                    // General English voices
+                    'English (US)',
+                    'English United States'
+                ];
+                
+                // Try to find exact match first
+                for (const targetName of priorityNames) {
+                    const voice = voices.find(v => v.name === targetName);
+                    if (voice && voice.lang.startsWith('en')) {
+                        return voice;
+                    }
+                }
+                
+                // Fallback: Find best English voice with specific criteria
+                const englishVoices = voices.filter(voice => 
+                    voice.lang.startsWith('en') && 
+                    !voice.name.toLowerCase().includes('male') &&
+                    !voice.name.toLowerCase().includes('compact')
+                );
+                
+                // Prefer Google or Microsoft voices for quality
+                const qualityVoice = englishVoices.find(voice => 
+                    voice.name.toLowerCase().includes('google') ||
+                    voice.name.toLowerCase().includes('microsoft')
+                );
+                
+                if (qualityVoice) return qualityVoice;
+                
+                // Last resort: any English voice
+                return englishVoices[0] || voices[0];
             }
             
             // === CHAT UI METHODS ===
@@ -809,6 +890,49 @@
                 
                 this.addMessage(message, 'user');
                 await this.sendToLLM(message);
+            }
+            
+            // === VOICE INITIALIZATION ===
+            initializeVoices() {
+                // Create promise that resolves when optimal voice is selected and cached
+                this.voiceReady = new Promise((resolve) => {
+                    const voiceLoadHandler = () => {
+                        const voices = speechSynthesis.getVoices();
+                        if (voices.length > 0) {
+                            this.voicesLoaded = true;
+                            console.log(`TTS: Loaded ${voices.length} voices`);
+                            
+                            // Select and cache optimal voice once
+                            this.selectedVoice = this.getOptimalVoice();
+                            if (this.selectedVoice) {
+                                console.log(`TTS: Cached optimal voice: "${this.selectedVoice.name}" (${this.selectedVoice.lang})`);
+                            } else {
+                                console.log('TTS: Using default voice');
+                            }
+                            
+                            // Remove listener to prevent duplicate triggers
+                            speechSynthesis.removeEventListener('voiceschanged', voiceLoadHandler);
+                            resolve();
+                        }
+                    };
+                    
+                    // Some browsers fire this event when voices are loaded
+                    speechSynthesis.addEventListener('voiceschanged', voiceLoadHandler);
+                    
+                    // Try immediate loading
+                    voiceLoadHandler();
+                    
+                    // Timeout after 1.5s to avoid blocking
+                    setTimeout(() => {
+                        if (!this.selectedVoice) {
+                            console.log('TTS: Voice loading timeout, using fallback');
+                            const voices = speechSynthesis.getVoices();
+                            this.selectedVoice = voices[0] || null;
+                            speechSynthesis.removeEventListener('voiceschanged', voiceLoadHandler);
+                            resolve();
+                        }
+                    }, 1500);
+                });
             }
             
             // === EVENT LISTENERS ===
