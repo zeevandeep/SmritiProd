@@ -998,7 +998,7 @@
                         this.hardStop();
                         this.setState('SESSION_ON', 'Barge-in detected');
                         // Resume VAD loop to catch the user's speech
-                        setTimeout(() => this.startVADLoop(), 50);
+                        setTimeout(() => this.startAdaptiveVADLoop(), 50);
                         return;
                     }
                 }
@@ -1219,7 +1219,7 @@
                         
                         // Resume normal VAD listening for next question (not barge-in detection)
                         if (this.state === 'SESSION_ON' && this.analyser) {
-                            this.startVADLoop(); // Restart normal listening for next question
+                            this.startAdaptiveVADLoop(); // Restart normal listening for next question
                         }
                     }
                 }
