@@ -1167,10 +1167,29 @@
                 }
             }
 
+            // === TTS-ONLY CLEANUP (preserves session for one-click conversation) ===
+            stopPlaybackOnly() {
+                // Stop TTS without terminating the entire session
+                if (window.speechSynthesis) {
+                    window.speechSynthesis.cancel();
+                }
+                
+                // Cancel current playback controller
+                if (this.currentPlaybackController) {
+                    this.currentPlaybackController.cancelled = true;
+                    this.currentPlaybackController = null;
+                }
+                
+                // Clear TTS queue only - keep session alive
+                this.ttsQueue = [];
+                
+                console.log('TTS-only cleanup completed - session preserved');
+            }
+            
             // === SINGLE PLAYBACK CONTROLLER ===
             async startPlayback(text, replyId) {
-                // Stop any current playback and clear queue
-                this.hardStop();
+                // FIXED: Only stop TTS, don't terminate entire session (one-click conversation mode)
+                this.stopPlaybackOnly();
                 
                 // Set new reply ID
                 this.currentReplyId = replyId;
