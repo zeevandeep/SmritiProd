@@ -45,3 +45,7 @@ externalPort = 8080
 [[ports]]
 localPort = 33083
 externalPort = 3000
+
+[[ports]]
+localPort = 46393
+externalPort = 3001
