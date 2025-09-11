@@ -1217,9 +1217,13 @@
                         // FIXED: Reset UI to show red square for next recording (not glowing mic)
                         this.updateUI(); // Refresh UI to show proper recording state
                         
-                        // Resume normal VAD listening for next question (not barge-in detection)
+                        // Resume normal VAD listening after delay to avoid TTS echo contamination
                         if (this.state === 'SESSION_ON' && this.analyser) {
-                            this.startAdaptiveVADLoop(); // Restart normal listening for next question
+                            setTimeout(() => {
+                                if (this.state === 'SESSION_ON') { // Double-check state after delay
+                                    this.startAdaptiveVADLoop(); // Restart normal listening for next question
+                                }
+                            }, 500); // 500ms delay to let TTS echo fade
                         }
                     }
                 }
