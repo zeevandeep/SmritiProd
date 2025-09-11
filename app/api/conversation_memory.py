@@ -290,7 +290,7 @@ async def _background_memory_processing_task(user_id: UUID):
         logger.info(f"Starting background memory processing for user {user_id}")
         
         # Create a new database session for background processing
-        from app.database import get_db
+        from app.db.database import get_db
         db = next(get_db())
         
         try:
@@ -318,6 +318,9 @@ async def _warm_memory_context_cache(user_id: UUID, db: Session):
     Warm the memory context cache by pre-loading memory anchors.
     This ensures immediate responses for future conversations.
     """
+    import logging
+    logger = logging.getLogger(__name__)
+    
     try:
         from app.services.ask_smriti_service import AskSmritiService
         from app.repositories.memory_anchor_repository import get_memory_anchors_by_user
