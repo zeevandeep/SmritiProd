@@ -1159,7 +1159,7 @@
                     }
                 } catch (error) {
                     if (error.name !== 'AbortError') {
-                        console.error('Transcription error:', error);
+                        console.error('Transcription error:', error.message || error.toString() || 'Unknown error', error);
                         this.setState('SESSION_ON', 'Transcription error');
                     }
                 } finally {
@@ -1426,7 +1426,7 @@
                         throw new Error('Transcription failed');
                     }
                 } catch (error) {
-                    console.error('Transcription error:', error);
+                    console.error('Transcription error:', error.message || error.toString() || 'Unknown error', error);
                     this.setState('SESSION_ON', 'Transcription failed');
                 }
             }
@@ -1486,7 +1486,7 @@
                 } catch (error) {
                     if (error.name !== 'AbortError') {
                         this.hideTypingIndicator();
-                        console.error('Chat error:', error);
+                        console.error('Chat error:', error.message || error.toString() || 'Unknown error', error);
                         const errorMsg = 'Sorry, I encountered an error. Please try again.';
                         this.addMessage(errorMsg, 'assistant');
                         
