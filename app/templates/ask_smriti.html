@@ -434,10 +434,18 @@
                 this.voiceReady = null;  // Promise for voice loading
                 this.selectedVoice = null;  // Cached optimal voice
                 
+                // Memory processing state
+                this.memoryProcessingStatus = 'unknown';  // unknown, processing, ready, not_needed
+                this.isMemoryProcessing = false;
+                this.memoryStatusCheckInterval = null;
+                
                 // Initialize
                 this.initializeEventListeners();
                 this.initializeVoices();
                 this.updateUI();
+                
+                // Initialize memory processing after constructor completes
+                setTimeout(() => this.initializeMemoryProcessing(), 100);
             }
             
             // === STATE MANAGEMENT ===
@@ -891,6 +899,106 @@
                 
                 this.addMessage(message, 'user');
                 await this.sendToLLM(message);
+            }
+            
+            // === MEMORY PROCESSING INITIALIZATION ===
+            async initializeMemoryProcessing() {
+                try {
+                    console.log('Initializing background memory processing...');
+                    
+                    // Check if memory processing is needed
+                    const statusResponse = await fetch(`/api/conversation-memory/processing-status/{{ user_id }}`, {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    });
+                    
+                    if (statusResponse.ok) {
+                        const statusData = await statusResponse.json();
+                        this.memoryProcessingStatus = statusData.status;
+                        
+                        console.log(`Memory processing status: ${statusData.status}`);
+                        
+                        if (statusData.needs_processing) {
+                            // Trigger background processing
+                            await this.triggerBackgroundProcessing();
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Failed to initialize memory processing:', error);
+                    this.memoryProcessingStatus = 'error';
+                }
+            }
+            
+            async triggerBackgroundProcessing() {
+                try {
+                    console.log('Triggering background memory processing...');
+                    this.isMemoryProcessing = true;
+                    this.memoryProcessingStatus = 'processing';
+                    
+                    const response = await fetch(`/api/conversation-memory/background-process/{{ user_id }}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('Background processing started:', data.message);
+                        
+                        // Start polling for completion
+                        this.startMemoryStatusPolling();
+                    } else {
+                        console.warn('Failed to start background processing');
+                        this.memoryProcessingStatus = 'error';
+                        this.isMemoryProcessing = false;
+                    }
+                } catch (error) {
+                    console.error('Error triggering background processing:', error);
+                    this.memoryProcessingStatus = 'error';
+                    this.isMemoryProcessing = false;
+                }
+            }
+            
+            startMemoryStatusPolling() {
+                // Poll every 3 seconds for completion
+                this.memoryStatusCheckInterval = setInterval(async () => {
+                    try {
+                        const response = await fetch(`/api/conversation-memory/processing-status/{{ user_id }}`, {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            
+                            if (data.status === 'cache_ready') {
+                                console.log('Memory processing completed! Cache is ready.');
+                                this.memoryProcessingStatus = 'ready';
+                                this.isMemoryProcessing = false;
+                                
+                                // Stop polling
+                                clearInterval(this.memoryStatusCheckInterval);
+                                this.memoryStatusCheckInterval = null;
+                            }
+                        }
+                    } catch (error) {
+                        console.warn('Error checking memory processing status:', error);
+                    }
+                }, 3000); // Check every 3 seconds
+                
+                // Stop polling after 2 minutes if not completed
+                setTimeout(() => {
+                    if (this.memoryStatusCheckInterval) {
+                        clearInterval(this.memoryStatusCheckInterval);
+                        this.memoryStatusCheckInterval = null;
+                        console.log('Memory processing status polling timeout');
+                    }
+                }, 120000); // 2 minutes timeout
             }
             
             // === VOICE INITIALIZATION ===

@@ -217,3 +217,187 @@ async def auto_process_user_memory(
             status_code=500, 
             detail=f"Failed to auto-process memory anchors: {str(e)}"
         )
+
+
+@router.post("/background-process/{user_id}")
+async def background_process_memory(
+    user_id: UUID,
+    current_user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Trigger background memory processing without blocking response.
+    Immediately returns, processes in background, and warms cache when complete.
+    
+    Args:
+        user_id: Target user UUID
+        current_user_id: Current authenticated user UUID
+        db: Database session
+        
+    Returns:
+        Dict with immediate status - processing happens asynchronously
+    """
+    # Only allow users to process their own sessions
+    if current_user_id != user_id:
+        raise HTTPException(
+            status_code=403, 
+            detail="You can only process your own conversation sessions"
+        )
+    
+    try:
+        from app.services.ask_smriti_service import AskSmritiService
+        import asyncio
+        
+        # Quick check if processing is needed
+        ask_smriti_service = AskSmritiService(db, user_id)
+        should_process = ask_smriti_service.should_trigger_memory_processing()
+        
+        if not should_process:
+            return {
+                "success": True,
+                "user_id": str(user_id),
+                "status": "no_processing_needed",
+                "message": "No background processing needed - cache exists or no unprocessed sessions"
+            }
+        
+        # Start background processing task (non-blocking) with proper session handling
+        asyncio.create_task(_background_memory_processing_task(user_id))
+        
+        return {
+            "success": True,
+            "user_id": str(user_id),
+            "status": "processing_started",
+            "message": "Background memory processing started - cache will be warmed when complete"
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to start background processing: {str(e)}"
+        )
+
+
+async def _background_memory_processing_task(user_id: UUID):
+    """
+    Background task for memory processing and cache warming.
+    This runs asynchronously without blocking API responses.
+    Uses its own DB session to avoid request-scoped session issues.
+    """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        logger.info(f"Starting background memory processing for user {user_id}")
+        
+        # Create a new database session for background processing
+        from app.database import get_db
+        db = next(get_db())
+        
+        try:
+            # Process conversation sessions in a thread to avoid blocking event loop
+            import asyncio
+            anchors_created = await asyncio.to_thread(
+                process_conversation_sessions_for_user, db, user_id
+            )
+            
+            # Warm the memory context cache for future conversations
+            await _warm_memory_context_cache(user_id, db)
+            
+            logger.info(f"Background processing complete for user {user_id}: {anchors_created} anchors created")
+            
+        finally:
+            # Always close the database session
+            db.close()
+        
+    except Exception as e:
+        logger.error(f"Background memory processing failed for user {user_id}: {e}")
+
+
+async def _warm_memory_context_cache(user_id: UUID, db: Session):
+    """
+    Warm the memory context cache by pre-loading memory anchors.
+    This ensures immediate responses for future conversations.
+    """
+    try:
+        from app.services.ask_smriti_service import AskSmritiService
+        from app.repositories.memory_anchor_repository import get_memory_anchors_by_user
+        from uuid import uuid4
+        
+        # Create a temporary conversation ID for cache warming
+        temp_conversation_id = uuid4()
+        
+        # Initialize service
+        ask_smriti_service = AskSmritiService(db, user_id)
+        
+        # Get memory anchors and build context
+        memory_anchors = get_memory_anchors_by_user(db, user_id)
+        memory_context = ask_smriti_service._build_memory_context(memory_anchors)
+        
+        # Cache the memory context for immediate future use
+        ask_smriti_service._cache_memory_context(temp_conversation_id, memory_context)
+        
+        logger.info(f"Memory context cache warmed for user {user_id}")
+        
+    except Exception as e:
+        logger.error(f"Cache warming failed for user {user_id}: {e}")
+
+
+@router.get("/processing-status/{user_id}")
+async def get_processing_status(
+    user_id: UUID,
+    current_user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Get current memory processing status for a user.
+    Used by frontend to check if background processing is complete.
+    
+    Args:
+        user_id: Target user UUID
+        current_user_id: Current authenticated user UUID
+        db: Database session
+        
+    Returns:
+        Dict with processing status and cache information
+    """
+    # Only allow users to check their own status
+    if current_user_id != user_id:
+        raise HTTPException(
+            status_code=403, 
+            detail="You can only check your own processing status"
+        )
+    
+    try:
+        from app.services.ask_smriti_service import AskSmritiService
+        
+        # Check cache status
+        has_cache = AskSmritiService.has_any_cached_memory_context(user_id)
+        
+        # Check if processing is still needed
+        ask_smriti_service = AskSmritiService(db, user_id)
+        should_process = ask_smriti_service.should_trigger_memory_processing()
+        
+        if has_cache:
+            status = "cache_ready"
+            message = "Memory context is cached and ready for conversations"
+        elif should_process:
+            status = "processing_needed"
+            message = "Background processing needed for optimal responses"
+        else:
+            status = "no_processing_needed"
+            message = "No memory processing required"
+        
+        return {
+            "success": True,
+            "user_id": str(user_id),
+            "status": status,
+            "has_cached_memory": has_cache,
+            "needs_processing": should_process,
+            "message": message
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to get processing status: {str(e)}"
+        )

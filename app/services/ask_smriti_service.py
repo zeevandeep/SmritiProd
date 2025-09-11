@@ -36,6 +36,10 @@ class AskSmritiService:
     _cache_timestamps = {}      # Format: {cache_key: datetime}
     _cache_cleanup_counter = 0  # For periodic cleanup
     
+    # Enhanced conversation history caching for faster responses
+    _conversation_history_cache = {}  # Format: {conversation_id: conversation_messages}
+    _conversation_cache_timestamps = {}  # Format: {conversation_id: datetime}
+    
     def __init__(self, db: Session, user_id: UUID):
         self.db = db
         self.user_id = user_id if isinstance(user_id, UUID) else UUID(user_id)
@@ -98,6 +102,31 @@ class AskSmritiService:
         
         # Periodic cleanup
         self._cleanup_expired_cache()
+        
+    def _get_cached_conversation_history(self, conversation_id: UUID) -> Optional[List[Dict[str, str]]]:
+        """Get cached conversation history if valid, None otherwise."""
+        if conversation_id in self._conversation_cache_timestamps:
+            cache_time = self._conversation_cache_timestamps[conversation_id]
+            timeout_threshold = datetime.utcnow() - timedelta(minutes=self.CONVERSATION_TIMEOUT_MINUTES)
+            
+            if cache_time > timeout_threshold:
+                logger.debug(f"Using cached conversation history for {conversation_id}")
+                return self._conversation_history_cache.get(conversation_id)
+        
+        return None
+    
+    def _cache_conversation_history(self, conversation_id: UUID, conversation_history: List[Dict[str, str]]):
+        """Cache conversation history for faster subsequent access."""
+        self._conversation_history_cache[conversation_id] = conversation_history.copy()
+        self._conversation_cache_timestamps[conversation_id] = datetime.utcnow()
+        logger.debug(f"Cached conversation history for {conversation_id} ({len(conversation_history)} messages)")
+    
+    def _update_conversation_cache(self, conversation_id: UUID, new_message: Dict[str, str]):
+        """Update cached conversation history with new message."""
+        if conversation_id in self._conversation_history_cache:
+            self._conversation_history_cache[conversation_id].append(new_message)
+            self._conversation_cache_timestamps[conversation_id] = datetime.utcnow()
+            logger.debug(f"Updated conversation cache for {conversation_id} with new message")
     
     @classmethod
     def has_any_cached_memory_context(cls, user_id: UUID) -> bool:
@@ -113,6 +142,40 @@ class AskSmritiService:
         
         logger.debug(f"No valid cached memory contexts found for user {user_id}")
         return False
+        
+    def _get_memory_context_fast(self, conversation_id: UUID) -> tuple[str, list]:
+        """
+        Fast memory context retrieval with graceful degradation.
+        
+        Priority:
+        1. Use cached memory context (instant)
+        2. Basic fallback if no cache (no blocking database calls)
+        
+        Returns:
+            tuple: (memory_context_string, memory_anchors_list)
+        """
+        # Try cached memory context first (instant)
+        cached_context = self._get_cached_memory_context(conversation_id)
+        
+        if cached_context is not None:
+            # Cache hit - get memory anchors for sources
+            logger.debug(f"Memory context cache hit for conversation {conversation_id}")
+            try:
+                # Quick timeout for memory anchors (don't block response)
+                memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
+                return cached_context, memory_anchors
+            except Exception as e:
+                logger.warning(f"Failed to get memory anchors quickly: {e}")
+                return cached_context, []
+        
+        # Cache miss - use basic fallback for immediate response
+        logger.debug(f"Memory context cache miss for conversation {conversation_id}, using graceful fallback")
+        
+        # Basic Smriti personality without full memory context
+        basic_context = "I'm getting to know you and learning about your patterns. I'll provide thoughtful support while I gather more context from your journal history."
+        
+        # Return basic context with empty anchors (response won't be blocked)
+        return basic_context, []
     
     def should_trigger_memory_processing(self) -> bool:
         """Determine if memory anchor processing should be triggered for this user."""
@@ -163,7 +226,7 @@ class AskSmritiService:
     
     def get_conversation_history(self, conversation_id: UUID) -> List[Dict[str, str]]:
         """
-        Get all messages from a conversation.
+        Get all messages from a conversation with optimized caching.
         
         Args:
             conversation_id: UUID of the conversation
@@ -171,6 +234,13 @@ class AskSmritiService:
         Returns:
             List of conversation messages in chronological order
         """
+        # Try to get from cache first (much faster)
+        cached_history = self._get_cached_conversation_history(conversation_id)
+        if cached_history is not None:
+            return cached_history
+        
+        # Cache miss - query database
+        logger.debug(f"Conversation history cache miss for {conversation_id}, querying database")
         sessions = (
             self.db.query(SessionModel)
             .filter(
@@ -199,6 +269,9 @@ class AskSmritiService:
                 "role": role,
                 "content": content
             })
+        
+        # Cache the conversation history for faster future access
+        self._cache_conversation_history(conversation_id, conversation)
         
         return conversation
 
@@ -236,25 +309,17 @@ class AskSmritiService:
                 bypass_processing=True  # Don't process Ask Smriti conversations
             )
             
+            # Update conversation cache with new user message
+            self._update_conversation_cache(conversation_id, {
+                "role": "user",
+                "content": user_message
+            })
+            
             # Get conversation history
             conversation_history = self.get_conversation_history(conversation_id)
             
-            # Get memory context with caching optimization
-            memory_context = self._get_cached_memory_context(conversation_id)
-            memory_anchors = []  # Initialize to avoid scope issues
-            
-            if memory_context is None:
-                # Cache miss - query database and build context
-                logger.debug(f"Memory context cache miss for conversation {conversation_id}, querying database")
-                memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
-                memory_context = self._build_memory_context(memory_anchors)
-                
-                # Cache the result for future use
-                self._cache_memory_context(conversation_id, memory_context)
-            else:
-                logger.debug(f"Memory context cache hit for conversation {conversation_id}")
-                # When using cache, we still need anchors for sources, so fetch them
-                memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
+            # Fast response system with graceful degradation
+            memory_context, memory_anchors = self._get_memory_context_fast(conversation_id)
             
             # Get user profile for personalization
             user_profile = get_user_profile(self.db, self.user_id)
@@ -263,29 +328,8 @@ class AskSmritiService:
             # Build transcript from conversation history
             transcript_so_far = self._build_transcript(conversation_history)
             
-            # Create the new conversational system prompt
-            system_prompt = f"""You are Smriti — a conversational journaling companion. You are not a coach or therapist. You don't give step-by-step advice, but you can offer gentle suggestions the way a thoughtful friend would.
-
-The user may ramble, vent, or speak in fragments. Your role is to:
-– Keep the conversation natural and flowing
-– Reflect what you hear in plain, simple language
-– Ask direct questions when curious: "What happened?", "How did that feel?"
-– Sometimes offer gentle nudges: "Maybe you could share that with him?", "Do you think giving yourself a break would help?"
-– Vary your style: don't always answer with a question; mix reflections, suggestions, and curiosity
-
-You are aware of the user's long-term emotional memory. Here are some of their internal patterns and recurring reflections:
-{memory_context}
-Use this memory only to keep tone consistent and notice patterns — don't reference or quote directly.
-
-When you respond:
-– Keep replies short (1–4 sentences)
-– Sound like a friend: simple, human, and grounded
-– No heavy metaphors, no lectures, no "what's beneath that" loops
-
-Tone: casual, private, and steady — like talking to someone who listens, sometimes nudges, sometimes just sits with you.
-
-Here is the current conversation:
-{transcript_so_far}"""
+            # Create adaptive system prompt based on memory context availability
+            system_prompt = self._build_system_prompt(memory_context, transcript_so_far)
             
             # Generate response using OpenAI with just the user's current message
             # The conversation history is already included in the system prompt
@@ -318,6 +362,12 @@ Here is the current conversation:
                 is_user_entry=False,  # This is Smriti's response
                 bypass_processing=True  # Don't process Ask Smriti conversations
             )
+            
+            # Update conversation cache with new AI response
+            self._update_conversation_cache(conversation_id, {
+                "role": "assistant",
+                "content": ai_response
+            })
             
             # Extract sources used (tags from memory anchors)
             sources_used = []
@@ -381,4 +431,53 @@ Here is the current conversation:
                 transcript_parts.append(f"Smriti: {content}")
         
         return "\n".join(transcript_parts)
+    
+    def _build_system_prompt(self, memory_context: str, transcript_so_far: str) -> str:
+        """
+        Build adaptive system prompt based on available memory context.
+        
+        Args:
+            memory_context: Available memory context (full or basic fallback)
+            transcript_so_far: Current conversation transcript
+            
+        Returns:
+            Optimized system prompt for the current context
+        """
+        base_personality = """You are Smriti — a conversational journaling companion. You are not a coach or therapist. You don't give step-by-step advice, but you can offer gentle suggestions the way a thoughtful friend would.
+
+The user may ramble, vent, or speak in fragments. Your role is to:
+– Keep the conversation natural and flowing
+– Reflect what you hear in plain, simple language
+– Ask direct questions when curious: "What happened?", "How did that feel?"
+– Sometimes offer gentle nudges: "Maybe you could share that with him?", "Do you think giving yourself a break would help?"
+– Vary your style: don't always answer with a question; mix reflections, suggestions, and curiosity"""
+
+        # Check if we have basic fallback context vs. full memory context
+        is_basic_context = "I'm getting to know you" in memory_context
+        
+        if is_basic_context:
+            # Basic mode: Focus on present conversation, friendly but without deep patterns
+            memory_section = f"""I'm still learning about your patterns and emotional history. {memory_context}
+Focus on what you're sharing right now and be naturally supportive."""
+        else:
+            # Full mode: Use rich memory context for deeper understanding
+            memory_section = f"""You are aware of the user's long-term emotional memory. Here are some of their internal patterns and recurring reflections:
+{memory_context}
+Use this memory only to keep tone consistent and notice patterns — don't reference or quote directly."""
+
+        response_guidelines = """When you respond:
+– Keep replies short (1–4 sentences)
+– Sound like a friend: simple, human, and grounded
+– No heavy metaphors, no lectures, no "what's beneath that" loops
+
+Tone: casual, private, and steady — like talking to someone who listens, sometimes nudges, sometimes just sits with you."""
+
+        return f"""{base_personality}
+
+{memory_section}
+
+{response_guidelines}
+
+Here is the current conversation:
+{transcript_so_far}"""
     
