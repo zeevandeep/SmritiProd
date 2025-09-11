@@ -1,0 +1,101 @@
+Here’s the tight requirement spec you can paste to Replit. No code. Just what must work, how we’ll test it, and what NOT to build.
+
+⸻
+
+AskSmriti — Voice Turn UX (Single Screen)
+
+Goal (plain)
+	•	Tap mic → talk → pause → send to LLM → show my words in chat → Smriti answers (text + voice).
+	•	While Smriti talks, I can either let it play, talk over her (barge-in), or tap red square to stop everything.
+	•	Same chat screen. No extra pages. No fancy visuals.
+
+⸻
+
+Non-Negotiables (must ship)
+	1.	One screen only. Chat stays visible at all times.
+	2.	One button = session toggle.
+	•	Grey mic = session OFF.
+	•	Red square = session ON (stays red until I stop).
+	3.	Turn-taking without buttons.
+	•	When session ON, system uses voice activity detection (VAD):
+	•	I speak → capture audio.
+	•	I pause → auto-send to LLM.
+	4.	Inline truth.
+	•	My transcript appears as a user bubble immediately (partials OK, then final).
+	•	Smriti’s reply streams as text.
+	•	If voice is enabled, TTS plays the same reply.
+	5.	Hard STOP.
+	•	Tapping red instantly stops: recording, any in-flight ASR/LLM requests, and any audio playback.
+	•	Text that already started continues streaming to completion.
+	6.	Barge-in.
+	•	If I start talking while Smriti is speaking, her audio stops immediately and my new turn begins.
+	7.	No phantom/garbage text.
+	•	Coughs/clicks/room noise must NOT create bubbles.
+
+⸻
+
+Anti-Requirements (do NOT build)
+	•	No “Voice Chat” separate screen, overlays, gradients, or center orbs.
+	•	No timers, duration badges, or mode pickers.
+	•	No overlapping or queued audio after STOP.
+	•	No fixed magic thresholds like 25/18/12.
+
+⸻
+
+Input Rules (to kill noise garbage)
+	•	Adaptive VAD (per session): calibrate noise floor for ~1.2s when session turns ON.
+	•	Hysteresis: start threshold > stop threshold (prevents flapping).
+	•	Minimum speech gate: ignore any detected speech <200ms (no bubble).
+	•	Silence to close turn: ~900–1200ms under stop threshold.
+	•	Max utterance cap: 20s hard cut (then send what you have).
+	•	Browser constraints: echoCancellation, noiseSuppression, autoGainControl = true.
+	•	Barge-in: first voice frame over start threshold must stop TTS immediately.
+
+(If you need numbers to start: k_start≈3.0, k_stop≈1.8 over the calibrated floor; smooth RMS with EMA α≈0.2. But thresholds must be computed, not constants.)
+
+⸻
+
+Output Rules (voice that isn’t annoying)
+	•	Single playback pipeline guarded by a reply_id.
+	•	New reply stops any previous audio and drops late chunks.
+	•	Pre-buffer ≥200ms before starting playback to avoid stutter.
+	•	Voice profile (baseline personality): calm, warm, neutral; speaking rate ~0.94; pitch −3 semitones; low expressiveness; normalized to −16 LUFS (limit −1 dBTP).
+	•	Mute optional (not required for this ticket).
+
+⸻
+
+Network/Flow Rules
+	•	Send on pause: after VAD close, send audio (streaming preferred) to ASR → send text to LLM → stream reply.
+	•	Text is the source of truth: transcript and assistant text always visible, even if audio is stopped.
+
+⸻
+
+Acceptance Tests (QA must pass)
+	1.	Basic turn: Tap mic (red ON) → speak “hello” → pause → user bubble shows “hello”; Smriti streams text + plays voice.
+	2.	Barge-in: While Smriti is speaking, start talking; her audio stops instantly; new user turn starts.
+	3.	Hard stop: While Smriti is speaking, tap red; audio silences within 150ms; text continues streaming; session goes grey (OFF).
+	4.	Noise immunity: Cough/keyboard tap (<200ms) does not create a bubble. Fan/AC doesn’t trigger turns after calibration.
+	5.	No zombie audio: Trigger two replies quickly; only the latest plays; no old tail leaks after STOP or barge-in.
+	6.	Max cut: Speak >20s; capture closes and sends; system recovers cleanly for next turn.
+	7.	Permission failure: Deny mic; app shows inline “Enable microphone” prompt; can’t start session.
+
+⸻
+
+Dev Handoff Questions (answer before coding)
+	1.	Are you implementing adaptive VAD (calibrate per session) with hysteresis + hangover, or fixed thresholds?
+	2.	What’s your single playback guard? (reply_id + one controller, or something else)
+	3.	What guarantees instant STOP? (central hardStop() that cancels recorder, aborts ASR/LLM, stops audio, clears queue)
+	4.	How will you prove no phantom turns? (show logs for RMS, floor, start/stop thresholds; cough test video)
+	5.	Which TTS engine and exact params? (voice id, rate, pitch, prebuffer, normalization)
+	6.	What’s the max E2E latency from pause → first assistant text? (target: <800ms with streaming; if not streaming, state the actual)
+
+⸻
+
+“Personality” (voice tone)
+	•	Calm, steady, non-breathy, non-shrill.
+	•	Slightly slower than default (no salesy highs/lows).
+	•	If you must pick a preset, choose the most neutral/warm female voice and lock it. No runtime flipping.
+
+⸻
+
+If they can’t meet this, they’re either skipping adaptive VAD, don’t have a real hard-stop, or lack a single guarded playback pipeline.
