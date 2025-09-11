@@ -334,7 +334,7 @@ class AskSmritiService:
             # Generate response using OpenAI with just the user's current message
             # The conversation history is already included in the system prompt
             response = openai.chat.completions.create(
-                model="gpt-4o",
+                model="gpt-4o-mini",
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message}
