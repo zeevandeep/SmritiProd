@@ -618,7 +618,8 @@
             
             // Called by VAD when speech ends
             onSpeechDetected() {
-                if (this.state === 'RECORDING') {
+                // Only auto-stop in conversation mode, not in journal mode
+                if (this.state === 'RECORDING' && window.modeManager && !window.modeManager.isJournalMode()) {
                     this.stopRecording();
                 }
             }
@@ -696,11 +697,16 @@
                         if (data.transcribed_text && data.transcribed_text.trim()) {
                             console.log('Transcription successful:', data.transcribed_text);
                             
-                            // Add user message to chat
-                            this.addMessage(data.transcribed_text, 'user');
-                            
-                            // Send to LLM
-                            await this.sendToLLM(data.transcribed_text);
+                            // Check mode and handle accordingly
+                            if (window.modeManager && window.modeManager.isJournalMode()) {
+                                // Journal mode: Save directly without conversation
+                                await window.modeManager.saveJournalVoiceEntry(data.transcribed_text);
+                                this.setState('IDLE', 'Journal entry saved');
+                            } else {
+                                // Conversation mode: Normal flow
+                                this.addMessage(data.transcribed_text, 'user');
+                                await this.sendToLLM(data.transcribed_text);
+                            }
                         } else {
                             console.log('Empty transcription, returning to listening');
                             this.setState('LISTENING', 'Empty transcription');
@@ -1164,12 +1170,16 @@
             }
             
             updateBehavior() {
-                // Journal mode: Override text input behavior
+                // Journal mode: Override text input behavior and voice behavior
                 if (this.currentMode === 'journal') {
                     this.setupJournalMode();
                 } else {
                     this.setupConversationMode();
                 }
+            }
+            
+            isJournalMode() {
+                return this.currentMode === 'journal';
             }
             
             setupJournalMode() {
@@ -1225,6 +1235,30 @@
                 setTimeout(() => {
                     this.chatInput.placeholder = originalPlaceholder;
                 }, 2000);
+            }
+            
+            async saveJournalVoiceEntry(transcription) {
+                try {
+                    // Direct save to sessions table without AI response
+                    const response = await fetch('/api/v1/journal/save-entry', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            content: transcription
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        this.showJournalSavedMessage();
+                        console.log('Journal voice entry saved successfully');
+                    } else {
+                        console.error('Failed to save journal voice entry');
+                    }
+                } catch (error) {
+                    console.error('Error saving journal voice entry:', error);
+                }
             }
         }
 
