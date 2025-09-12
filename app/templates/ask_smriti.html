@@ -74,6 +74,18 @@
             color: var(--text-primary);
         }
 
+        .security-notice {
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-align: center;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        .security-notice i {
+            color: var(--primary-color);
+        }
+
         .chat-messages {
             flex: 1;
             background: var(--background-card);
@@ -318,6 +330,11 @@
                 <button type="button" id="conversationToggle" class="btn btn-outline-secondary toggle-btn borderless">
                     <i class="bi bi-chat-square-dots me-2"></i><i class="bi bi-chat-square-dots me-2" style="margin-left: -8px;"></i>Conversation
                 </button>
+            </div>
+            
+            <!-- Security Notice -->
+            <div class="security-notice mt-3">
+                <i class="bi bi-shield-check me-2"></i>Your journal entries are encrypted and secure.
             </div>
         </div>
 
