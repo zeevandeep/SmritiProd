@@ -1110,26 +1110,137 @@
         // === INITIALIZE APP ===
         let app;
         
+        // === MODE MANAGEMENT SYSTEM ===
+        class ModeManager {
+            constructor(voiceChatApp) {
+                this.app = voiceChatApp;
+                this.currentMode = 'journal'; // Start in journal mode
+                this.journalToggle = document.getElementById('journalToggle');
+                this.conversationToggle = document.getElementById('conversationToggle');
+                this.chatInput = document.getElementById('chatInput');
+                
+                this.initializeToggle();
+                this.updateUI();
+            }
+            
+            initializeToggle() {
+                this.journalToggle.addEventListener('click', () => {
+                    this.switchMode('journal');
+                });
+                
+                this.conversationToggle.addEventListener('click', () => {
+                    this.switchMode('conversation');
+                });
+            }
+            
+            switchMode(mode) {
+                this.currentMode = mode;
+                this.updateToggleVisuals();
+                this.updateUI();
+                this.updateBehavior();
+                console.log(`Switched to ${mode} mode`);
+            }
+            
+            updateToggleVisuals() {
+                if (this.currentMode === 'journal') {
+                    this.journalToggle.classList.add('active', 'btn-primary');
+                    this.journalToggle.classList.remove('btn-outline-secondary');
+                    this.conversationToggle.classList.remove('active', 'btn-primary');
+                    this.conversationToggle.classList.add('btn-outline-secondary');
+                } else {
+                    this.conversationToggle.classList.add('active', 'btn-primary');
+                    this.conversationToggle.classList.remove('btn-outline-secondary');
+                    this.journalToggle.classList.remove('active', 'btn-primary');
+                    this.journalToggle.classList.add('btn-outline-secondary');
+                }
+            }
+            
+            updateUI() {
+                if (this.currentMode === 'journal') {
+                    this.chatInput.placeholder = "Type your journal entry...";
+                } else {
+                    this.chatInput.placeholder = "What's on your mind?";
+                }
+            }
+            
+            updateBehavior() {
+                // Journal mode: Override text input behavior
+                if (this.currentMode === 'journal') {
+                    this.setupJournalMode();
+                } else {
+                    this.setupConversationMode();
+                }
+            }
+            
+            setupJournalMode() {
+                // Override Enter key behavior for journal mode
+                this.chatInput.removeEventListener('keydown', this.app.originalKeyHandler);
+                this.chatInput.addEventListener('keydown', this.handleJournalKeydown.bind(this));
+            }
+            
+            setupConversationMode() {
+                // Restore original conversation behavior
+                this.chatInput.removeEventListener('keydown', this.handleJournalKeydown.bind(this));
+                this.chatInput.addEventListener('keydown', this.app.originalKeyHandler);
+            }
+            
+            handleJournalKeydown(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    this.saveJournalEntry();
+                }
+            }
+            
+            async saveJournalEntry() {
+                const content = this.chatInput.value.trim();
+                if (!content) return;
+                
+                try {
+                    // Direct save to sessions table without AI response
+                    const response = await fetch('/api/v1/journal/save-entry', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            content: content
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        this.chatInput.value = '';
+                        this.showJournalSavedMessage();
+                    } else {
+                        console.error('Failed to save journal entry');
+                    }
+                } catch (error) {
+                    console.error('Error saving journal entry:', error);
+                }
+            }
+            
+            showJournalSavedMessage() {
+                // Show brief confirmation message
+                const originalPlaceholder = this.chatInput.placeholder;
+                this.chatInput.placeholder = "Entry saved ✓";
+                setTimeout(() => {
+                    this.chatInput.placeholder = originalPlaceholder;
+                }, 2000);
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             app = new VoiceChatApp();
             
-            // Initialize toggle functionality
-            const journalToggle = document.getElementById('journalToggle');
-            const conversationToggle = document.getElementById('conversationToggle');
+            // Store original key handler for conversation mode
+            app.originalKeyHandler = (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    app.sendMessage();
+                }
+            };
             
-            journalToggle.addEventListener('click', () => {
-                journalToggle.classList.add('active', 'btn-primary');
-                journalToggle.classList.remove('btn-outline-secondary');
-                conversationToggle.classList.remove('active', 'btn-primary');
-                conversationToggle.classList.add('btn-outline-secondary');
-            });
-            
-            conversationToggle.addEventListener('click', () => {
-                conversationToggle.classList.add('active', 'btn-primary');
-                conversationToggle.classList.remove('btn-outline-secondary');
-                journalToggle.classList.remove('active', 'btn-primary');
-                journalToggle.classList.add('btn-outline-secondary');
-            });
+            // Initialize mode manager
+            window.modeManager = new ModeManager(app);
         });
     </script>
 </body>
