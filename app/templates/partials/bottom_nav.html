@@ -1,11 +1,15 @@
 <!-- Bottom Navigation Bar -->
 <nav class="bottom-nav">
-    <a href="/ask-smriti" class="bottom-nav-item {% if request.path == '/ask-smriti' or request.path == '/' %}active{% endif %}">
-        <i class="bi bi-chat-dots"></i>
-        <span>Chat</span>
+    <a href="/journal" class="bottom-nav-item {% if request.path == '/journal' or request.path == '/' %}active{% endif %}">
+        <i class="bi bi-mic-fill"></i>
+        <span>Journal</span>
     </a>
     <a href="/discover" class="bottom-nav-item {% if request.path == '/discover' %}active{% endif %}">
         <i class="bi bi-compass"></i>
         <span>Discover</span>
+    </a>
+    <a href="/ask-smriti" class="bottom-nav-item {% if request.path == '/ask-smriti' %}active{% endif %}">
+        <i class="bi bi-chat-dots"></i>
+        <span>Ask Smriti</span>
     </a>
 </nav>
