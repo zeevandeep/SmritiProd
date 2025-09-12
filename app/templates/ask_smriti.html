@@ -1101,12 +1101,7 @@
                     this.updateUI();
                 });
                 
-                this.chatInput.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        this.sendMessage();
-                    }
-                });
+                // Note: Enter key handling is now managed by ModeManager
                 
                 this.sendBtn.addEventListener('click', () => this.sendMessage());
                 
@@ -1136,8 +1131,12 @@
                 this.conversationToggle = document.getElementById('conversationToggle');
                 this.chatInput = document.getElementById('chatInput');
                 
+                // Store bound function references for proper event listener removal
+                this.boundJournalKeyHandler = this.handleJournalKeydown.bind(this);
+                
                 this.initializeToggle();
                 this.updateUI();
+                this.updateBehavior(); // Ensure initial mode behavior is set
             }
             
             initializeToggle() {
@@ -1196,24 +1195,29 @@
             setupJournalMode() {
                 // Override Enter key behavior for journal mode
                 this.chatInput.removeEventListener('keydown', this.app.originalKeyHandler);
-                this.chatInput.addEventListener('keydown', this.handleJournalKeydown.bind(this));
+                this.chatInput.addEventListener('keydown', this.boundJournalKeyHandler);
+                console.log('Journal mode text input activated');
             }
             
             setupConversationMode() {
                 // Restore original conversation behavior
-                this.chatInput.removeEventListener('keydown', this.handleJournalKeydown.bind(this));
+                this.chatInput.removeEventListener('keydown', this.boundJournalKeyHandler);
                 this.chatInput.addEventListener('keydown', this.app.originalKeyHandler);
+                console.log('Conversation mode text input activated');
             }
             
             handleJournalKeydown(e) {
+                console.log('Journal keydown detected:', e.key);
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
+                    console.log('Journal mode: Enter pressed, saving entry...');
                     this.saveJournalEntry();
                 }
             }
             
             async saveJournalEntry() {
                 const content = this.chatInput.value.trim();
+                console.log('Saving journal entry:', content);
                 if (!content) return;
                 
                 try {
