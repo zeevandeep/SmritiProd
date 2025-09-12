@@ -1,5 +1,6 @@
 """
 Journal API endpoints for direct entry saves without AI processing.
+Uses same conversation_id logic as conversation mode (30-minute timeout).
 """
 
 from typing import Dict, Any
@@ -13,6 +14,7 @@ from fastapi import Request
 from app.utils.jwt_utils import verify_access_token, verify_refresh_token
 from app.schemas.schemas import SessionCreate
 from app.repositories.session_repository import create_session
+from app.services.ask_smriti_service import AskSmritiService
 
 router = APIRouter()
 
@@ -60,10 +62,14 @@ async def save_journal_entry(
         # Get current user ID
         current_user_id = get_current_user_id(request)
         
-        # Create session data for journal entry
+        # Initialize AskSmritiService to generate conversation_id using same logic as conversation mode
+        ask_smriti_service = AskSmritiService(db, UUID(current_user_id))
+        conversation_id = ask_smriti_service.get_or_create_conversation_id()
+        
+        # Create session data for journal entry with conversation_id (30-minute timeout logic)
         session_data = SessionCreate(
             user_id=UUID(current_user_id),
-            conversation_id=None,  # Journal entries don't have conversation_id
+            conversation_id=conversation_id,  # Use same conversation_id logic as conversation mode
             duration_seconds=None,
             raw_transcript=journal_entry.content
         )
