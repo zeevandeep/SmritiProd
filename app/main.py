@@ -339,7 +339,7 @@ async def reflect_page(request: Request, db: Session = Depends(get_db)):
     display_name = user_profile.get('display_name') if user_profile else None
     
     # Page loads instantly - memory processing will be handled asynchronously via JavaScript
-    return templates.TemplateResponse("ask_smriti.html", {
+    return templates.TemplateResponse("reflect.html", {
         "request": request,
         "user_id": user_id,
         "display_name": display_name,
