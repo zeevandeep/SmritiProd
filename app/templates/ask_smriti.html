@@ -89,33 +89,38 @@
         .conversation-icon {
             display: inline-block;
             position: relative;
-            width: 20px;
-            height: 16px;
+            width: 28px;
+            height: 22px;
         }
 
         .conversation-icon::before,
         .conversation-icon::after {
             content: "";
             position: absolute;
-            border: 2px solid currentColor;
-            border-radius: 12px;
+            border: 2.5px solid currentColor;
+            border-radius: 14px;
             background: transparent;
         }
 
         .conversation-icon::before {
-            width: 14px;
-            height: 10px;
+            width: 18px;
+            height: 12px;
             top: 0;
             left: 0;
-            border-bottom-left-radius: 3px;
+            border-bottom-left-radius: 4px;
         }
 
         .conversation-icon::after {
-            width: 12px;
-            height: 8px;
-            top: 6px;
+            width: 15px;
+            height: 10px;
+            top: 8px;
             right: 0;
-            border-bottom-right-radius: 3px;
+            border-bottom-right-radius: 4px;
+        }
+
+        /* Increase journal icon size for consistency */
+        .toggle-btn i {
+            font-size: 18px;
         }
 
         .chat-messages {
