@@ -801,7 +801,7 @@
                     this.setState('RESPONDING', 'Getting response');
                     this.showTypingIndicator();
                     
-                    const response = await secureFetch('/api/v1/ask-smriti/chat', {
+                    const response = await secureFetch('/api/v1/reflect/chat', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',

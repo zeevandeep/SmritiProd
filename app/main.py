@@ -371,9 +371,9 @@ async def oauth_success(request: Request):
         "request": request
     })
 
-@app.get("/ask-smriti", response_class=HTMLResponse)
-async def ask_smriti_page(request: Request, db: Session = Depends(get_db)):
-    """Render the Ask Smriti chat page with auto-processing check."""
+@app.get("/reflect", response_class=HTMLResponse)
+async def reflect_page(request: Request, db: Session = Depends(get_db)):
+    """Render the Reflect chat page with auto-processing check."""
     # Check JWT authentication first, then fallback to session
     user_id = get_current_user_id(request)
     if not user_id:
