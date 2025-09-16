@@ -38,7 +38,8 @@
 }
 
 .bottom-nav-item.active i {
-    background-color: var(--nav-active-bg);
+    color: var(--header-color);
+    padding: 0;
 }
 
 .bottom-nav-item span {
@@ -53,8 +54,7 @@
 
 .bottom-nav-item.active {
     color: var(--header-color);
-    background-color: var(--nav-active-bg);
-    border-radius: 50%;
+    font-weight: 600;
 }
 
 /* Add bottom padding to body to prevent content from being hidden behind bottom nav */
