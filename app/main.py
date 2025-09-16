@@ -257,8 +257,8 @@ async def homepage(request: Request):
         user_id = request.session.get("user_id")
     
     if user_id:
-        # User is logged in, redirect to journal
-        return RedirectResponse(url="/journal", status_code=303)
+        # User is logged in, redirect to reflect
+        return RedirectResponse(url="/reflect", status_code=303)
     
     flashes = pop_flashes(request)
     return templates.TemplateResponse("login.html", {
@@ -266,55 +266,6 @@ async def homepage(request: Request):
         "flashes": flashes
     })
 
-@app.get("/journal", response_class=HTMLResponse)
-async def journal_page(request: Request, db: Session = Depends(get_db)):
-    """Render the voice journal interface."""
-    # Check JWT authentication first, then fallback to session
-    user_id = get_current_user_id(request)
-    if not user_id:
-        user_id = request.session.get('user_id')
-    
-    if not user_id:
-        flash(request, 'warning', 'Please log in to access the journal')
-        return RedirectResponse(url="/login", status_code=303)
-    
-    # Get user profile info
-    user_profile = get_user_profile_data(user_id, db)
-    display_name = user_profile.get('display_name') if user_profile else None
-    user_language = user_profile.get('language', 'en') if user_profile else 'en'
-    
-    # Get language name for display
-    language_names = {
-        'en': 'English', 'af': 'Afrikaans', 'ar': 'Arabic', 'hy': 'Armenian',
-        'az': 'Azerbaijani', 'be': 'Belarusian', 'bs': 'Bosnian',
-        'bg': 'Bulgarian', 'ca': 'Catalan', 'zh': 'Chinese', 'hr': 'Croatian',
-        'cs': 'Czech', 'da': 'Danish', 'nl': 'Dutch', 'et': 'Estonian',
-        'fi': 'Finnish', 'fr': 'French', 'gl': 'Galician', 'de': 'German',
-        'el': 'Greek', 'he': 'Hebrew', 'hi': 'Hindi', 'hu': 'Hungarian',
-        'is': 'Icelandic', 'id': 'Indonesian', 'it': 'Italian', 'ja': 'Japanese',
-        'kn': 'Kannada', 'kk': 'Kazakh', 'ko': 'Korean', 'lv': 'Latvian',
-        'lt': 'Lithuanian', 'mk': 'Macedonian', 'ms': 'Malay', 'mi': 'Maori',
-        'mr': 'Marathi', 'ne': 'Nepali', 'no': 'Norwegian', 'fa': 'Persian',
-        'pl': 'Polish', 'pt': 'Portuguese', 'ro': 'Romanian', 'ru': 'Russian',
-        'sr': 'Serbian', 'sk': 'Slovak', 'sl': 'Slovenian', 'es': 'Spanish',
-        'sw': 'Swahili', 'sv': 'Swedish', 'tl': 'Tagalog', 'ta': 'Tamil',
-        'th': 'Thai', 'tr': 'Turkish', 'uk': 'Ukrainian', 'ur': 'Urdu',
-        'vi': 'Vietnamese', 'cy': 'Welsh'
-    }
-    language_display_name = language_names.get(user_language, user_language)
-    
-    # Check if user is returning (has previous sessions)
-    sessions = get_user_sessions_data(user_id, db)
-    is_returning_user = len(sessions) > 0
-    
-    return templates.TemplateResponse("journal.html", {
-        "request": request,
-        "user_id": user_id,
-        "display_name": display_name,
-        "is_returning_user": is_returning_user,
-        "user_language": user_language,
-        "language_display_name": language_display_name
-    })
 
 @app.get("/entries", response_class=HTMLResponse)
 async def entries_page(request: Request, db: Session = Depends(get_db)):
@@ -494,7 +445,7 @@ async def login_post(request: Request, email: str = Form(...), password: str = F
             print(f"DEBUG: JWT tokens generated successfully")
             
             # Create response and set secure cookies using centralized utility
-            response = RedirectResponse(url="/journal", status_code=303)
+            response = RedirectResponse(url="/reflect", status_code=303)
             
             # Use centralized cookie utility
             set_auth_cookies(response, access_token, refresh_token)
@@ -582,7 +533,7 @@ async def signup_post(
         refresh_token = generate_refresh_token(str(user.id))
         
         # Create response and set secure cookies using centralized utility
-        response = RedirectResponse(url="/journal?welcome=true", status_code=303)
+        response = RedirectResponse(url="/reflect?welcome=true", status_code=303)
         
         # Use centralized cookie utility
         set_auth_cookies(response, access_token, refresh_token)
@@ -897,7 +848,7 @@ async def select_language_post(
         flash(request, 'success', f'Language preference set to {language_name}!')
         
         # Redirect to journal page with tour parameter for new users
-        return RedirectResponse(url="/journal?welcome=true", status_code=303)
+        return RedirectResponse(url="/reflect?welcome=true", status_code=303)
         
     except Exception as e:
         logger.error(f"Failed to update language preference: {e}")
