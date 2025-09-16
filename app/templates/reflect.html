@@ -1341,6 +1341,7 @@
                     
                     if (response.ok) {
                         this.chatInput.value = '';
+                        this.adjustTextareaHeight(); // Reset height to default after clearing
                         // Show "Journal Entry Saved" in chat area
                         this.app.addMessage('Journal Entry Saved', 'system');
                     } else {
