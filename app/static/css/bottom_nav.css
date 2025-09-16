@@ -36,9 +36,14 @@
     transition: all 0.3s ease;
 }
 
-.bottom-nav-item.active i {
-    color: var(--header-color);
-    padding: 0;
+.bottom-nav-item.active i,
+.bottom-nav .bottom-nav-item.active i,
+nav.bottom-nav .bottom-nav-item.active i {
+    color: var(--header-color) !important;
+    padding: 0 !important;
+    background: none !important;
+    background-color: transparent !important;
+    border-radius: 0 !important;
 }
 
 .bottom-nav-item span {
@@ -51,11 +56,15 @@
     text-decoration: none;
 }
 
-.bottom-nav-item.active {
-    color: var(--header-color);
-    font-weight: 600;
+.bottom-nav-item.active,
+.bottom-nav .bottom-nav-item.active,
+nav.bottom-nav .bottom-nav-item.active {
+    color: var(--header-color) !important;
+    font-weight: 600 !important;
     background: none !important;
+    background-color: transparent !important;
     border-radius: 0 !important;
+    padding: 8px 12px !important;
 }
 
 /* Add bottom padding to body to prevent content from being hidden behind bottom nav */
