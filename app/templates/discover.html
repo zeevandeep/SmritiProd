@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discover - Smriti</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/bottom_nav.css') }}">
+    <style>
+        /* Calm sky gradient background */
+        .sky-gradient {
+            background: linear-gradient(135deg, 
+                #e0f7ff 0%,
+                #bfdbfe 25%, 
+                #93c5fd 50%, 
+                #7dd3fc 75%, 
+                #0ea5e9 100%);
+            min-height: 100vh;
+        }
+        
+        /* Weekly insights section styling */
+        .insights-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        
+        /* Future features placeholder styling */
+        .future-feature {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(5px);
+            border: 2px dashed #94a3b8;
+        }
+        
+        /* Scroll behavior for vertical navigation */
+        .discover-container {
+            scroll-behavior: smooth;
+            overflow-y: auto;
+        }
+        
+        /* Section sizing for scroll navigation */
+        .feature-section {
+            min-height: 100vh;
+            padding-top: 2rem;
+            padding-bottom: 6rem; /* Account for bottom nav */
+        }
+
+        /* Loading spinner */
+        .loading-spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #0ea5e9;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Insight card styling */
+        .insight-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+    </style>
+</head>
+<body class="font-sans text-gray-800">
+    <div class="sky-gradient discover-container">
+        <!-- Weekly Insights Section -->
+        <section id="weekly-insights" class="feature-section">
+            <div class="container mx-auto px-4 py-8 max-w-4xl">
+                <!-- Header -->
+                <div class="text-center mb-8">
+                    <h1 class="text-4xl font-bold text-white mb-4">
+                        <i class="bi bi-compass text-sky-200"></i>
+                        Discover
+                    </h1>
+                    <p class="text-xl text-sky-100">
+                        Weekly insights from your journaling journey
+                    </p>
+                </div>
+
+                <!-- Weekly Insights Content -->
+                <div class="insights-section rounded-2xl p-8 shadow-xl">
+                    <div id="insights-content">
+                        <!-- Loading state -->
+                        <div id="insights-loading" class="text-center py-8">
+                            <div class="loading-spinner mx-auto mb-4"></div>
+                            <p class="text-gray-600">Checking for weekly insights...</p>
+                        </div>
+
+                        <!-- No insights state -->
+                        <div id="no-insights" class="text-center py-8 hidden">
+                            <i class="bi bi-calendar-week text-6xl text-sky-300 mb-4"></i>
+                            <h3 class="text-2xl font-semibold text-gray-700 mb-4">
+                                Weekly Insights Coming Soon
+                            </h3>
+                            <p class="text-gray-600 mb-6 max-w-2xl mx-auto leading-relaxed">
+                                Keep journaling! Weekly insights are generated every Sunday when you have enough journal entries. 
+                                Continue sharing your thoughts and reflections to unlock personalized insights about your journey.
+                            </p>
+                            <a href="/reflect" class="inline-flex items-center px-6 py-3 bg-sky-500 text-white font-medium rounded-lg hover:bg-sky-600 transition-colors">
+                                <i class="bi bi-chat mr-2"></i>
+                                Start Journaling
+                            </a>
+                        </div>
+
+                        <!-- Insights display -->
+                        <div id="insights-display" class="hidden">
+                            <div class="flex items-center justify-between mb-6">
+                                <h2 class="text-2xl font-bold text-gray-800">
+                                    <i class="bi bi-lightbulb text-yellow-500 mr-2"></i>
+                                    Your Weekly Insights
+                                </h2>
+                                <span id="insights-date" class="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full"></span>
+                            </div>
+                            
+                            <div id="insights-text" class="prose prose-lg max-w-none">
+                                <!-- Generated insights will be inserted here -->
+                            </div>
+                            
+                            <div class="mt-8 pt-6 border-t border-gray-200">
+                                <p class="text-sm text-gray-500 text-center">
+                                    <i class="bi bi-arrow-clockwise mr-1"></i>
+                                    New insights are generated every Sunday
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Error state -->
+                        <div id="insights-error" class="text-center py-8 hidden">
+                            <i class="bi bi-exclamation-triangle text-4xl text-orange-400 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-700 mb-2">
+                                Unable to Load Insights
+                            </h3>
+                            <p class="text-gray-600 mb-4">
+                                There was an issue loading your weekly insights. Please try again later.
+                            </p>
+                            <button onclick="loadWeeklyInsights()" class="px-4 py-2 bg-sky-500 text-white rounded-lg hover:bg-sky-600 transition-colors">
+                                <i class="bi bi-arrow-clockwise mr-2"></i>
+                                Try Again
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scroll indicator for future features -->
+                <div class="text-center mt-12">
+                    <p class="text-sky-100 mb-2">More features coming soon</p>
+                    <i class="bi bi-chevron-up text-2xl text-sky-200 animate-bounce"></i>
+                    <p class="text-sm text-sky-200">Scroll up to explore</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Future Features Section -->
+        <section id="future-features" class="feature-section">
+            <div class="container mx-auto px-4 py-8 max-w-4xl">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-white mb-4">
+                        <i class="bi bi-stars text-sky-200"></i>
+                        Coming Soon
+                    </h2>
+                    <p class="text-sky-100">
+                        Future features to enhance your self-discovery journey
+                    </p>
+                </div>
+
+                <!-- Feature placeholders -->
+                <div class="grid gap-6 md:grid-cols-2">
+                    <div class="future-feature rounded-xl p-6">
+                        <div class="text-center">
+                            <i class="bi bi-graph-up text-4xl text-gray-400 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-600 mb-2">
+                                Monthly Analytics
+                            </h3>
+                            <p class="text-gray-500">
+                                Deep insights into your emotional and cognitive patterns over time
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="future-feature rounded-xl p-6">
+                        <div class="text-center">
+                            <i class="bi bi-people text-4xl text-gray-400 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-600 mb-2">
+                                Community Insights
+                            </h3>
+                            <p class="text-gray-500">
+                                Anonymous, aggregated wisdom from the journaling community
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="future-feature rounded-xl p-6">
+                        <div class="text-center">
+                            <i class="bi bi-target text-4xl text-gray-400 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-600 mb-2">
+                                Goal Tracking
+                            </h3>
+                            <p class="text-gray-500">
+                                Track your personal growth goals and celebrate progress
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="future-feature rounded-xl p-6">
+                        <div class="text-center">
+                            <i class="bi bi-bookmark text-4xl text-gray-400 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-600 mb-2">
+                                Memory Highlights
+                            </h3>
+                            <p class="text-gray-500">
+                                AI-curated meaningful moments from your journal entries
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scroll indicator back to insights -->
+                <div class="text-center mt-12">
+                    <p class="text-sky-100 mb-2">Back to insights</p>
+                    <i class="bi bi-chevron-down text-2xl text-sky-200 animate-bounce"></i>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Include bottom navigation -->
+    {% include 'partials/bottom_nav.html' %}
+
+    <script>
+        // Load weekly insights on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadWeeklyInsights();
+        });
+
+        async function loadWeeklyInsights() {
+            const loadingEl = document.getElementById('insights-loading');
+            const noInsightsEl = document.getElementById('no-insights');
+            const displayEl = document.getElementById('insights-display');
+            const errorEl = document.getElementById('insights-error');
+
+            // Show loading state
+            loadingEl.classList.remove('hidden');
+            noInsightsEl.classList.add('hidden');
+            displayEl.classList.add('hidden');
+            errorEl.classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/v1/weekly-insights/{{ user_id }}', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    if (data.insights) {
+                        // Show insights
+                        document.getElementById('insights-text').innerHTML = data.insights.generated_text;
+                        document.getElementById('insights-date').textContent = 
+                            new Date(data.insights.generated_at).toLocaleDateString('en-US', {
+                                weekday: 'long',
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric'
+                            });
+                        
+                        loadingEl.classList.add('hidden');
+                        displayEl.classList.remove('hidden');
+                    } else {
+                        // No insights available
+                        loadingEl.classList.add('hidden');
+                        noInsightsEl.classList.remove('hidden');
+                    }
+                } else {
+                    throw new Error(data.detail || 'Failed to load insights');
+                }
+            } catch (error) {
+                console.error('Error loading weekly insights:', error);
+                loadingEl.classList.add('hidden');
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        // Smooth scroll behavior for navigation between sections
+        function scrollToSection(sectionId) {
+            document.getElementById(sectionId).scrollIntoView({
+                behavior: 'smooth'
+            });
+        }
+
+        // Handle scroll indicators
+        document.addEventListener('scroll', function() {
+            // Could add scroll-based animations or section highlighting here
+        });
+    </script>
+</body>
+</html>

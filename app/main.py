@@ -346,6 +346,28 @@ async def reflect_page(request: Request, db: Session = Depends(get_db)):
         "enable_async_processing": True  # Flag to enable async background processing
     })
 
+@app.get("/discover", response_class=HTMLResponse)
+async def discover_page(request: Request, db: Session = Depends(get_db)):
+    """Render the Discover page with weekly insights and future features."""
+    # Check JWT authentication first, then fallback to session
+    user_id = get_current_user_id(request)
+    if not user_id:
+        user_id = request.session.get('user_id')
+    
+    if not user_id:
+        flash(request, 'warning', 'Please log in to access Discover')
+        return RedirectResponse(url="/login", status_code=303)
+    
+    # Get user profile info
+    user_profile = get_user_profile_data(user_id, db)
+    display_name = user_profile.get('display_name') if user_profile else None
+    
+    return templates.TemplateResponse("discover.html", {
+        "request": request,
+        "user_id": user_id,
+        "display_name": display_name
+    })
+
 @app.get("/generate-reflection", response_class=HTMLResponse)
 async def generate_reflection_page(request: Request, db: Session = Depends(get_db)):
     """Show the manual reflection generation page."""
