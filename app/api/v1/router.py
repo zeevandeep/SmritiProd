@@ -6,7 +6,7 @@ This module defines the main router for the v1 API and includes all route module
 from fastapi import APIRouter
 
 from app.api.v1.routes import users, sessions, health, nodes, edges, reflections, audio, auth, google_oauth
-from app.api.v1 import ask_smriti, journal
+from app.api.v1 import ask_smriti, journal, weekly_insights
 
 # Create main v1 router with custom JSON response for proper timezone handling
 router = APIRouter()
@@ -22,4 +22,5 @@ router.include_router(reflections.router, prefix="/reflections", tags=["reflecti
 router.include_router(audio.router, prefix="/audio", tags=["audio"])
 router.include_router(ask_smriti.router, prefix="/reflect", tags=["reflect"])
 router.include_router(journal.router, prefix="/journal", tags=["journal"])
+router.include_router(weekly_insights.router, prefix="/weekly-insights", tags=["weekly-insights"])
 router.include_router(health.router, prefix="/health", tags=["health"])
