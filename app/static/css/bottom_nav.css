@@ -54,6 +54,8 @@
 .bottom-nav-item.active {
     color: var(--header-color);
     font-weight: 600;
+    background: none !important;
+    border-radius: 0 !important;
 }
 
 /* Add bottom padding to body to prevent content from being hidden behind bottom nav */
