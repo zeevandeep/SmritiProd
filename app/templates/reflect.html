@@ -1343,7 +1343,6 @@
                         this.chatInput.value = '';
                         // Show "Journal Entry Saved" in chat area
                         this.app.addMessage('Journal Entry Saved', 'system');
-                        this.showJournalSavedMessage();
                     } else {
                         console.error('Failed to save journal entry');
                     }
@@ -1352,14 +1351,6 @@
                 }
             }
             
-            showJournalSavedMessage() {
-                // Show brief confirmation message
-                const originalPlaceholder = this.chatInput.placeholder;
-                this.chatInput.placeholder = "Entry saved ✓";
-                setTimeout(() => {
-                    this.chatInput.placeholder = originalPlaceholder;
-                }, 2000);
-            }
             
             async saveJournalVoiceEntry(transcription) {
                 try {
@@ -1380,7 +1371,6 @@
                     if (response.ok) {
                         // Show "Journal Entry Saved" in chat area
                         this.app.addMessage('Journal Entry Saved', 'system');
-                        this.showJournalSavedMessage();
                         console.log('Journal voice entry saved successfully');
                     } else {
                         console.error('Failed to save journal voice entry');
