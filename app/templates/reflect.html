@@ -59,8 +59,17 @@
             transition: all 0.3s ease;
         }
 
+        /* Unselected button styling - more visible than default */
         .toggle-btn:not(.active) {
-            opacity: 0.5;
+            opacity: 1;
+            background-color: #F8F9FA !important;
+            border: 1px solid #D0D0D0 !important;
+            color: #495057 !important;
+        }
+
+        .toggle-btn:not(.active):hover {
+            background-color: #E9ECEF !important;
+            border-color: #ADB5BD !important;
         }
 
         .toggle-btn.active {
