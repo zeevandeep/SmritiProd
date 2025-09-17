@@ -305,7 +305,7 @@
             {% if can_generate_insight %}
                 <div class="activity-info eligible">
                     <strong>✨ Ready for this week's insight!</strong><br>
-                    You've journaled {{ activity_check.session_count }} times this week. 
+                    You've had {{ activity_check.conversation_count }} conversations with Smriti this week. 
                     <button class="btn btn-generate btn-sm mt-2" onclick="generateWeeklyInsight()">
                         Generate Weekly Insight
                     </button>
@@ -317,9 +317,9 @@
                 </div>
             {% else %}
                 <div class="activity-info not-eligible">
-                    <strong>📊 Keep journaling to unlock insights</strong><br>
-                    You have {{ activity_check.session_count }} entries this week. 
-                    Journal {{ activity_check.minimum_required - activity_check.session_count }} more times to generate your weekly insight.
+                    <strong>💬 Have more conversations to unlock insights</strong><br>
+                    You have {{ activity_check.conversation_count }} conversations this week. 
+                    Have {{ activity_check.minimum_required - activity_check.conversation_count }} more conversations with Smriti to generate your weekly insight.
                 </div>
             {% endif %}
             
@@ -331,11 +331,11 @@
                     </div>
                     <h3 class="empty-state-title">Your Journey Begins Here</h3>
                     <p class="empty-state-text">
-                        Weekly insights will appear here as you continue journaling. 
+                        Weekly insights will appear here as you continue having conversations with Smriti. 
                         These AI-powered reflections help you discover patterns in your thoughts and emotions.
                     </p>
                     <small class="text-muted">
-                        💡 Tip: Journal at least 3 times per week to unlock weekly insights
+                        💡 Tip: Have at least 2 conversations per week to unlock weekly insights
                     </small>
                 </div>
             {% endif %}

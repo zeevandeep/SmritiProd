@@ -77,15 +77,15 @@ def generate_weekly_insight(
     insight = service.create_insight(user_id)
     
     if insight is None:
-        # Check why creation failed
-        activity_check = service.check_journal_activity(user_id, service.get_week_start_date())
+        # Check why creation failed (Phase 2: conversation-based eligibility)
+        activity_check = service.check_conversation_activity(user_id, service.get_week_start_date())
         
         if not activity_check['eligible']:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
-                    "message": "Insufficient journal activity for weekly insight",
-                    "session_count": activity_check['session_count'],
+                    "message": "Insufficient conversation activity for weekly insight",
+                    "conversation_count": activity_check['conversation_count'],
                     "minimum_required": activity_check['minimum_required']
                 }
             )
@@ -117,7 +117,7 @@ def check_weekly_activity(
     current_user_id: str = Depends(get_current_user_from_jwt)
 ):
     """
-    Check if user has sufficient journal activity for weekly insight generation.
+    Check if user has sufficient conversation activity for weekly insight generation.
     
     Args:
         user_id: ID of the user
@@ -125,7 +125,7 @@ def check_weekly_activity(
         current_user_id: Authenticated user ID from JWT
         
     Returns:
-        Activity check results including eligibility and session count
+        Activity check results including eligibility and conversation count
         
     Raises:
         HTTPException: If access is denied
@@ -135,7 +135,7 @@ def check_weekly_activity(
     
     service = WeeklyInsightsService(db)
     week_start = service.get_week_start_date()
-    activity_check = service.check_journal_activity(user_id, week_start)
+    activity_check = service.check_conversation_activity(user_id, week_start)
     
     # Add insight existence check
     insight_exists = service.insight_exists_for_week(user_id, week_start)
