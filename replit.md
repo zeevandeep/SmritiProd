@@ -24,7 +24,7 @@ Preferred communication style: Simple, everyday language.
 - **Authentication**: Robust JWT-based authentication system with access/refresh tokens, secure HTTP-only cookies, and automatic token refresh. Google OAuth integration for seamless signup.
 - **Workflow**: All sessions created via Ask Smriti interface with unified processing flow. Conversation memory processor handles all session types and marks them as processed after creating memory anchors.
 - **Auto-Processing System**: NEW (September 2025) - Automatic memory anchor processing triggered when users access Ask Smriti. Intelligently checks cache status and unprocessed session availability to minimize redundant processing. Features cache-first approach with 30-minute conversation timeouts and user feedback indicators during processing.
-- **Weekly Insights Discovery**: NEW (September 2025) - Discover page featuring AI-generated weekly insights for active journalers (3+ entries per week). Phase 1 includes database schema, service layer, API endpoints, and responsive UI with empty states and manual generation capability.
+- **Weekly Insights Discovery**: NEW (September 2025) - Discover page featuring AI-generated weekly insights based on conversation patterns. Phase 1 completed database foundation and UI. Phase 2 COMPLETED (September 2025): Conversation-based eligibility (2+ unique conversation_ids per week), OpenAI GPT-5 integration generating insights from memory anchors, updated API endpoints and UI messaging.
 
 ### Feature Specifications
 - **Data Processing Pipeline**:
