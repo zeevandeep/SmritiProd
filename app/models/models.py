@@ -35,6 +35,7 @@ class User(Base):
     reflections = relationship("Reflection", back_populates="user")
     feedback = relationship("Feedback", back_populates="user")
     memory_anchors = relationship("MemoryAnchor", back_populates="user")
+    weekly_insights = relationship("WeeklyInsight", back_populates="user")
 
 
 class UserProfile(Base):
@@ -219,6 +220,29 @@ class MemoryAnchor(Base):
     
     # Relationships
     user = relationship("User", back_populates="memory_anchors")
+
+
+class WeeklyInsight(Base):
+    """AI-generated weekly insights based on user's journal activity."""
+    __tablename__ = "weekly_insights"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    week_start_date = Column(Date, nullable=False)  # Monday of the week this insight covers
+    insight_content = Column(Text, nullable=False)  # AI-generated weekly reflection
+    created_at = Column(DateTime, default=func.now())
+    is_encrypted = Column(Boolean, default=False)  # Track encryption status
+    
+    # Constraints
+    __table_args__ = (
+        # Ensure one insight per user per week
+        Index('idx_weekly_insights_user_week', 'user_id', 'week_start_date', unique=True),
+        Index('idx_weekly_insights_created_at', 'created_at'),
+        Index('idx_weekly_insights_user_id', 'user_id'),
+    )
+    
+    # Relationships
+    user = relationship("User", back_populates="weekly_insights")
 
 
 class MigrationError(Base):
