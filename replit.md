@@ -24,6 +24,7 @@ Preferred communication style: Simple, everyday language.
 - **Authentication**: Robust JWT-based authentication system with access/refresh tokens, secure HTTP-only cookies, and automatic token refresh. Google OAuth integration for seamless signup.
 - **Workflow**: All sessions created via Ask Smriti interface with unified processing flow. Conversation memory processor handles all session types and marks them as processed after creating memory anchors.
 - **Auto-Processing System**: NEW (September 2025) - Automatic memory anchor processing triggered when users access Ask Smriti. Intelligently checks cache status and unprocessed session availability to minimize redundant processing. Features cache-first approach with 30-minute conversation timeouts and user feedback indicators during processing.
+- **Weekly Insights Discovery**: NEW (September 2025) - Discover page featuring AI-generated weekly insights for active journalers (3+ entries per week). Phase 1 includes database schema, service layer, API endpoints, and responsive UI with empty states and manual generation capability.
 
 ### Feature Specifications
 - **Data Processing Pipeline**:
@@ -56,7 +57,7 @@ Preferred communication style: Simple, everyday language.
 - **Backend Framework**: FastAPI with Jinja2 templating, using a Flask proxy wrapper for WSGI compatibility (legacy, in deprecation).
 - **API Design**: RESTful API with versioned endpoints (`/api/v1/`).
 - **Deployment**: Gunicorn WSGI server.
-- **Database Schema**: Core tables include `users`, `user_profile`, `sessions`, `nodes`, `edges`, `reflections`, and `memory_anchors` (updated July 2025 with tags array and topics array for concrete real-world subjects).
+- **Database Schema**: Core tables include `users`, `user_profile`, `sessions`, `nodes`, `edges`, `reflections`, `memory_anchors` (updated July 2025 with tags array and topics array for concrete real-world subjects), and `weekly_insights` (added September 2025 for Discover page functionality with user activity eligibility and content encryption support).
 
 ## External Dependencies
 
