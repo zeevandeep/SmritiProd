@@ -70,20 +70,20 @@ class WeeklyInsightsService:
         """
         Check if user has sufficient conversation activity for the week.
         
-        New Phase 2 criteria: 2+ unique conversation_ids from Ask Smriti sessions
+        Phase 2 criteria: 2+ unique conversation_ids from ALL sessions (journal entries AND Ask Smriti conversations)
         
         Returns:
             Dict with 'eligible' bool and 'conversation_count' int
         """
         week_end = week_start + timedelta(days=6)  # Sunday
         
-        # Count unique conversation_ids for the week (Ask Smriti conversations only)
+        # Count unique conversation_ids for the week (both journal entries AND conversations)
         unique_conversations = (
             self.db.query(func.count(func.distinct(JournalSession.conversation_id)))
             .filter(
                 and_(
                     JournalSession.user_id == user_id,
-                    JournalSession.conversation_id.isnot(None),  # Only Ask Smriti conversations
+                    JournalSession.conversation_id.isnot(None),  # Any session with conversation_id
                     JournalSession.created_at >= week_start,
                     JournalSession.created_at < week_end + timedelta(days=1),
                     JournalSession.is_user_entry == True  # Only user entries, not AI responses
@@ -384,14 +384,14 @@ class WeeklyInsightsService:
         """
         last_week_start = self.get_week_start_date() - timedelta(days=7)
         
-        # Get users with sufficient conversation activity last week (Phase 2: 2+ unique conversations)
+        # Get users with sufficient conversation activity last week (Phase 2: 2+ unique conversations from ANY session type)
         users_with_activity = (
             self.db.query(JournalSession.user_id)
             .filter(
                 and_(
                     JournalSession.created_at >= last_week_start,
                     JournalSession.created_at < last_week_start + timedelta(days=7),
-                    JournalSession.conversation_id.isnot(None),  # Only Ask Smriti conversations
+                    JournalSession.conversation_id.isnot(None),  # Any session with conversation_id (journal + conversations)
                     JournalSession.is_user_entry == True
                 )
             )

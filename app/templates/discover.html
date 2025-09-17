@@ -305,7 +305,7 @@
             {% if can_generate_insight %}
                 <div class="activity-info eligible">
                     <strong>✨ Ready for this week's insight!</strong><br>
-                    You've had {{ activity_check.conversation_count }} conversations with Smriti this week. 
+                    You've had {{ activity_check.conversation_count }} unique conversations/journal sessions this week. 
                     <button class="btn btn-generate btn-sm mt-2" onclick="generateWeeklyInsight()">
                         Generate Weekly Insight
                     </button>
@@ -317,9 +317,9 @@
                 </div>
             {% else %}
                 <div class="activity-info not-eligible">
-                    <strong>💬 Have more conversations to unlock insights</strong><br>
-                    You have {{ activity_check.conversation_count }} conversations this week. 
-                    Have {{ activity_check.minimum_required - activity_check.conversation_count }} more conversations with Smriti to generate your weekly insight.
+                    <strong>💬 Keep journaling and chatting to unlock insights</strong><br>
+                    You have {{ activity_check.conversation_count }} unique conversation/journal sessions this week. 
+                    Create {{ activity_check.minimum_required - activity_check.conversation_count }} more sessions (journal entries or conversations) to generate your weekly insight.
                 </div>
             {% endif %}
             
@@ -331,11 +331,11 @@
                     </div>
                     <h3 class="empty-state-title">Your Journey Begins Here</h3>
                     <p class="empty-state-text">
-                        Weekly insights will appear here as you continue having conversations with Smriti. 
+                        Weekly insights will appear here as you continue journaling and chatting with Smriti. 
                         These AI-powered reflections help you discover patterns in your thoughts and emotions.
                     </p>
                     <small class="text-muted">
-                        💡 Tip: Have at least 2 conversations per week to unlock weekly insights
+                        💡 Tip: Create at least 2 unique conversation/journal sessions per week to unlock weekly insights
                     </small>
                 </div>
             {% endif %}
