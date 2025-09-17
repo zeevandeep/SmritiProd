@@ -26,6 +26,7 @@ from app.api.conversation_memory import router as conversation_memory_router
 from app.config import settings
 from app.db.database import init_db, get_db
 from app.repositories import user_repository
+from app.services.weekly_insights_service import WeeklyInsightsService
 from app.utils.jwt_utils import verify_access_token, verify_refresh_token, generate_access_token
 
 
@@ -344,6 +345,41 @@ async def reflect_page(request: Request, db: Session = Depends(get_db)):
         "user_id": user_id,
         "display_name": display_name,
         "enable_async_processing": True  # Flag to enable async background processing
+    })
+
+@app.get("/discover", response_class=HTMLResponse)
+async def discover_page(request: Request, db: Session = Depends(get_db)):
+    """Render the Discover page with weekly insights and future features."""
+    # Check JWT authentication first, then fallback to session
+    user_id = get_current_user_id(request)
+    if not user_id:
+        user_id = request.session.get('user_id')
+    
+    if not user_id:
+        flash(request, 'warning', 'Please log in to view your weekly insights')
+        return RedirectResponse(url="/login", status_code=303)
+    
+    # Get user profile info
+    user_profile = get_user_profile_data(user_id, db)
+    display_name = user_profile.get('display_name') if user_profile else None
+    
+    # Get weekly insights
+    insights_service = WeeklyInsightsService(db)
+    insights = insights_service.get_user_insights(uuid.UUID(user_id), limit=10)
+    
+    # Check if user can generate new insight
+    week_start = insights_service.get_week_start_date()
+    activity_check = insights_service.check_journal_activity(uuid.UUID(user_id), week_start)
+    insight_exists = insights_service.insight_exists_for_week(uuid.UUID(user_id), week_start)
+    can_generate_insight = activity_check['eligible'] and not insight_exists
+    
+    return templates.TemplateResponse("discover.html", {
+        "request": request,
+        "user_id": user_id,
+        "display_name": display_name,
+        "insights": insights,
+        "can_generate_insight": can_generate_insight,
+        "activity_check": activity_check
     })
 
 @app.get("/generate-reflection", response_class=HTMLResponse)
