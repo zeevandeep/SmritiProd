@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<!-- Navbar uses shared partial: navbar.html. No navbar CSS should exist here. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smriti - Discover</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="AI-powered emotional intelligence voice journaling app">
+    <meta name="theme-color" content="#4a5d6b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Smriti">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/static/manifest.json">
+    
+    <!-- PWA Icons -->
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/static/icon-512.png">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <!-- Shared CSS Variables -->
+    <link rel="stylesheet" href="/static/css/variables.css?v=7.0">
+    <!-- Shared Navbar Styles -->
+    <link rel="stylesheet" href="/static/css/navbar.css?v=7.0">
+    <!-- Bottom Navigation Styles -->
+    <link rel="stylesheet" href="/static/css/bottom_nav.css?v=7.0">
+    
+    <style>
+        html, body {
+            height: 100vh;
+            overflow: hidden;
+            scroll-behavior: auto !important;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            background: linear-gradient(135deg, #f8fafc 0%, #e9f1f7 100%);
+        }
+        
+        .scrollable-content {
+            height: calc(100vh - 140px);
+            overflow-y: auto;
+            padding-bottom: 20px;
+        }
+        
+        /* Prevent focus rings from causing scroll */
+        .scrollable-content *:focus {
+            scroll-margin: 0 !important;
+            scroll-padding: 0 !important;
+        }
+        
+        .container {
+            max-width: 800px;
+        }
+        
+        .discover-container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+        
+        @media (max-width: 768px) {
+            .discover-container {
+                padding: 0 10px;
+                margin: 15px auto;
+            }
+        }
+        
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px 0;
+        }
+        
+        .page-title {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+        
+        .page-subtitle {
+            font-size: 1rem;
+            color: #718096;
+            margin: 0;
+        }
+        
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 0 5px;
+        }
+        
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .insight-card {
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            background-color: #ffffff;
+            transition: transform 0.2s;
+            overflow: hidden;
+            padding: 20px;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        
+        .insight-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        
+        .insight-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .insight-week {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #4a5568;
+        }
+        
+        .insight-date {
+            font-size: 0.8rem;
+            color: #718096;
+        }
+        
+        .insight-content {
+            line-height: 1.7;
+            color: #2d3748;
+            white-space: pre-line;
+            text-align: justify;
+            hyphens: auto;
+            word-spacing: 0.05em;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin: 20px 0;
+        }
+        
+        .empty-state-icon {
+            font-size: 3rem;
+            color: #a0aec0;
+            margin-bottom: 20px;
+        }
+        
+        .empty-state-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+        
+        .empty-state-text {
+            color: #718096;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .activity-info {
+            background-color: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            font-size: 0.9rem;
+        }
+        
+        .activity-info.eligible {
+            background-color: #f0fff4;
+            border-color: #9ae6b4;
+        }
+        
+        .activity-info.not-eligible {
+            background-color: #fffaf0;
+            border-color: #feb2b2;
+        }
+        
+        .btn-generate {
+            background-color: #4299e1;
+            border-color: #4299e1;
+            color: white;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-generate:hover {
+            background-color: #3182ce;
+            border-color: #3182ce;
+            color: white;
+            transform: translateY(-1px);
+        }
+        
+        .btn-generate:disabled {
+            background-color: #a0aec0;
+            border-color: #a0aec0;
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .coming-soon {
+            text-align: center;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            margin: 30px 0;
+        }
+        
+        .coming-soon h3 {
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .coming-soon p {
+            margin: 0;
+            opacity: 0.9;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .page-title {
+                font-size: 1.75rem;
+            }
+            
+            .insight-card {
+                padding: 16px;
+            }
+            
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation bar -->
+    {% include 'partials/navbar.html' %}
+
+    <div class="scrollable-content">
+        <div class="discover-container">
+            <!-- Page Header -->
+            <div class="page-header">
+                <h1 class="page-title">Discover</h1>
+                <p class="page-subtitle">Explore insights and patterns from your journaling journey</p>
+            </div>
+            
+            <!-- Weekly Insights Section -->
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="bi bi-lightbulb"></i>
+                    Weekly Insights
+                </h2>
+            </div>
+            
+            {% if insights %}
+                <!-- Display existing insights -->
+                {% for insight in insights %}
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-week">
+                            Week of {{ insight.week_start_date.strftime('%B %d, %Y') }}
+                        </div>
+                        <div class="insight-date">
+                            {{ insight.created_at.strftime('%b %d') }}
+                        </div>
+                    </div>
+                    <div class="insight-content">{{ insight.insight_content }}</div>
+                </div>
+                {% endfor %}
+            {% endif %}
+            
+            <!-- Current Week Status -->
+            {% if can_generate_insight %}
+                <div class="activity-info eligible">
+                    <strong>✨ Ready for this week's insight!</strong><br>
+                    You've journaled {{ activity_check.session_count }} times this week. 
+                    <button class="btn btn-generate btn-sm mt-2" onclick="generateWeeklyInsight()">
+                        Generate Weekly Insight
+                    </button>
+                </div>
+            {% elif activity_check.eligible %}
+                <div class="activity-info">
+                    <strong>📝 Weekly insight already generated</strong><br>
+                    Your insight for this week is ready above.
+                </div>
+            {% else %}
+                <div class="activity-info not-eligible">
+                    <strong>📊 Keep journaling to unlock insights</strong><br>
+                    You have {{ activity_check.session_count }} entries this week. 
+                    Journal {{ activity_check.minimum_required - activity_check.session_count }} more times to generate your weekly insight.
+                </div>
+            {% endif %}
+            
+            <!-- Empty State for first-time users -->
+            {% if not insights %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="bi bi-compass"></i>
+                    </div>
+                    <h3 class="empty-state-title">Your Journey Begins Here</h3>
+                    <p class="empty-state-text">
+                        Weekly insights will appear here as you continue journaling. 
+                        These AI-powered reflections help you discover patterns in your thoughts and emotions.
+                    </p>
+                    <small class="text-muted">
+                        💡 Tip: Journal at least 3 times per week to unlock weekly insights
+                    </small>
+                </div>
+            {% endif %}
+            
+            <!-- Coming Soon Section -->
+            <div class="coming-soon">
+                <h3><i class="bi bi-stars"></i> More Features Coming Soon</h3>
+                <p>Mood patterns, growth tracking, and personalized recommendations</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    {% include 'partials/bottom_nav.html' %}
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/secureFetch.js"></script>
+    
+    <script>
+        async function generateWeeklyInsight() {
+            const button = document.querySelector('.btn-generate');
+            button.disabled = true;
+            button.innerHTML = '<i class="bi bi-hourglass-split"></i> Generating...';
+            
+            try {
+                const response = await secureFetch(`/api/v1/weekly-insights/generate/{{ user_id }}`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    // Reload page to show new insight
+                    window.location.reload();
+                } else {
+                    const error = await response.json();
+                    alert('Failed to generate insight: ' + (error.detail?.message || error.detail || 'Unknown error'));
+                    button.disabled = false;
+                    button.innerHTML = 'Generate Weekly Insight';
+                }
+            } catch (error) {
+                console.error('Error generating insight:', error);
+                alert('Failed to generate insight. Please try again.');
+                button.disabled = false;
+                button.innerHTML = 'Generate Weekly Insight';
+            }
+        }
+    </script>
+</body>
+</html>
