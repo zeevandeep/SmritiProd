@@ -422,7 +422,7 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
 
 def has_unprocessed_conversation_sessions(db: Session, user_id: UUID) -> bool:
     """
-    Check if a user has unprocessed Ask Smriti conversation sessions.
+    Check if a user has unprocessed conversation sessions (both user entries and AI responses).
     
     Args:
         db: Database session
@@ -436,8 +436,8 @@ def has_unprocessed_conversation_sessions(db: Session, user_id: UUID) -> bool:
         .filter(
             SessionModel.user_id == user_id,
             SessionModel.conversation_id.isnot(None),
-            SessionModel.is_processed == False,
-            SessionModel.is_user_entry == False  # Only check Smriti responses
+            SessionModel.is_processed == False
+            # Include both user entries AND AI responses for processing
         )
         .count()
     )
