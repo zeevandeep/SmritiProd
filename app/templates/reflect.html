@@ -32,12 +32,13 @@
         /* Page wrapper using CSS Grid for clean layout */
         .page-wrapper {
             display: grid;
-            grid-template-rows: auto 1fr;
+            grid-template-rows: 1fr;
             height: 100vh; /* Fallback */
             height: 100svh; /* Small viewport height fallback */
             height: 100dvh; /* Dynamic viewport height for mobile */
             min-height: 0;
-            /* Account for fixed bottom nav + safe area (reduced spacing) */
+            /* Account for fixed navbar at top + fixed bottom nav + safe area */
+            padding-top: 70px; /* Space for fixed navbar */
             padding-bottom: calc(60px + env(safe-area-inset-bottom));
         }
         
@@ -223,8 +224,8 @@
         .chat-input-container {
             background: var(--background-card);
             border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 10px; /* Reduced bottom margin */
+            padding: 16px;
+            margin-bottom: 5px; /* Minimal bottom margin */
             border: 1px solid var(--border-color);
             box-shadow: var(--shadow-light);
             position: relative; /* Remove sticky positioning */
@@ -403,11 +404,11 @@
     </style>
 </head>
 <body>
+    <!-- Fixed positioned navbar (outside grid) -->
+    {% include 'partials/navbar.html' %}
+    
     <div class="page-wrapper">
-        <!-- Grid Row 1: Navbar -->
-        {% include 'partials/navbar.html' %}
-
-        <!-- Grid Row 2: Main Content -->
+        <!-- Single grid row: Main Content -->
         <div class="chat-container">
         <!-- Chat Header -->
         <div class="chat-header">
