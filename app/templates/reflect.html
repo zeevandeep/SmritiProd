@@ -37,8 +37,8 @@
             height: 100svh; /* Small viewport height fallback */
             height: 100dvh; /* Dynamic viewport height for mobile */
             min-height: 0;
-            /* Account for fixed bottom nav + safe area */
-            padding-bottom: calc(80px + env(safe-area-inset-bottom));
+            /* Account for fixed bottom nav + safe area (reduced spacing) */
+            padding-bottom: calc(60px + env(safe-area-inset-bottom));
         }
         
         /* Override body padding from bottom_nav.css since we handle it in page-wrapper */
@@ -49,7 +49,7 @@
         .chat-container {
             max-width: 800px;
             margin: 0 auto;
-            padding: 20px 15px 0;
+            padding: 10px 15px 0;
             display: flex;
             flex-direction: column;
             min-height: 0; /* Allow shrinking */
@@ -224,6 +224,7 @@
             background: var(--background-card);
             border-radius: 12px;
             padding: 20px;
+            margin-bottom: 10px; /* Reduced bottom margin */
             border: 1px solid var(--border-color);
             box-shadow: var(--shadow-light);
             position: relative; /* Remove sticky positioning */
