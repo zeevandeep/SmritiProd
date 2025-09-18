@@ -21,14 +21,39 @@
     text-decoration: none;
     color: var(--nav-inactive);
     padding: 8px 12px;
-    border-radius: 0;
+    border-radius: 0 !important;
     transition: all 0.3s ease;
     min-width: 50px;
     flex: 1;
     font-size: 12px;
     font-weight: 400;
-    background: none;
-    border: none;
+    background: none !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.bottom-nav-item:hover {
+    color: var(--header-color);
+    text-decoration: none;
+    background: none !important;
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.bottom-nav-item:focus {
+    color: var(--nav-inactive);
+    text-decoration: none;
+    background: none !important;
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 
 .bottom-nav-item i {
@@ -54,14 +79,12 @@ nav.bottom-nav .bottom-nav-item.active i {
     line-height: 1;
 }
 
-.bottom-nav-item:hover {
-    color: var(--header-color);
-    text-decoration: none;
-}
 
 .bottom-nav-item.active,
 .bottom-nav .bottom-nav-item.active,
-nav.bottom-nav .bottom-nav-item.active {
+nav.bottom-nav .bottom-nav-item.active,
+.bottom-nav a.bottom-nav-item.active,
+a.bottom-nav-item.active {
     color: var(--header-color) !important;
     font-weight: 600 !important;
     background: none !important;
@@ -70,6 +93,33 @@ nav.bottom-nav .bottom-nav-item.active {
     padding: 8px 12px !important;
     border: none !important;
     box-shadow: none !important;
+    outline: none !important;
+}
+
+.bottom-nav-item.active:hover,
+.bottom-nav .bottom-nav-item.active:hover,
+nav.bottom-nav .bottom-nav-item.active:hover,
+.bottom-nav a.bottom-nav-item.active:hover,
+a.bottom-nav-item.active:hover {
+    background: none !important;
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.bottom-nav-item.active:focus,
+.bottom-nav .bottom-nav-item.active:focus,
+nav.bottom-nav .bottom-nav-item.active:focus,
+.bottom-nav a.bottom-nav-item.active:focus,
+a.bottom-nav-item.active:focus {
+    background: none !important;
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
 }
 
 /* Add bottom padding to body to prevent content from being hidden behind bottom nav */
