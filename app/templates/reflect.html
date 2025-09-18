@@ -803,9 +803,9 @@
                                 await window.modeManager.saveJournalVoiceEntry(data.transcribed_text);
                                 this.setState('IDLE', 'Journal entry saved');
                             } else {
-                                // Conversation mode: Normal flow
+                                // Conversation mode: Normal flow with voice response
                                 this.addMessage(data.transcribed_text, 'user');
-                                await this.sendToLLM(data.transcribed_text);
+                                await this.sendToLLM(data.transcribed_text, true);
                             }
                         } else {
                             console.log('Empty transcription, returning to listening');
@@ -821,7 +821,7 @@
             }
             
             // === LLM COMMUNICATION ===
-            async sendToLLM(message) {
+            async sendToLLM(message, useVoiceResponse = false) {
                 try {
                     this.setState('RESPONDING', 'Getting response');
                     this.showTypingIndicator();
@@ -844,8 +844,13 @@
                         this.hideTypingIndicator();
                         this.addMessage(data.response, 'assistant');
                         
-                        // Play TTS and return to listening
-                        await this.playTTS(data.response);
+                        // Only play TTS if input was via voice
+                        if (useVoiceResponse) {
+                            await this.playTTS(data.response);
+                        } else {
+                            // For text input, just return to IDLE state
+                            this.setState('IDLE', 'Text response complete');
+                        }
                         
                     } else {
                         throw new Error(`LLM request failed: ${response.status}`);
@@ -1036,7 +1041,7 @@
                 this.adjustTextareaHeight();
                 
                 this.addMessage(message, 'user');
-                await this.sendToLLM(message);
+                await this.sendToLLM(message, false);
             }
             
             // === MEMORY PROCESSING INITIALIZATION ===
