@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Ask Smriti - AI Journaling Companion</title>
     
     <!-- Bootstrap CSS -->
@@ -18,19 +18,43 @@
     <link rel="stylesheet" href="/static/css/bottom_nav.css?v=7.0">
 
     <style>
-        body {
+        /* Single-scroll architecture: eliminate nested scrollbars */
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
             background-color: var(--background-light);
             color: var(--text-primary);
             font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
         }
+        
+        /* Page wrapper using CSS Grid for clean layout */
+        .page-wrapper {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            height: 100vh; /* Fallback */
+            height: 100svh; /* Small viewport height fallback */
+            height: 100dvh; /* Dynamic viewport height for mobile */
+            min-height: 0;
+            /* Account for fixed bottom nav + safe area */
+            padding-bottom: calc(80px + env(safe-area-inset-bottom));
+        }
+        
+        /* Override body padding from bottom_nav.css since we handle it in page-wrapper */
+        body {
+            padding-bottom: 0 !important;
+        }
 
         .chat-container {
             max-width: 800px;
-            margin: 20px auto;
-            padding: 0 15px;
-            min-height: calc(100vh - 140px);
+            margin: 0 auto;
+            padding: 20px 15px 0;
             display: flex;
             flex-direction: column;
+            min-height: 0; /* Allow shrinking */
+            height: 100%; /* Take full grid area */
+            overflow: hidden; /* Prevent container scroll */
         }
 
         .chat-header {
@@ -149,16 +173,16 @@
         }
 
         .chat-messages {
-            flex: 1;
+            flex: 1; /* Take available space */
             background: var(--background-card);
             border-radius: 12px;
             padding: 20px;
             margin-bottom: 20px;
             border: 1px solid var(--border-color);
             box-shadow: var(--shadow-light);
-            min-height: 400px;
-            overflow-y: auto;
-            max-height: calc(100vh - 300px);
+            overflow-y: auto; /* Only scrollable area */
+            min-height: 0; /* Allow shrinking */
+            overscroll-behavior: contain; /* Prevent scroll chaining */
         }
 
         .message-bubble {
@@ -202,8 +226,8 @@
             padding: 20px;
             border: 1px solid var(--border-color);
             box-shadow: var(--shadow-light);
-            position: sticky;
-            bottom: 20px;
+            position: relative; /* Remove sticky positioning */
+            z-index: 10; /* Ensure input stays above messages */
         }
 
         .input-wrapper {
@@ -222,10 +246,11 @@
             resize: none;
             outline: none;
             transition: border-color 0.2s;
-            max-height: 120px;
-            overflow-y: auto;
+            max-height: 150px; /* Increased for better UX */
+            overflow-y: auto; /* Keep textarea scroll for long input */
             background: var(--background-card);
             color: var(--text-primary);
+            overflow-x: hidden; /* Prevent horizontal scroll */
         }
 
         .chat-input:focus {
@@ -353,13 +378,11 @@
         /* Mobile adjustments */
         @media (max-width: 768px) {
             .chat-container {
-                margin: 10px auto;
-                padding: 0 10px;
+                padding: 10px;
             }
 
             .chat-messages {
                 padding: 15px;
-                min-height: 300px;
             }
 
             .message-bubble {
@@ -379,10 +402,12 @@
     </style>
 </head>
 <body>
-    <!-- Include shared navbar -->
-    {% include 'partials/navbar.html' %}
+    <div class="page-wrapper">
+        <!-- Grid Row 1: Navbar -->
+        {% include 'partials/navbar.html' %}
 
-    <div class="chat-container">
+        <!-- Grid Row 2: Main Content -->
+        <div class="chat-container">
         <!-- Chat Header -->
         <div class="chat-header">
             <!-- Journal/Conversation Toggle -->
@@ -437,9 +462,10 @@
                 </div>
             </div>
         </div>
+        </div>
     </div>
 
-    <!-- Include shared bottom navigation -->
+    <!-- Fixed positioned bottom navigation (outside grid) -->
     {% include 'partials/bottom_nav.html' %}
 
     <!-- Bootstrap JS -->
