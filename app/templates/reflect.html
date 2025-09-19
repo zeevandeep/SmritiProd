@@ -1278,8 +1278,16 @@
                 const newHeight = Math.min(textarea.scrollHeight, 120);
                 textarea.style.height = newHeight + 'px';
                 
-                // Show/hide scrollbar based on content overflow
-                if (textarea.scrollHeight > textarea.clientHeight) {
+                // Calculate approximate single line height (row height + padding)
+                const computedStyle = window.getComputedStyle(textarea);
+                const lineHeight = parseInt(computedStyle.lineHeight) || 20;
+                const paddingTop = parseInt(computedStyle.paddingTop) || 0;
+                const paddingBottom = parseInt(computedStyle.paddingBottom) || 0;
+                const singleLineHeight = lineHeight + paddingTop + paddingBottom;
+                
+                // Only show scrollbar when content is significantly taller than one line
+                // AND when we're at the max height limit
+                if (textarea.scrollHeight > singleLineHeight * 1.8 && newHeight >= 120) {
                     textarea.classList.add('show-scroll');
                 } else {
                     textarea.classList.remove('show-scroll');
