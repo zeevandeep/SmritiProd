@@ -851,7 +851,10 @@
             // === LLM COMMUNICATION ===
             async sendToLLM(message, useVoiceResponse = false) {
                 try {
-                    this.setState('RESPONDING', 'Getting response');
+                    // Only change state to RESPONDING for voice input, not text input
+                    if (useVoiceResponse) {
+                        this.setState('RESPONDING', 'Getting response');
+                    }
                     this.showTypingIndicator();
                     
                     const response = await secureFetch('/api/v1/reflect/chat', {
@@ -886,7 +889,10 @@
                 } catch (error) {
                     console.error('LLM error:', error);
                     this.hideTypingIndicator();
-                    this.setState('LISTENING', 'LLM failed');
+                    // Only change state for voice input, not text input
+                    if (useVoiceResponse) {
+                        this.setState('LISTENING', 'LLM failed');
+                    }
                 }
             }
             
