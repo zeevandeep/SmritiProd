@@ -78,13 +78,22 @@ async def get_processing_status(
         ask_smriti_service = AskSmritiService(db, user_id)
         should_process = ask_smriti_service.should_trigger_memory_processing()
         
+        # Determine status for frontend compatibility
+        if has_cache:
+            status = "cache_ready"
+        elif should_process:
+            status = "processing_needed"
+        else:
+            status = "no_processing_needed"
+        
         return {
             "success": True,
             "user_id": str(user_id),
+            "status": status,  # Frontend expects this field name
             "processing_status": processing_status,
             "has_cached_memory": has_cache,
             "is_processing": is_processing,
-            "should_trigger_processing": should_process,
+            "needs_processing": should_process,  # Frontend expects this field name
             "ready_for_conversation": has_cache or not should_process
         }
         
