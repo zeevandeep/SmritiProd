@@ -198,7 +198,7 @@
                     window.location.href = '/select-language';
                 } else {
                     // Existing user: redirect to journal with welcome parameter for potential tour
-                    window.location.href = '/journal?welcome=true';
+                    window.location.href = '/reflect?welcome=true';
                 }
             }
         });
@@ -217,7 +217,7 @@
                             clearInterval(checkClosed);
                             // Give a small delay for cookies to be set, then redirect to journal
                             setTimeout(() => {
-                                window.location.href = '/journal';
+                                window.location.href = '/reflect';
                             }, 500);
                         }
                     }, 1000);
