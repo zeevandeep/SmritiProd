@@ -253,6 +253,39 @@
             background: var(--background-card);
             color: var(--text-primary);
             overflow-x: hidden; /* Prevent horizontal scroll */
+            /* Hide scrollbar by default, show only when needed */
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE and Edge */
+        }
+
+        /* Hide scrollbar for webkit browsers (Chrome, Safari) */
+        .chat-input::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+
+        /* Show scrollbar when text overflows (when scrollHeight > clientHeight) */
+        .chat-input.show-scroll {
+            scrollbar-width: thin; /* Firefox */
+            -ms-overflow-style: auto; /* IE and Edge */
+        }
+
+        .chat-input.show-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-input.show-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .chat-input.show-scroll::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+
+        .chat-input.show-scroll::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
         }
 
         .chat-input:focus {
@@ -1244,6 +1277,13 @@
                 textarea.style.height = 'auto';
                 const newHeight = Math.min(textarea.scrollHeight, 120);
                 textarea.style.height = newHeight + 'px';
+                
+                // Show/hide scrollbar based on content overflow
+                if (textarea.scrollHeight > textarea.clientHeight) {
+                    textarea.classList.add('show-scroll');
+                } else {
+                    textarea.classList.remove('show-scroll');
+                }
             }
         }
 
