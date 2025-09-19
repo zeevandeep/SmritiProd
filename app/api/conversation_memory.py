@@ -12,6 +12,7 @@ from app.services.conversation_memory_processor import (
     process_conversation_sessions_for_user,
     process_all_conversation_sessions
 )
+from app.services.processing_status_service import ProcessingStatusService
 # Create a local dependency since we don't have a centralized auth service
 from fastapi import HTTPException, Cookie
 from typing import Optional
@@ -40,6 +41,58 @@ def get_current_user_id(
     )
 
 router = APIRouter(prefix="/conversation-memory", tags=["conversation-memory"])
+
+
+@router.get("/processing-status/{user_id}")
+async def get_processing_status(
+    user_id: UUID,
+    current_user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Get streamlined processing status for memory anchor processing.
+    
+    Args:
+        user_id: Target user UUID
+        current_user_id: Current authenticated user UUID
+        db: Database session
+        
+    Returns:
+        Dict with status information
+    """
+    # Only allow users to check their own status
+    if current_user_id != user_id:
+        raise HTTPException(
+            status_code=403, 
+            detail="You can only check your own processing status"
+        )
+    
+    try:
+        # Get processing status from ProcessingStatusService
+        processing_status = ProcessingStatusService.get_processing_status(user_id)
+        has_cache = ProcessingStatusService.has_any_cached_memory_context(user_id)
+        is_processing = ProcessingStatusService.is_processing(user_id)
+        
+        # Check if we need processing
+        from app.services.ask_smriti_service import AskSmritiService
+        ask_smriti_service = AskSmritiService(db, user_id)
+        should_process = ask_smriti_service.should_trigger_memory_processing()
+        
+        return {
+            "success": True,
+            "user_id": str(user_id),
+            "processing_status": processing_status,
+            "has_cached_memory": has_cache,
+            "is_processing": is_processing,
+            "should_trigger_processing": should_process,
+            "ready_for_conversation": has_cache or not should_process
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to get processing status: {str(e)}"
+        )
 
 
 @router.post("/process/{user_id}")
@@ -343,64 +396,3 @@ async def _warm_memory_context_cache(user_id: UUID, db: Session):
         
     except Exception as e:
         logger.error(f"Cache warming failed for user {user_id}: {e}")
-
-
-@router.get("/processing-status/{user_id}")
-async def get_processing_status(
-    user_id: UUID,
-    current_user_id: UUID = Depends(get_current_user_id),
-    db: Session = Depends(get_db)
-) -> Dict[str, Any]:
-    """
-    Get current memory processing status for a user.
-    Used by frontend to check if background processing is complete.
-    
-    Args:
-        user_id: Target user UUID
-        current_user_id: Current authenticated user UUID
-        db: Database session
-        
-    Returns:
-        Dict with processing status and cache information
-    """
-    # Only allow users to check their own status
-    if current_user_id != user_id:
-        raise HTTPException(
-            status_code=403, 
-            detail="You can only check your own processing status"
-        )
-    
-    try:
-        from app.services.ask_smriti_service import AskSmritiService
-        
-        # Check cache status
-        has_cache = AskSmritiService.has_any_cached_memory_context(user_id)
-        
-        # Check if processing is still needed
-        ask_smriti_service = AskSmritiService(db, user_id)
-        should_process = ask_smriti_service.should_trigger_memory_processing()
-        
-        if has_cache:
-            status = "cache_ready"
-            message = "Memory context is cached and ready for conversations"
-        elif should_process:
-            status = "processing_needed"
-            message = "Background processing needed for optimal responses"
-        else:
-            status = "no_processing_needed"
-            message = "No memory processing required"
-        
-        return {
-            "success": True,
-            "user_id": str(user_id),
-            "status": status,
-            "has_cached_memory": has_cache,
-            "needs_processing": should_process,
-            "message": message
-        }
-        
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to get processing status: {str(e)}"
-        )
