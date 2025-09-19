@@ -1,7 +1,8 @@
 """
-Conversation Memory Anchor Processor
+Streamlined Memory Anchor Processor
 
-This service creates memory anchors from Ask Smriti conversation sessions.
+This service creates memory anchors from conversation sessions.
+Focuses solely on memory anchor creation for fast conversation context.
 Processes unprocessed session entries (is_processed=False) to build conversational memory anchors.
 """
 
@@ -22,6 +23,7 @@ from app.db.database import get_db
 from app.models.models import User, Session as SessionModel, MemoryAnchor
 from app.schemas.schemas import MemoryAnchorCreate
 from app.repositories.memory_anchor_repository import create_memory_anchor
+from app.services.processing_status_service import ProcessingStatusService
 from app.utils.openai_utils import generate_embeddings_batch, serialize_embedding, client
 from app.utils.encryption import decrypt_data, derive_user_key
 from app.config import settings
@@ -319,7 +321,13 @@ def generate_conversation_memory_anchor(chunk: Dict[str, Any], user_id: UUID) ->
 
 
 def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
-    """Process unprocessed Ask Smriti sessions for a specific user."""
+    """
+    Streamlined processing for memory anchors only.
+    Fast processing to get conversation context ready quickly.
+    """
+    # Set processing status
+    ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_PROCESSING)
+    
     try:
         # Step 0: Get unprocessed sessions ordered by timestamp
         unprocessed_sessions = db.query(SessionModel).filter(
@@ -331,9 +339,10 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         
         if not unprocessed_sessions:
             logger.info(f"No unprocessed sessions found for user {user_id}")
+            ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_COMPLETED)
             return 0
         
-        logger.info(f"Found {len(unprocessed_sessions)} unprocessed sessions for user {user_id}")
+        logger.info(f"Processing {len(unprocessed_sessions)} sessions for user {user_id} (memory anchors only)")
         
         # Step 1: Decrypt session entries
         user_key = derive_user_key(str(user_id))
@@ -342,8 +351,9 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         
         for session in unprocessed_sessions:
             try:
-                raw_transcript = session.raw_transcript if session.raw_transcript else ""
-                if session.is_encrypted and raw_transcript:
+                raw_transcript = getattr(session, 'raw_transcript', '') or ""
+                is_encrypted = getattr(session, 'is_encrypted', False)
+                if is_encrypted and raw_transcript:
                     decrypted_text = decrypt_data(raw_transcript, str(user_id))
                 else:
                     decrypted_text = raw_transcript
@@ -360,6 +370,7 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         
         if not decrypted_messages:
             logger.warning(f"No successfully decrypted messages for user {user_id}")
+            ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_COMPLETED)
             return 0
         
         # Step 2: Merge consecutive messages
@@ -370,8 +381,10 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         chunks = build_conversation_chunks(merged_messages)
         logger.info(f"Created {len(chunks)} conversation chunks")
         
-        # Step 4 & 5: Generate memory anchors from chunks
+        # Step 4 & 5: Generate memory anchors from chunks (PRIORITY: Fast processing)
         anchors_created = 0
+        session_ids = [session.id for session in unprocessed_sessions]
+        
         for chunk in chunks:
             anchor_data = generate_conversation_memory_anchor(chunk, user_id)
             if anchor_data:
@@ -404,18 +417,23 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     logger.error(f"Failed to create memory anchor: {e}")
                     continue
         
-        # Mark processed sessions as processed
+        # CRITICAL: Mark sessions as processed IMMEDIATELY for conversation readiness
         session_ids = [msg["id"] for msg in decrypted_messages]
         db.query(SessionModel).filter(SessionModel.id.in_(session_ids)).update(
             {"is_processed": True}, synchronize_session=False
         )
         db.commit()
         
-        logger.info(f"Created {anchors_created} conversation memory anchors for user {user_id}")
+        # Set processing status to completed and invalidate cache to force refresh
+        ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_COMPLETED)
+        ProcessingStatusService.invalidate_user_cache(user_id)
+        
+        logger.info(f"SUCCESS: Created {anchors_created} memory anchors for user {user_id}, sessions marked processed")
         return anchors_created
         
     except Exception as e:
         logger.error(f"Failed to process conversation sessions for user {user_id}: {e}")
+        ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_ERROR)
         db.rollback()
         return 0
 

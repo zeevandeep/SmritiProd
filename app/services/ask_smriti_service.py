@@ -18,6 +18,7 @@ from app.repositories.user_repository import get_user_profile
 from app.repositories.session_repository import create_session
 from app.schemas.schemas import SessionCreate
 from app.models.models import Session as SessionModel
+from app.services.processing_status_service import ProcessingStatusService
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -31,11 +32,6 @@ class AskSmritiService:
     # Conversation timeout: 30 minutes
     CONVERSATION_TIMEOUT_MINUTES = 30
     
-    # Class-level cache for memory anchors - shared across all instances
-    _memory_context_cache = {}  # Format: {cache_key: memory_context_string}
-    _cache_timestamps = {}      # Format: {cache_key: datetime}
-    _cache_cleanup_counter = 0  # For periodic cleanup
-    
     # Enhanced conversation history caching for faster responses
     _conversation_history_cache = {}  # Format: {conversation_id: conversation_messages}
     _conversation_cache_timestamps = {}  # Format: {conversation_id: datetime}
@@ -44,64 +40,13 @@ class AskSmritiService:
         self.db = db
         self.user_id = user_id if isinstance(user_id, UUID) else UUID(user_id)
     
-    @classmethod
-    def _get_cache_key(cls, user_id: UUID, conversation_id: UUID) -> str:
-        """Generate cache key for memory context."""
-        return f"{user_id}:{conversation_id}"
-    
-    @classmethod
-    def _is_cache_valid(cls, cache_key: str) -> bool:
-        """Check if cached memory context is still valid (not expired)."""
-        if cache_key not in cls._cache_timestamps:
-            return False
-        
-        cache_time = cls._cache_timestamps[cache_key]
-        timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
-        return cache_time > timeout_threshold
-    
-    @classmethod
-    def _cleanup_expired_cache(cls):
-        """Remove expired cache entries to prevent memory leaks."""
-        cls._cache_cleanup_counter += 1
-        
-        # Run cleanup every 10 requests to avoid overhead
-        if cls._cache_cleanup_counter % 10 != 0:
-            return
-        
-        timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
-        expired_keys = [
-            key for key, timestamp in cls._cache_timestamps.items()
-            if timestamp <= timeout_threshold
-        ]
-        
-        for key in expired_keys:
-            cls._cache_timestamps.pop(key, None)
-            cls._memory_context_cache.pop(key, None)
-        
-        if expired_keys:
-            logger.info(f"Cleaned up {len(expired_keys)} expired memory context cache entries")
-    
     def _get_cached_memory_context(self, conversation_id: UUID) -> Optional[str]:
-        """Get cached memory context if valid, None otherwise."""
-        cache_key = self._get_cache_key(self.user_id, conversation_id)
-        
-        if self._is_cache_valid(cache_key):
-            logger.debug(f"Using cached memory context for conversation {conversation_id}")
-            return self._memory_context_cache.get(cache_key)
-        
-        return None
+        """Get cached memory context using ProcessingStatusService."""
+        return ProcessingStatusService.get_cached_memory_context(self.user_id, conversation_id)
     
     def _cache_memory_context(self, conversation_id: UUID, memory_context: str):
-        """Cache memory context for the conversation."""
-        cache_key = self._get_cache_key(self.user_id, conversation_id)
-        
-        self._memory_context_cache[cache_key] = memory_context
-        self._cache_timestamps[cache_key] = datetime.utcnow()
-        
-        logger.debug(f"Cached memory context for conversation {conversation_id}")
-        
-        # Periodic cleanup
-        self._cleanup_expired_cache()
+        """Cache memory context using ProcessingStatusService."""
+        ProcessingStatusService.cache_memory_context(self.user_id, conversation_id, memory_context)
         
     def _get_cached_conversation_history(self, conversation_id: UUID) -> Optional[List[Dict[str, str]]]:
         """Get cached conversation history if valid, None otherwise."""
@@ -130,18 +75,8 @@ class AskSmritiService:
     
     @classmethod
     def has_any_cached_memory_context(cls, user_id: UUID) -> bool:
-        """Check if user has ANY cached memory contexts across all conversations."""
-        user_prefix = f"{user_id}:"
-        timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
-        
-        # Check if any cache entries exist for this user that are not expired
-        for cache_key, timestamp in cls._cache_timestamps.items():
-            if cache_key.startswith(user_prefix) and timestamp > timeout_threshold:
-                logger.debug(f"Found valid cached memory context for user {user_id}")
-                return True
-        
-        logger.debug(f"No valid cached memory contexts found for user {user_id}")
-        return False
+        """Check if user has ANY cached memory contexts using ProcessingStatusService."""
+        return ProcessingStatusService.has_any_cached_memory_context(user_id)
         
     def _get_memory_context_fast(self, conversation_id: UUID) -> tuple[str, list]:
         """
@@ -218,8 +153,8 @@ class AskSmritiService:
             .first()
         )
         
-        if recent_session and recent_session.conversation_id:
-            return recent_session.conversation_id
+        if recent_session and getattr(recent_session, 'conversation_id', None):
+            return getattr(recent_session, 'conversation_id')
         else:
             # Create new conversation
             return uuid4()
@@ -254,17 +189,21 @@ class AskSmritiService:
         conversation = []
         for session in sessions:
             # Decrypt content if encrypted
-            if session.is_encrypted and session.raw_transcript:
+            is_encrypted = getattr(session, 'is_encrypted', False)
+            raw_transcript = getattr(session, 'raw_transcript', '') or ""
+            
+            if is_encrypted and raw_transcript:
                 from app.utils.encryption import decrypt_data
                 try:
-                    content = decrypt_data(session.raw_transcript, str(self.user_id))
+                    content = decrypt_data(raw_transcript, str(self.user_id))
                 except Exception as e:
                     logger.warning(f"Failed to decrypt session {session.id}: {e}")
-                    content = session.raw_transcript
+                    content = raw_transcript
             else:
-                content = session.raw_transcript or ""
+                content = raw_transcript
             
-            role = "user" if session.is_user_entry else "assistant"
+            is_user_entry = getattr(session, 'is_user_entry', True)
+            role = "user" if is_user_entry else "assistant"
             conversation.append({
                 "role": role,
                 "content": content
