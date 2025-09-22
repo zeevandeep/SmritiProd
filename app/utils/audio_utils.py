@@ -17,11 +17,11 @@ from app.config import settings
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Initialize OpenAI client with extended timeout for 5+ minute audio files
+# Initialize OpenAI client with optimized timeout for faster responses
 client = OpenAI(
     api_key=settings.OPENAI_API_KEY,
-    timeout=420.0,  # 7 minutes timeout for OpenAI API calls (5 min audio + processing time)
-    max_retries=1   # Single retry to avoid excessive wait times
+    timeout=60.0,   # 60 seconds timeout for better performance (most audio is <5 minutes)
+    max_retries=2   # Two retries with exponential backoff for reliability
 )
 
 # Language script patterns for validation - OpenAI Whisper supported languages only
@@ -224,8 +224,8 @@ def transcribe_audio_with_language(audio_data: bytes, filename: str, language: O
                 logger.error(f"Transcription with language '{language}' failed: {e}")
                 result_with_language = None
         
-        # Second attempt: auto-detection (no language specified) - only if first attempt failed
-        if not result_with_language:
+        # Second attempt: auto-detection (no language specified) - only if first attempt failed or is very short
+        if not result_with_language or (result_with_language and len(result_with_language.strip()) < 10):
             try:
                 with open(temp_filepath, "rb") as audio_file:
                     response = client.audio.transcriptions.create(
@@ -238,6 +238,7 @@ def transcribe_audio_with_language(audio_data: bytes, filename: str, language: O
                 logger.error(f"Auto-detection transcription failed: {e}")
                 result_auto = None
         else:
+            # First attempt was successful and substantial, skip second attempt for performance
             result_auto = None
         
         # Choose the better result
