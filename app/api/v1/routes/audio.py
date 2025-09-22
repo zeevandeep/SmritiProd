@@ -126,6 +126,39 @@ async def transcribe_audio_file(
                 detail="Failed to transcribe audio - please try again"
             )
         
+        # Import the quality assessment function
+        from app.utils.audio_utils import assess_transcription_quality
+        
+        # Check transcription quality to detect question marks and poor audio
+        quality_check = assess_transcription_quality(
+            transcribed_text, 
+            user_language, 
+            duration_int
+        )
+        
+        # If quality is poor due to question marks or failure patterns, provide helpful feedback
+        if not quality_check['is_good_quality']:
+            reason = quality_check.get('reason', 'unknown')
+            
+            if reason in ['poor_audio_quality', 'whisper_failure_pattern']:
+                logger.warning(f"Poor transcription quality detected: {reason} - '{transcribed_text}'")
+                
+                # Provide user-friendly error message for poor audio quality
+                if '??' in transcribed_text or quality_check.get('question_mark_ratio', 0) > 0.3:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Audio quality too poor to transcribe clearly. Please try speaking more clearly, closer to the microphone, or in a quieter environment."
+                    )
+                
+                # For other failure patterns, suggest retrying
+                detected_pattern = quality_check.get('detected_pattern', '')
+                if detected_pattern:
+                    logger.warning(f"Whisper failure pattern '{detected_pattern}' detected")
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Unable to understand the audio clearly. Please try speaking again."
+                    )
+        
         logger.info(f"Transcription successful: '{transcribed_text[:100]}...' (duration: {duration_int}s)")
         return {
             "transcribed_text": transcribed_text,  # Fixed: frontend expects this field name

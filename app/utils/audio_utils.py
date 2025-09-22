@@ -62,6 +62,46 @@ def assess_transcription_quality(transcript: str, user_language: Optional[str] =
         }
     
     transcript = transcript.strip()
+    
+    # Check for question marks indicating poor transcription quality
+    question_mark_count = transcript.count('?')
+    total_chars = len(transcript.replace(' ', ''))
+    if total_chars > 0:
+        question_mark_ratio = question_mark_count / total_chars
+        # If more than 50% question marks, this is likely a transcription failure
+        if question_mark_ratio > 0.5:
+            logger.warning(f"High question mark ratio detected: {question_mark_ratio:.2f} ({question_mark_count}/{total_chars})")
+            return {
+                'is_good_quality': False,
+                'reason': 'poor_audio_quality',
+                'word_count': len(transcript.split()),
+                'character_count': len(transcript),
+                'script_match': False,
+                'question_mark_ratio': question_mark_ratio
+            }
+    
+    # Check for specific Whisper failure patterns
+    failure_patterns = [
+        '?? ?? ?? ??',  # Multiple question marks
+        '? ? ? ?',      # Spaced question marks
+        'thank you',    # Common Whisper fallback for unclear audio
+        'Thank you.',   # Another common fallback
+        'you'
+    ]
+    
+    transcript_lower = transcript.lower().strip()
+    for pattern in failure_patterns:
+        if transcript_lower == pattern.lower() or transcript_lower.startswith(pattern.lower()):
+            logger.warning(f"Whisper failure pattern detected: '{pattern}' in '{transcript}'")
+            return {
+                'is_good_quality': False,
+                'reason': 'whisper_failure_pattern',
+                'word_count': len(transcript.split()),
+                'character_count': len(transcript),
+                'script_match': False,
+                'detected_pattern': pattern
+            }
+    
     words = transcript.split()
     word_count = len(words)
     character_count = len(transcript)
