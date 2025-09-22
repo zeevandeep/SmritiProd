@@ -98,12 +98,29 @@ class AskSmritiService:
         cached_context = self._get_cached_memory_context(conversation_id)
         
         if cached_context is not None:
-            # Cache hit - get memory anchors for sources
+            # Cache hit - get memory anchors for sources (non-blocking)
             logger.debug(f"Memory context cache hit for conversation {conversation_id}")
             try:
-                # Quick timeout for memory anchors (don't block response)
-                memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
-                return cached_context, memory_anchors
+                # Quick, non-blocking call for memory anchors
+                import signal
+                
+                def timeout_handler(signum, frame):
+                    raise TimeoutError("Memory anchor retrieval timeout")
+                
+                # Set a 2-second timeout for memory anchor retrieval
+                signal.signal(signal.SIGALRM, timeout_handler)
+                signal.alarm(2)
+                
+                try:
+                    memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
+                    signal.alarm(0)  # Clear the alarm
+                    return cached_context, memory_anchors
+                except TimeoutError:
+                    logger.debug(f"Memory anchor retrieval timed out, proceeding without anchors")
+                    return cached_context, []
+                finally:
+                    signal.alarm(0)  # Ensure alarm is cleared
+                    
             except Exception as e:
                 logger.warning(f"Failed to get memory anchors quickly: {e}")
                 return cached_context, []
@@ -376,12 +393,22 @@ class AskSmritiService:
         return "\n\n".join(context_parts)
     
     def _build_transcript(self, conversation_history: List[Dict[str, str]]) -> str:
-        """Build transcript from conversation history."""
+        """Build transcript from conversation history, limited for performance."""
         if not conversation_history:
             return "This is the start of the conversation."
         
+        # Limit conversation history to last 20 exchanges for performance
+        # This prevents system prompts from growing too large
+        MAX_HISTORY_ITEMS = 20
+        recent_history = conversation_history[-MAX_HISTORY_ITEMS:] if len(conversation_history) > MAX_HISTORY_ITEMS else conversation_history
+        
         transcript_parts = []
-        for message in conversation_history:
+        
+        # Add indicator if history was truncated
+        if len(conversation_history) > MAX_HISTORY_ITEMS:
+            transcript_parts.append("...[earlier conversation history]...")
+        
+        for message in recent_history:
             role = message.get("role", "unknown")
             content = message.get("content", "")
             
