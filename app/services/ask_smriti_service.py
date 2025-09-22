@@ -37,9 +37,14 @@ class AskSmritiService:
     # Conversation timeout: 30 minutes
     CONVERSATION_TIMEOUT_MINUTES = 30
     
-    # Enhanced conversation history caching for faster responses
+    # Enhanced conversation history caching for faster responses - optimized
     _conversation_history_cache = {}  # Format: {conversation_id: conversation_messages}
     _conversation_cache_timestamps = {}  # Format: {conversation_id: datetime}
+    
+    # Cache optimization settings
+    _cache_access_count = 0
+    MAX_CACHE_SIZE = 100  # Maximum cached conversations
+    CLEANUP_FREQUENCY = 50  # Clean cache every N accesses
     
     def __init__(self, db: Session, user_id: UUID):
         self.db = db
@@ -66,10 +71,37 @@ class AskSmritiService:
         return None
     
     def _cache_conversation_history(self, conversation_id: UUID, conversation_history: List[Dict[str, str]]):
-        """Cache conversation history for faster subsequent access."""
+        """Cache conversation history for faster subsequent access with memory management."""
+        # Increment access counter and perform cleanup if needed
+        AskSmritiService._cache_access_count += 1
+        
+        if AskSmritiService._cache_access_count % self.CLEANUP_FREQUENCY == 0:
+            self._cleanup_old_cache_entries()
+        
         self._conversation_history_cache[conversation_id] = conversation_history.copy()
         self._conversation_cache_timestamps[conversation_id] = datetime.utcnow()
         logger.debug(f"Cached conversation history for {conversation_id} ({len(conversation_history)} messages)")
+        
+    def _cleanup_old_cache_entries(self):
+        """Clean up old cache entries to prevent memory bloat."""
+        try:
+            if len(self._conversation_history_cache) <= self.MAX_CACHE_SIZE:
+                return
+            
+            # Remove oldest entries beyond cache size limit
+            sorted_entries = sorted(
+                self._conversation_cache_timestamps.items(),
+                key=lambda x: x[1]  # Sort by timestamp
+            )
+            
+            entries_to_remove = len(sorted_entries) - self.MAX_CACHE_SIZE
+            for conversation_id, _ in sorted_entries[:entries_to_remove]:
+                self._conversation_history_cache.pop(conversation_id, None)
+                self._conversation_cache_timestamps.pop(conversation_id, None)
+                
+            logger.debug(f"Cleaned up {entries_to_remove} old cache entries")
+        except Exception as e:
+            logger.error(f"Error during cache cleanup: {e}")
     
     def _update_conversation_cache(self, conversation_id: UUID, new_message: Dict[str, str]):
         """Update cached conversation history with new message."""

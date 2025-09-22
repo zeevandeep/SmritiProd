@@ -93,18 +93,26 @@ async def transcribe_audio_file(
     file_size = len(file_content)
     
     # Enhanced validation to prevent phantom audio transcription
-    if file_size < 2000:  # Less than 2KB likely phantom audio
+    if file_size < 1500:  # Less than 1.5KB likely phantom audio (stricter)
         logger.warning(f"Audio file too small ({file_size} bytes), rejecting as phantom audio")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Audio file too small - please speak clearly into the microphone"
+            detail="Audio too short - please speak for at least 1-2 seconds"
         )
     
-    if file_size > 10000000:  # More than 10MB is suspicious
+    if file_size > 25000000:  # 25MB limit (Whisper API limit)
         logger.warning(f"Audio file too large ({file_size} bytes), rejecting")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Audio file too large"
+            detail="Audio file too large - please keep recordings under 3 minutes"
+        )
+    
+    # Audio format and quality preprocessing
+    if duration_int and duration_int < 1:  # Less than 1 second
+        logger.warning(f"Audio duration too short ({duration_int}s), likely phantom audio")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please speak for at least 1-2 seconds for clear transcription"
         )
     
     # Transcribe the audio with user's language preference
