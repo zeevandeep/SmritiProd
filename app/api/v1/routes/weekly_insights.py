@@ -145,3 +145,93 @@ def check_weekly_activity(
         "insight_exists": insight_exists,
         "can_generate": activity_check['eligible'] and not insight_exists
     }
+
+
+@router.post("/batch-generate", response_model=Dict[str, Any])
+def batch_generate_weekly_insights(
+    db: Session = Depends(get_db)
+):
+    """
+    Batch generate weekly insights for all eligible users.
+    
+    This endpoint is designed to be called by cron jobs and doesn't require authentication.
+    It processes all users who:
+    1. Had sufficient conversation activity last week (2+ unique conversations)
+    2. Don't already have an insight for that week
+    
+    Returns:
+        Statistics about the batch processing run including users processed,
+        insights created, and any errors encountered
+    """
+    import logging
+    import time
+    from datetime import timedelta
+    
+    logger = logging.getLogger(__name__)
+    logger.info("Starting batch weekly insights generation")
+    
+    start_time = time.time()
+    service = WeeklyInsightsService(db)
+    
+    stats = {
+        'users_processed': 0,
+        'insights_generated': 0,
+        'users_not_eligible': 0,
+        'users_already_have_insights': 0,
+        'processing_time': 0,
+        'errors': [],
+        'week_processed': str(service.get_week_start_date() - timedelta(days=7))  # Last week
+    }
+    
+    try:
+        # Get users needing insights (for last week)
+        users_needing_insights = service.get_users_needing_insights()
+        logger.info(f"Found {len(users_needing_insights)} users needing weekly insights")
+        
+        # Process each user
+        for user_id in users_needing_insights:
+            try:
+                # Generate insight for last week
+                last_week_start = service.get_week_start_date() - timedelta(days=7)
+                insight = service.create_insight(user_id, week_start=last_week_start)
+                
+                stats['users_processed'] += 1
+                
+                if insight:
+                    stats['insights_generated'] += 1
+                    logger.info(f"Generated weekly insight for user {user_id}")
+                else:
+                    stats['users_already_have_insights'] += 1
+                    logger.info(f"User {user_id} already has insight for week {last_week_start}")
+                    
+            except Exception as e:
+                error_msg = f"Failed to process user {user_id}: {str(e)}"
+                logger.error(error_msg)
+                stats['errors'].append(error_msg)
+                
+        stats['processing_time'] = time.time() - start_time
+        
+        logger.info(
+            f"Batch weekly insights generation completed: "
+            f"{stats['insights_generated']} insights generated for "
+            f"{stats['users_processed']} users in {stats['processing_time']:.2f} seconds"
+        )
+        
+        return {
+            "success": True,
+            "message": "Batch weekly insights generation completed",
+            "statistics": stats
+        }
+        
+    except Exception as e:
+        error_msg = f"Critical error in batch insights generation: {str(e)}"
+        logger.error(error_msg)
+        stats['errors'].append(error_msg)
+        stats['processing_time'] = time.time() - start_time
+        
+        return {
+            "success": False,
+            "message": "Batch weekly insights generation failed",
+            "error": error_msg,
+            "statistics": stats
+        }
