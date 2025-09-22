@@ -27,6 +27,7 @@ from app.config import settings
 from app.db.database import init_db, get_db
 from app.repositories import user_repository
 from app.services.weekly_insights_service import WeeklyInsightsService
+from app.services.scheduler_service import start_scheduler, stop_scheduler
 from app.utils.jwt_utils import verify_access_token, verify_refresh_token, generate_access_token
 
 
@@ -938,3 +939,12 @@ app.include_router(conversation_memory_router, prefix="/api")
 async def startup_event():
     """Initialize application at startup."""
     init_db()
+    # Start the background scheduler for automated tasks
+    start_scheduler()
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Clean up resources at shutdown."""
+    # Stop the background scheduler
+    stop_scheduler()
