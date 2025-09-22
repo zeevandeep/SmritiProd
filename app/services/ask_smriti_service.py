@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from uuid import UUID, uuid4
 from datetime import datetime, timedelta
 
-import openai
+import time
+from openai import OpenAI
 from app.config import settings
 from app.repositories.memory_anchor_repository import get_memory_anchors_by_user
 from app.repositories.user_repository import get_user_profile
@@ -23,8 +24,12 @@ from app.services.processing_status_service import ProcessingStatusService
 # Configure logging
 logger = logging.getLogger(__name__)
 
-# OpenAI configuration
-openai.api_key = settings.OPENAI_API_KEY
+# Initialize OpenAI client with optimized timeout for chat completions
+openai_client = OpenAI(
+    api_key=settings.OPENAI_API_KEY,
+    timeout=30.0,  # 30 seconds timeout for faster chat responses
+    max_retries=2  # Two retries with exponential backoff
+)
 
 class AskSmritiService:
     """Service for handling Ask Smriti conversational AI."""
@@ -270,17 +275,33 @@ class AskSmritiService:
             # Create adaptive system prompt based on memory context availability
             system_prompt = self._build_system_prompt(memory_context, transcript_so_far)
             
-            # Generate response using OpenAI with just the user's current message
+            # Generate response using OpenAI with optimized timeout and retry logic
             # The conversation history is already included in the system prompt
-            response = openai.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_message}
-                ],
-                temperature=0.7,
-                max_tokens=800
-            )
+            start_time = time.time()
+            try:
+                response = openai_client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_message}
+                    ],
+                    temperature=0.7,
+                    max_tokens=800
+                )
+                
+                elapsed_time = time.time() - start_time
+                logger.info(f"OpenAI chat completion completed in {elapsed_time:.2f} seconds")
+                
+            except Exception as e:
+                elapsed_time = time.time() - start_time
+                logger.error(f"OpenAI chat completion failed after {elapsed_time:.2f} seconds: {e}")
+                # Provide fallback response
+                ai_response = "I'm sorry, I'm having trouble connecting right now. Please try again in a moment."
+                return {
+                    "response": ai_response,
+                    "conversation_id": str(conversation_id),
+                    "sources_used": []
+                }
             
             ai_response = response.choices[0].message.content
             if ai_response:
