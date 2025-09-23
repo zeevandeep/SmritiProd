@@ -319,9 +319,28 @@
             border-color: #4299e1;
         }
 
+        .milestone.current {
+            background-color: #fed7d7;
+            border-color: #f56565;
+            box-shadow: 0 0 0 2px rgba(245, 101, 101, 0.3);
+            animation: pulse-current 2s infinite;
+        }
+
         .milestone.pending {
             background-color: #ffffff;
             border-color: #cbd5e0;
+        }
+
+        @keyframes pulse-current {
+            0% {
+                box-shadow: 0 0 0 2px rgba(245, 101, 101, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 0 4px rgba(245, 101, 101, 0.1);
+            }
+            100% {
+                box-shadow: 0 0 0 2px rgba(245, 101, 101, 0.3);
+            }
         }
 
         .progress-message {
@@ -403,8 +422,8 @@
                         <div class="progress-fill" style="width: {{ (activity_check.conversation_count / 2 * 100)|round }}%"></div>
                     </div>
                     <div class="progress-milestones">
-                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 1 else 'pending' }}"></div>
-                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else 'pending' }}"></div>
+                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 1 else ('current' if activity_check.conversation_count == 0 else 'pending') }}"></div>
+                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else ('current' if activity_check.conversation_count == 1 else 'pending') }}"></div>
                         <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else 'pending' }}"></div>
                     </div>
                 </div>
