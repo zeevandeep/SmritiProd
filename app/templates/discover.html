@@ -246,6 +246,90 @@
             opacity: 0.9;
         }
         
+        /* Progress Bar Styles */
+        .progress-container {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .progress-title {
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 0.95rem;
+        }
+
+        .progress-count {
+            font-weight: 700;
+            color: #4299e1;
+            font-size: 1.1rem;
+        }
+
+        .progress-bar-wrapper {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4299e1 0%, #3182ce 100%);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-milestones {
+            position: absolute;
+            top: -2px;
+            left: 0;
+            right: 0;
+            height: 12px;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 calc(16.66% - 6px);
+        }
+
+        .milestone {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid #e2e8f0;
+            background-color: #ffffff;
+            transition: all 0.3s ease;
+        }
+
+        .milestone.completed {
+            background-color: #4299e1;
+            border-color: #4299e1;
+        }
+
+        .milestone.pending {
+            background-color: #ffffff;
+            border-color: #cbd5e0;
+        }
+
+        .progress-message {
+            text-align: center;
+            font-size: 0.9rem;
+            padding-top: 5px;
+        }
+
         /* Responsive adjustments */
         @media (max-width: 768px) {
             .page-title {
@@ -260,6 +344,12 @@
                 flex-direction: column;
                 align-items: flex-start;
                 gap: 10px;
+            }
+            
+            .progress-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
             }
         }
     </style>
@@ -301,27 +391,41 @@
                 {% endfor %}
             {% endif %}
             
-            <!-- Current Week Status -->
-            {% if can_generate_insight %}
-                <div class="activity-info eligible">
-                    <strong>✨ Ready for this week's insight!</strong><br>
-                    You've had {{ activity_check.conversation_count }} unique conversations/journal sessions this week. 
-                    <button class="btn btn-generate btn-sm mt-2" onclick="generateWeeklyInsight()">
-                        Generate Weekly Insight
-                    </button>
+            <!-- Progress Bar for Journal Sessions -->
+            <div class="progress-container">
+                <div class="progress-header">
+                    <span class="progress-title">Journal for at least 2 days to unlock your weekly insights</span>
+                    <span class="progress-count">{{ activity_check.conversation_count }}/2</span>
                 </div>
-            {% elif activity_check.eligible %}
-                <div class="activity-info">
-                    <strong>📝 Weekly insight already generated</strong><br>
-                    Your insight for this week is ready above.
+                
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ (activity_check.conversation_count / 2 * 100)|round }}%"></div>
+                    </div>
+                    <div class="progress-milestones">
+                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 1 else 'pending' }}"></div>
+                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else 'pending' }}"></div>
+                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else 'pending' }}"></div>
+                    </div>
                 </div>
-            {% else %}
-                <div class="activity-info not-eligible">
-                    <strong>💬 Keep journaling and chatting to unlock insights</strong><br>
-                    You have {{ activity_check.conversation_count }} unique conversation/journal sessions this week. 
-                    Create {{ activity_check.minimum_required - activity_check.conversation_count }} more sessions (journal entries or conversations) to generate your weekly insight.
+                
+                <div class="progress-message">
+                    {% if activity_check.conversation_count >= 2 %}
+                        {% if can_generate_insight %}
+                            <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
+                            <button class="btn btn-generate btn-sm mt-2" onclick="generateWeeklyInsight()">
+                                Generate Weekly Insight
+                            </button>
+                        {% else %}
+                            <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
+                        {% endif %}
+                    {% elif activity_check.conversation_count == 1 %}
+                        <span class="text-warning">Almost there! Create 1 more session to unlock insights.</span>
+                    {% else %}
+                        <span class="text-muted">Start journaling or chatting to begin your weekly progress.</span>
+                    {% endif %}
                 </div>
-            {% endif %}
+            </div>
             
             <!-- Empty State for first-time users -->
             {% if not insights %}
