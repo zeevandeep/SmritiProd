@@ -47,14 +47,57 @@
         
         .scrollable-content {
             height: calc(100vh - 140px);
-            overflow-y: auto;
-            padding-bottom: 20px;
+            overflow: hidden;
+            position: relative;
         }
         
-        /* Prevent focus rings from causing scroll */
-        .scrollable-content *:focus {
-            scroll-margin: 0 !important;
-            scroll-padding: 0 !important;
+        /* Fluid Scroll Sections */
+        .scroll-section {
+            height: calc(100vh - 140px);
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding: 20px;
+            transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform: translateY(0);
+            overflow-y: auto;
+        }
+        
+        .scroll-section:not(.active) {
+            transform: translateY(100vh);
+        }
+        
+        .scroll-section.previous {
+            transform: translateY(-100vh);
+        }
+        
+        /* Scroll indicator */
+        .scroll-indicator {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .scroll-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.4);
+            transition: background-color 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .scroll-dot.active {
+            background-color: #4299e1;
         }
         
         .container {
@@ -63,8 +106,16 @@
         
         .discover-container {
             max-width: 600px;
-            margin: 20px auto;
+            margin: 0 auto;
             padding: 0 15px;
+            height: 100%;
+        }
+        
+        .section-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding-top: 20px;
         }
         
         @media (max-width: 768px) {
@@ -229,21 +280,53 @@
         
         .coming-soon {
             text-align: center;
-            padding: 40px 20px;
+            padding: 60px 20px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border-radius: 12px;
-            margin: 30px 0;
+            margin: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
         }
         
         .coming-soon h3 {
-            margin-bottom: 10px;
+            margin-bottom: 20px;
             font-weight: 600;
+            font-size: 2rem;
         }
         
         .coming-soon p {
             margin: 0;
             opacity: 0.9;
+            font-size: 1.1rem;
+        }
+        
+        .scroll-hint {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            40% {
+                transform: translateX(-50%) translateY(-10px);
+            }
+            60% {
+                transform: translateX(-50%) translateY(-5px);
+            }
         }
         
         /* Progress Bar Styles */
@@ -394,96 +477,113 @@
     {% include 'partials/navbar.html' %}
 
     <div class="scrollable-content">
-        <div class="discover-container">
-            
-            
-            {% if insights %}
-                <!-- Display existing insights -->
-                {% for insight in insights %}
-                <div class="insight-card">
-                    <div class="insight-header">
-                        <div class="insight-week">
-                            Week of {{ insight.week_start_date.strftime('%B %d, %Y') }}
+        <!-- Scroll Indicator -->
+        <div class="scroll-indicator">
+            <div class="scroll-dot active" data-section="0"></div>
+            <div class="scroll-dot" data-section="1"></div>
+        </div>
+        
+        <!-- Section 1: Main Content -->
+        <div class="scroll-section active" id="main-section">
+            <div class="discover-container">
+                <div class="section-content">
+                    {% if insights %}
+                        <!-- Display existing insights -->
+                        {% for insight in insights %}
+                        <div class="insight-card">
+                            <div class="insight-header">
+                                <div class="insight-week">
+                                    Week of {{ insight.week_start_date.strftime('%B %d, %Y') }}
+                                </div>
+                                <div class="insight-date">
+                                    {{ insight.created_at.strftime('%b %d') }}
+                                </div>
+                            </div>
+                            <div class="insight-content">{{ insight.insight_content }}</div>
                         </div>
-                        <div class="insight-date">
-                            {{ insight.created_at.strftime('%b %d') }}
+                        {% endfor %}
+                    {% endif %}
+                    
+                    <!-- Progress Bar for Journal Sessions -->
+                    <div class="progress-container">
+                        <div class="progress-section-header">
+                            <h3 class="progress-section-title">
+                                <i class="bi bi-lightbulb"></i>
+                                Weekly Insights
+                            </h3>
+                        </div>
+                        
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: {{ (activity_check.conversation_count / 2 * 100)|round }}%"></div>
+                            </div>
+                            <div class="progress-milestones">
+                                <div class="milestone {{ 'completed' if activity_check.conversation_count >= 1 else ('current' if activity_check.conversation_count == 0 else 'pending') }}"></div>
+                                <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else ('current' if activity_check.conversation_count == 1 else 'pending') }}"></div>
+                                <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else 'pending' }}"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="progress-message">
+                            {% if activity_check.conversation_count >= 2 %}
+                                {% if can_generate_insight %}
+                                    <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
+                                    <button class="btn btn-generate btn-sm mt-2" onclick="generateWeeklyInsight()">
+                                        Generate Weekly Insight
+                                    </button>
+                                {% else %}
+                                    <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
+                                {% endif %}
+                            {% elif activity_check.conversation_count == 1 %}
+                                <span class="text-warning">Almost there! Create 1 more session to unlock insights.</span>
+                            {% else %}
+                                <span class="text-muted">Start journaling or chatting for at least 2 days to unlock your weekly insights.</span>
+                            {% endif %}
                         </div>
                     </div>
-                    <div class="insight-content">{{ insight.insight_content }}</div>
-                </div>
-                {% endfor %}
-            {% endif %}
-            
-            <!-- Progress Bar for Journal Sessions -->
-            <div class="progress-container">
-                <div class="progress-section-header">
-                    <h3 class="progress-section-title">
-                        <i class="bi bi-lightbulb"></i>
-                        Weekly Insights
-                    </h3>
-                </div>
-                
-                <div class="progress-bar-wrapper">
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width: {{ (activity_check.conversation_count / 2 * 100)|round }}%"></div>
-                    </div>
-                    <div class="progress-milestones">
-                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 1 else ('current' if activity_check.conversation_count == 0 else 'pending') }}"></div>
-                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else ('current' if activity_check.conversation_count == 1 else 'pending') }}"></div>
-                        <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else 'pending' }}"></div>
-                    </div>
-                </div>
-                
-                <div class="progress-message">
-                    {% if activity_check.conversation_count >= 2 %}
-                        {% if can_generate_insight %}
-                            <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
-                            <button class="btn btn-generate btn-sm mt-2" onclick="generateWeeklyInsight()">
-                                Generate Weekly Insight
-                            </button>
-                        {% else %}
-                            <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
-                        {% endif %}
-                    {% elif activity_check.conversation_count == 1 %}
-                        <span class="text-warning">Almost there! Create 1 more session to unlock insights.</span>
+                    
+                    <!-- Last Week's Insight Section -->
+                    {% if last_week_data.insight %}
+                        <div class="insight-card">
+                            <div class="insight-header">
+                                <div class="insight-week">
+                                    Last Week ({{ last_week_data.last_week_start.strftime('%B %d') }} - {{ last_week_data.last_week_end.strftime('%B %d, %Y') }})
+                                </div>
+                                <div class="insight-date">
+                                    {{ last_week_data.insight.created_at.strftime('%b %d') }}
+                                </div>
+                            </div>
+                            <div class="insight-content">{{ last_week_data.insight.insight_content }}</div>
+                        </div>
                     {% else %}
-                        <span class="text-muted">Start journaling or chatting for at least 2 days to unlock your weekly insights.</span>
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <i class="bi bi-calendar-x"></i>
+                            </div>
+                            <h3 class="empty-state-title">No Insight for Last Week</h3>
+                            <p class="empty-state-text">
+                                There was no insight generated for the week of {{ last_week_data.last_week_start.strftime('%B %d') }} - {{ last_week_data.last_week_end.strftime('%B %d, %Y') }}.
+                            </p>
+                            <small class="text-muted">
+                                💡 Keep journaling consistently to unlock weekly insights
+                            </small>
+                        </div>
                     {% endif %}
                 </div>
             </div>
-            
-            <!-- Last Week's Insight Section -->
-            {% if last_week_data.insight %}
-                <div class="insight-card">
-                    <div class="insight-header">
-                        <div class="insight-week">
-                            Last Week ({{ last_week_data.last_week_start.strftime('%B %d') }} - {{ last_week_data.last_week_end.strftime('%B %d, %Y') }})
-                        </div>
-                        <div class="insight-date">
-                            {{ last_week_data.insight.created_at.strftime('%b %d') }}
-                        </div>
+        </div>
+        
+        <!-- Section 2: Coming Soon -->
+        <div class="scroll-section" id="coming-soon-section">
+            <div class="discover-container">
+                <div class="coming-soon">
+                    <h3><i class="bi bi-stars"></i> More Features Coming Soon</h3>
+                    <p>Mood patterns, growth tracking, and personalized recommendations</p>
+                    <div class="scroll-hint">
+                        <i class="bi bi-arrow-up"></i>
+                        Scroll up to go back
                     </div>
-                    <div class="insight-content">{{ last_week_data.insight.insight_content }}</div>
                 </div>
-            {% else %}
-                <div class="empty-state">
-                    <div class="empty-state-icon">
-                        <i class="bi bi-calendar-x"></i>
-                    </div>
-                    <h3 class="empty-state-title">No Insight for Last Week</h3>
-                    <p class="empty-state-text">
-                        There was no insight generated for the week of {{ last_week_data.last_week_start.strftime('%B %d') }} - {{ last_week_data.last_week_end.strftime('%B %d, %Y') }}.
-                    </p>
-                    <small class="text-muted">
-                        💡 Keep journaling consistently to unlock weekly insights
-                    </small>
-                </div>
-            {% endif %}
-            
-            <!-- Coming Soon Section -->
-            <div class="coming-soon">
-                <h3><i class="bi bi-stars"></i> More Features Coming Soon</h3>
-                <p>Mood patterns, growth tracking, and personalized recommendations</p>
             </div>
         </div>
     </div>
@@ -496,6 +596,137 @@
     <script src="/static/js/secureFetch.js"></script>
     
     <script>
+        // Fluid Scroll Implementation
+        class FluidScroll {
+            constructor() {
+                this.currentSection = 0;
+                this.sections = document.querySelectorAll('.scroll-section');
+                this.dots = document.querySelectorAll('.scroll-dot');
+                this.isAnimating = false;
+                this.touchStartY = 0;
+                this.touchEndY = 0;
+                this.scrollThreshold = 50;
+                
+                this.bindEvents();
+            }
+            
+            bindEvents() {
+                // Wheel events for desktop
+                document.addEventListener('wheel', this.handleWheel.bind(this), { passive: false });
+                
+                // Touch events for mobile
+                document.addEventListener('touchstart', this.handleTouchStart.bind(this), { passive: true });
+                document.addEventListener('touchend', this.handleTouchEnd.bind(this), { passive: false });
+                
+                // Keyboard navigation
+                document.addEventListener('keydown', this.handleKeyDown.bind(this));
+                
+                // Dot navigation
+                this.dots.forEach((dot, index) => {
+                    dot.addEventListener('click', () => this.goToSection(index));
+                });
+            }
+            
+            handleWheel(e) {
+                if (this.isAnimating) {
+                    e.preventDefault();
+                    return;
+                }
+                
+                const delta = e.deltaY;
+                
+                if (Math.abs(delta) > 10) { // Threshold to prevent accidental scrolls
+                    e.preventDefault();
+                    
+                    if (delta > 0) {
+                        // Scrolling down - go to next section
+                        this.goToSection(this.currentSection + 1);
+                    } else {
+                        // Scrolling up - go to previous section
+                        this.goToSection(this.currentSection - 1);
+                    }
+                }
+            }
+            
+            handleTouchStart(e) {
+                this.touchStartY = e.touches[0].clientY;
+            }
+            
+            handleTouchEnd(e) {
+                if (this.isAnimating) {
+                    e.preventDefault();
+                    return;
+                }
+                
+                this.touchEndY = e.changedTouches[0].clientY;
+                const diffY = this.touchStartY - this.touchEndY;
+                
+                if (Math.abs(diffY) > this.scrollThreshold) {
+                    e.preventDefault();
+                    
+                    if (diffY > 0) {
+                        this.goToSection(this.currentSection + 1); // Swipe up
+                    } else {
+                        this.goToSection(this.currentSection - 1); // Swipe down
+                    }
+                }
+            }
+            
+            handleKeyDown(e) {
+                if (this.isAnimating) return;
+                
+                switch(e.key) {
+                    case 'ArrowDown':
+                    case 'PageDown':
+                        e.preventDefault();
+                        this.goToSection(this.currentSection + 1);
+                        break;
+                    case 'ArrowUp':
+                    case 'PageUp':
+                        e.preventDefault();
+                        this.goToSection(this.currentSection - 1);
+                        break;
+                    case 'Home':
+                        e.preventDefault();
+                        this.goToSection(0);
+                        break;
+                    case 'End':
+                        e.preventDefault();
+                        this.goToSection(this.sections.length - 1);
+                        break;
+                }
+            }
+            
+            goToSection(targetSection) {
+                if (targetSection < 0 || targetSection >= this.sections.length || this.isAnimating) {
+                    return;
+                }
+                
+                this.isAnimating = true;
+                
+                // Update sections
+                this.sections[this.currentSection].classList.remove('active');
+                this.sections[targetSection].classList.add('active');
+                
+                // Update dots
+                this.dots[this.currentSection].classList.remove('active');
+                this.dots[targetSection].classList.add('active');
+                
+                this.currentSection = targetSection;
+                
+                // Reset animation lock after transition
+                setTimeout(() => {
+                    this.isAnimating = false;
+                }, 800);
+            }
+        }
+        
+        // Initialize fluid scroll when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new FluidScroll();
+        });
+        
+        // Weekly insight generation function
         async function generateWeeklyInsight() {
             const button = document.querySelector('.btn-generate');
             button.disabled = true;
