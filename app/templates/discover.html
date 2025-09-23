@@ -255,6 +255,22 @@
             margin: 15px 0;
         }
 
+        .progress-section-header {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .progress-section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
         .progress-header {
             display: flex;
             justify-content: space-between;
@@ -412,8 +428,14 @@
             
             <!-- Progress Bar for Journal Sessions -->
             <div class="progress-container">
+                <div class="progress-section-header">
+                    <h3 class="progress-section-title">
+                        <i class="bi bi-lightbulb"></i>
+                        Weekly Insights
+                    </h3>
+                </div>
                 <div class="progress-header">
-                    <span class="progress-title">Weekly Insights - Journal for at least 2 days to unlock your weekly insights</span>
+                    <span class="progress-title">Journal for at least 2 days to unlock your weekly insights</span>
                     <span class="progress-count">{{ activity_check.conversation_count }}/2</span>
                 </div>
                 
