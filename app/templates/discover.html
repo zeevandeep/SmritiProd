@@ -452,19 +452,30 @@
                 </div>
             </div>
             
-            <!-- Empty State for first-time users -->
-            {% if not insights %}
+            <!-- Last Week's Insight Section -->
+            {% if last_week_data.insight %}
+                <div class="insight-card">
+                    <div class="insight-header">
+                        <div class="insight-week">
+                            Last Week ({{ last_week_data.last_week_start.strftime('%B %d') }} - {{ last_week_data.last_week_end.strftime('%B %d, %Y') }})
+                        </div>
+                        <div class="insight-date">
+                            {{ last_week_data.insight.created_at.strftime('%b %d') }}
+                        </div>
+                    </div>
+                    <div class="insight-content">{{ last_week_data.insight.insight_content }}</div>
+                </div>
+            {% else %}
                 <div class="empty-state">
                     <div class="empty-state-icon">
-                        <i class="bi bi-compass"></i>
+                        <i class="bi bi-calendar-x"></i>
                     </div>
-                    <h3 class="empty-state-title">Your Journey Begins Here</h3>
+                    <h3 class="empty-state-title">No Insight for Last Week</h3>
                     <p class="empty-state-text">
-                        Weekly insights will appear here as you continue journaling and chatting with Smriti. 
-                        These AI-powered reflections help you discover patterns in your thoughts and emotions.
+                        There was no insight generated for the week of {{ last_week_data.last_week_start.strftime('%B %d') }} - {{ last_week_data.last_week_end.strftime('%B %d, %Y') }}.
                     </p>
                     <small class="text-muted">
-                        💡 Tip: Create at least 2 unique conversation/journal sessions per week to unlock weekly insights
+                        💡 Keep journaling consistently to unlock weekly insights
                     </small>
                 </div>
             {% endif %}

@@ -161,6 +161,58 @@ class WeeklyInsightsService:
         
         return response_insights
     
+    def get_last_week_insight(self, user_id: UUID) -> Dict[str, Any]:
+        """
+        Get last week's insight for a user.
+        
+        Args:
+            user_id: User UUID
+            
+        Returns:
+            Dict with insight data or None if no insight exists, plus last week dates
+        """
+        # Calculate last week's start date
+        last_week_start = self.get_week_start_date() - timedelta(days=7)
+        last_week_end = last_week_start + timedelta(days=6)
+        
+        # Try to find insight for last week
+        insight = (
+            self.db.query(WeeklyInsight)
+            .filter(
+                and_(
+                    WeeklyInsight.user_id == user_id,
+                    WeeklyInsight.week_start_date == last_week_start
+                )
+            )
+            .first()
+        )
+        
+        result = {
+            'last_week_start': last_week_start,
+            'last_week_end': last_week_end,
+            'insight': None
+        }
+        
+        if insight:
+            # Decrypt content if needed
+            content = insight.insight_content
+            if insight.is_encrypted:
+                try:
+                    content = decrypt_data(content, str(user_id))
+                except Exception as e:
+                    logger.error(f"Failed to decrypt last week insight {insight.id}: {e}")
+                    content = "Unable to decrypt insight content"
+            
+            result['insight'] = {
+                'id': insight.id,
+                'user_id': insight.user_id,
+                'week_start_date': insight.week_start_date,
+                'insight_content': content,
+                'created_at': insight.created_at
+            }
+        
+        return result
+    
     def get_weekly_memory_anchors(self, user_id: UUID, week_start: date) -> List[MemoryAnchor]:
         """
         Get memory anchors created from the target week's conversations.

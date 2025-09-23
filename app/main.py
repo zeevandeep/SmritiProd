@@ -374,13 +374,17 @@ async def discover_page(request: Request, db: Session = Depends(get_db)):
     insight_exists = insights_service.insight_exists_for_week(uuid.UUID(user_id), week_start)
     can_generate_insight = activity_check['eligible'] and not insight_exists
     
+    # Get last week's insight data
+    last_week_data = insights_service.get_last_week_insight(uuid.UUID(user_id))
+    
     return templates.TemplateResponse("discover.html", {
         "request": request,
         "user_id": user_id,
         "display_name": display_name,
         "insights": insights,
         "can_generate_insight": can_generate_insight,
-        "activity_check": activity_check
+        "activity_check": activity_check,
+        "last_week_data": last_week_data
     })
 
 @app.get("/generate-reflection", response_class=HTMLResponse)
