@@ -343,6 +343,8 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
             return 0
         
         logger.info(f"Processing {len(unprocessed_sessions)} sessions for user {user_id} (memory anchors only)")
+        for session in unprocessed_sessions:
+            logger.debug(f"Found unprocessed session: id={session.id}, conversation_id={session.conversation_id}, is_user_entry={session.is_user_entry}")
         
         # Step 1: Decrypt session entries
         user_key = derive_user_key(str(user_id))
@@ -419,6 +421,10 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         
         # CRITICAL: Mark sessions as processed IMMEDIATELY for conversation readiness
         session_ids = [msg["id"] for msg in decrypted_messages]
+        logger.info(f"Marking {len(session_ids)} sessions as processed for user {user_id}")
+        for session_id in session_ids:
+            logger.debug(f"Session {session_id} marked as processed")
+        
         db.query(SessionModel).filter(SessionModel.id.in_(session_ids)).update(
             {"is_processed": True}, synchronize_session=False
         )
