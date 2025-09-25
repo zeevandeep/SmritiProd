@@ -63,6 +63,22 @@ async def chat_with_smriti(
         # Initialize Ask Smriti service
         ask_smriti_service = AskSmritiService(db, UUID(current_user_id))
         
+        # Manual memory processing trigger (backup for auto-processing)
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        try:
+            if ask_smriti_service.should_trigger_memory_processing():
+                from app.services.conversation_memory_processor import process_conversation_sessions_for_user
+                logger.info(f"Manual trigger: Starting memory anchor processing for user {current_user_id}")
+                
+                # Run processing in background
+                anchors_created = process_conversation_sessions_for_user(db, UUID(current_user_id))
+                logger.info(f"Manual trigger: Created {anchors_created} memory anchors for user {current_user_id}")
+        except Exception as e:
+            # Don't block conversation if memory processing fails
+            logger.error(f"Manual memory processing failed for user {current_user_id}: {e}")
+        
         # Convert conversation_id to UUID if provided
         conversation_id = None
         if chat_message.conversation_id:

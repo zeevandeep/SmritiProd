@@ -168,14 +168,7 @@ class AskSmritiService:
     
     def should_trigger_memory_processing(self) -> bool:
         """Determine if memory anchor processing should be triggered for this user."""
-        # Check condition 1: No cached memory contexts exist
-        has_cache = self.has_any_cached_memory_context(self.user_id)
-        
-        if has_cache:
-            logger.debug(f"User {self.user_id} has cached memory contexts, skipping processing")
-            return False
-        
-        # Check condition 2: User has unprocessed Ask Smriti sessions
+        # Check condition 1: User has unprocessed Ask Smriti sessions
         from app.services.conversation_memory_processor import has_unprocessed_conversation_sessions
         has_unprocessed = has_unprocessed_conversation_sessions(self.db, self.user_id)
         
@@ -183,7 +176,14 @@ class AskSmritiService:
             logger.debug(f"User {self.user_id} has no unprocessed conversations, skipping processing")
             return False
         
-        logger.info(f"Memory processing triggered for user {self.user_id} - no cache and has unprocessed sessions")
+        # Check condition 2: Cache status for optimization (but don't block processing)
+        has_cache = self.has_any_cached_memory_context(self.user_id)
+        
+        if has_cache:
+            logger.info(f"Memory processing triggered for user {self.user_id} - has unprocessed sessions, will refresh cache")
+        else:
+            logger.info(f"Memory processing triggered for user {self.user_id} - no cache and has unprocessed sessions")
+        
         return True
         
     def get_or_create_conversation_id(self) -> UUID:
