@@ -274,6 +274,46 @@ class SmritiTour {
             ]);
         }
 
+        // Discover page specific steps
+        if (currentPath === '/discover') {
+            return baseSteps.concat([
+                {
+                    element: '.progress-container',
+                    intro: `
+                        <p>Track your weekly insights progress here. Journal or chat for at least 2 days to unlock insights that appear every Sunday.</p>
+                    `,
+                    position: 'bottom'
+                },
+                {
+                    element: '.scroll-indicator',
+                    intro: `
+                        <p>The Discover page features fluid scrolling between sections. Use these indicators to navigate directly to different sections.</p>
+                    `,
+                    position: 'left'
+                },
+                {
+                    intro: `
+                        <h4>🎯 Fluid Scroll Navigation</h4>
+                        <p>Navigate between sections using:</p>
+                        <ul style="margin: 12px 0; padding-left: 20px;">
+                            <li><strong>Mouse wheel:</strong> Scroll up/down to transition smoothly</li>
+                            <li><strong>Touch:</strong> Swipe up/down on mobile devices</li>
+                            <li><strong>Keyboard:</strong> Use arrow keys or Page Up/Down</li>
+                            <li><strong>Dots:</strong> Click the indicators on the right</li>
+                        </ul>
+                        <p style="font-size: 14px; color: #6c757d;">Try scrolling down to see the "More Features Coming Soon" section!</p>
+                    `
+                },
+                {
+                    element: '.bottom-nav a[href="/ask-smriti"]',
+                    intro: `
+                        <p>Visit Ask Smriti to have conversations with AI about your thoughts, which also count toward your weekly insights progress.</p>
+                    `,
+                    position: 'top'
+                }
+            ]);
+        }
+
         // Generic steps for other pages
         return baseSteps.concat([
             {
