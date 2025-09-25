@@ -98,21 +98,28 @@ def is_meaningful_chunk(chunk: List[dict]) -> bool:
     user_entries = [msg for msg in chunk if msg["is_user_entry"]]
     smriti_entries = [msg for msg in chunk if not msg["is_user_entry"]]
 
-    # Must have meaningful user text - be more lenient for testing
+    # Must have meaningful user text - make more lenient (reduced from 10 to 5 words)
     user_text = " ".join([msg["text"] for msg in user_entries])
-    if len(user_text.split()) < 10:
+    user_word_count = len(user_text.split())
+    if user_word_count < 5:
+        logger.debug(f"Chunk rejected: insufficient user text ({user_word_count} words < 5 required)")
         return False
 
     # Must have at least one Smriti response
     if len(smriti_entries) < 1:
+        logger.debug(f"Chunk rejected: no AI responses ({len(smriti_entries)} responses)")
         return False
 
-    # Check low content ratio
+    # Check low content ratio - make more lenient (increased from 60% to 80%)
+    shallow_ratio = 0.0
     if len(user_entries) > 0:
         shallow_count = sum(1 for msg in user_entries if is_low_content(msg["text"]))
-        if shallow_count / len(user_entries) > 0.6:
+        shallow_ratio = shallow_count / len(user_entries)
+        if shallow_ratio > 0.8:
+            logger.debug(f"Chunk rejected: too much shallow content ({shallow_ratio:.1%} > 80%)")
             return False
 
+    logger.debug(f"Chunk accepted: {user_word_count} words, {len(smriti_entries)} responses, {shallow_ratio:.1%} shallow")
     return True
 
 
@@ -379,11 +386,16 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         
         # Step 3: Build conversation chunks
         chunks = build_conversation_chunks(merged_messages)
-        logger.info(f"Created {len(chunks)} conversation chunks")
+        logger.info(f"Created {len(chunks)} conversation chunks for {len(merged_messages)} messages")
+        
+        if not chunks:
+            logger.warning(f"No meaningful conversation chunks created for user {user_id} - sessions not marked as processed")
+            ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_COMPLETED)
+            return 0
         
         # Step 4 & 5: Generate memory anchors from chunks (PRIORITY: Fast processing)
         anchors_created = 0
-        session_ids = [session.id for session in unprocessed_sessions]
+        successfully_processed_session_ids = []
         
         for chunk in chunks:
             anchor_data = generate_conversation_memory_anchor(chunk, user_id)
@@ -411,20 +423,27 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     created_anchor = create_memory_anchor(db, memory_anchor)
                     if created_anchor:
                         anchors_created += 1
+                        # Track which sessions contributed to this successful anchor
+                        chunk_session_ids = [msg["id"] for msg in chunk["messages"]]
+                        successfully_processed_session_ids.extend(chunk_session_ids)
                         logger.info(f"Created conversation memory anchor with tags: {anchor_data['tags']}")
                     
                 except Exception as e:
                     logger.error(f"Failed to create memory anchor: {e}")
                     continue
         
-        # CRITICAL: Mark sessions as processed IMMEDIATELY for conversation readiness
-        session_ids = [msg["id"] for msg in decrypted_messages]
-        logger.info(f"Marking {len(session_ids)} sessions as processed for user {user_id}")
-        
-        db.query(SessionModel).filter(SessionModel.id.in_(session_ids)).update(
-            {"is_processed": True}, synchronize_session=False
-        )
-        db.commit()
+        # CRITICAL: Only mark sessions as processed if memory anchors were actually created
+        if successfully_processed_session_ids:
+            # Remove duplicates while preserving order
+            unique_session_ids = list(dict.fromkeys(successfully_processed_session_ids))
+            logger.info(f"Marking {len(unique_session_ids)} sessions as processed for user {user_id} (only sessions that created memory anchors)")
+            
+            db.query(SessionModel).filter(SessionModel.id.in_(unique_session_ids)).update(
+                {"is_processed": True}, synchronize_session=False
+            )
+            db.commit()
+        else:
+            logger.warning(f"No memory anchors created for user {user_id} - sessions remain unprocessed for retry")
         
         # Set processing status to completed and invalidate cache to force refresh
         ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_COMPLETED)
