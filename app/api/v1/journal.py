@@ -19,9 +19,6 @@ from app.services.ask_smriti_service import AskSmritiService
 
 router = APIRouter()
 
-# Configure logging
-logger = logging.getLogger(__name__)
-
 class JournalEntry(BaseModel):
     content: str
 
@@ -69,8 +66,6 @@ async def save_journal_entry(
         # Initialize AskSmritiService to generate conversation_id using same logic as conversation mode
         ask_smriti_service = AskSmritiService(db, UUID(current_user_id))
         conversation_id = ask_smriti_service.get_or_create_conversation_id()
-        
-        logger.info(f"Journal entry: user_id={current_user_id}, conversation_id={conversation_id}, content_length={len(journal_entry.content)}")
         
         # Create session data for journal entry with conversation_id (30-minute timeout logic)
         session_data = SessionCreate(
