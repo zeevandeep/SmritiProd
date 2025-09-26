@@ -179,6 +179,14 @@ def build_conversation_chunks(merged_messages: List[Dict[str, Any]]) -> List[Dic
     current_chunk = []
     prev_user_embedding = None
     
+    # Determine if this is a journal-only session (all user entries)
+    is_journal_only = all(msg["is_user_entry"] for msg in merged_messages)
+    
+    # Use different similarity threshold for journal vs conversation
+    similarity_threshold = 0.75 if is_journal_only else 0.85
+    
+    logger.debug(f"Processing {'journal-only' if is_journal_only else 'conversation'} session with similarity threshold: {similarity_threshold}")
+    
     for msg in merged_messages:
         current_chunk.append(msg)
         
@@ -192,8 +200,10 @@ def build_conversation_chunks(merged_messages: List[Dict[str, Any]]) -> List[Dic
                     curr_user_embedding.reshape(1, -1)
                 )[0][0]
                 
+                logger.debug(f"Similarity between messages: {similarity:.4f} (threshold: {similarity_threshold})")
+                
                 # If similarity is low and content is meaningful, finalize chunk
-                if similarity < 0.85 and not is_low_content(msg["text"]):
+                if similarity < similarity_threshold and not is_low_content(msg["text"]):
                     # Finalize the current chunk (up to previous message)
                     chunk_to_save = current_chunk[:-1]
                     if is_meaningful_chunk(chunk_to_save):
@@ -204,9 +214,12 @@ def build_conversation_chunks(merged_messages: List[Dict[str, Any]]) -> List[Dic
                             "start_time": chunk_to_save[0]["created_at"],
                             "end_time": chunk_to_save[-1]["created_at"]
                         })
+                        logger.debug(f"Created chunk with {len(chunk_to_save)} messages (similarity {similarity:.4f} < {similarity_threshold})")
                     
                     # Start new chunk with current message
                     current_chunk = [msg]
+                else:
+                    logger.debug(f"Keeping messages in same chunk (similarity {similarity:.4f} >= {similarity_threshold})")
             
             prev_user_embedding = curr_user_embedding
     
@@ -219,7 +232,9 @@ def build_conversation_chunks(merged_messages: List[Dict[str, Any]]) -> List[Dic
             "start_time": current_chunk[0]["created_at"],
             "end_time": current_chunk[-1]["created_at"]
         })
+        logger.debug(f"Finalized last chunk with {len(current_chunk)} messages")
     
+    logger.info(f"Created {len(chunks)} chunks from {len(merged_messages)} messages ({'journal-only' if is_journal_only else 'conversation'} mode)")
     return chunks
 
 
