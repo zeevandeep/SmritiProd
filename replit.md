@@ -34,7 +34,7 @@ Preferred communication style: Simple, everyday language.
     4.  **Edge Creation**: OpenAI-free system using cosine similarity to create connections between nodes. Processes only nodes from the current session (1-6 per session) within a 14-day candidate window, requiring high similarity (0.84+) for meaningful connections.
     5.  **Chain-Linked Edge Processing**: Identifies and marks potential thought chains (A→B, B→C patterns) for optimized reflection generation.
     6.  **Reflection Generation**: Manual process, triggered by user. Iteratively selects edges to build valid chains (min. 3 nodes, max. 20, nodes ≤90 days old) using backward traversal from unidirectional edges. Uses GPT-4o to create empathetic reflections from these thought sequences.
-    7.  **Conversation Memory Anchors**: UPDATED (September 2025) - Automatically processes Ask Smriti conversation sessions to create memory anchors using semantic chunking, flexible tagging system, and GPT-4o insights. Enhanced with concrete topics extraction (people, places, decisions, activities) in addition to tags array for multi-dimensional context and improved personalization. Auto-triggered when users access Ask Smriti without cached memory contexts.
+    7.  **Memory Anchors**: UPDATED (September 2025) - Automatically processes both journal entries and Ask Smriti conversation sessions to create memory anchors using semantic chunking, flexible tagging system, and GPT-4o insights. Enhanced with concrete topics extraction (people, places, decisions, activities) in addition to tags array for multi-dimensional context and improved personalization. Auto-triggered when users access Ask Smriti without cached memory contexts. Journal entries alone can now create memory anchors without requiring AI responses.
 
 ### Performance Optimizations
 
@@ -46,7 +46,7 @@ Preferred communication style: Simple, everyday language.
 
 #### Auto-Processing System (September 2025)
 - **Trigger Logic**: Automatically checks if memory anchor processing is needed when users access Ask Smriti
-- **Conditions**: Processing triggered only when (1) no cached memory contexts exist AND (2) user has unprocessed conversation sessions
+- **Conditions**: Processing triggered only when (1) no cached memory contexts exist AND (2) user has unprocessed sessions (journal entries or conversations)
 - **API Endpoints**: 
   - `/api/conversation-memory/check-processing-needed/{user_id}` - Status checking
   - `/api/conversation-memory/auto-process/{user_id}` - Conditional processing trigger
