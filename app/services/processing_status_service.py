@@ -10,6 +10,8 @@ from datetime import datetime, timedelta
 from typing import Dict, Optional, Set
 from uuid import UUID
 from collections import defaultdict
+import asyncio
+import threading
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +121,7 @@ class ProcessingStatusService:
     
     @classmethod
     def _cleanup_expired_cache(cls) -> None:
-        """Remove expired cache entries to prevent memory leaks."""
+        """Remove expired cache entries and trigger memory anchor processing for expired users."""
         cls._cache_cleanup_counter += 1
         
         # Run cleanup every N requests to avoid overhead
@@ -132,12 +134,61 @@ class ProcessingStatusService:
             if timestamp <= timeout_threshold
         ]
         
+        # Extract unique user IDs from expired cache keys
+        expired_user_ids = set()
+        for key in expired_keys:
+            try:
+                user_id_str = key.split(':')[0]
+                user_id = UUID(user_id_str)
+                expired_user_ids.add(user_id)
+            except (ValueError, IndexError) as e:
+                logger.warning(f"Failed to extract user ID from cache key {key}: {e}")
+        
+        # Remove expired cache entries
         for key in expired_keys:
             cls._cache_timestamps.pop(key, None)
             cls._memory_context_cache.pop(key, None)
         
         if expired_keys:
             logger.debug(f"Cleaned up {len(expired_keys)} expired cache entries")
+            
+        # Trigger memory anchor processing for users with expired cache
+        if expired_user_ids:
+            logger.info(f"Triggering memory anchor processing for {len(expired_user_ids)} users with expired cache")
+            cls._trigger_memory_processing_for_users(expired_user_ids)
+    
+    @classmethod
+    def _trigger_memory_processing_for_users(cls, user_ids: Set[UUID]) -> None:
+        """Trigger memory anchor processing for users in the background."""
+        def process_users():
+            from app.database import get_db_session
+            from app.services.conversation_memory_processor import (
+                process_conversation_sessions_for_user,
+                has_unprocessed_conversation_sessions
+            )
+            
+            for user_id in user_ids:
+                try:
+                    # Skip if already processing
+                    if cls.is_processing(user_id):
+                        logger.debug(f"User {user_id} already being processed, skipping cache timeout trigger")
+                        continue
+                        
+                    # Check if user has unprocessed sessions
+                    with get_db_session() as db:
+                        if has_unprocessed_conversation_sessions(db, user_id):
+                            logger.info(f"Cache timeout: Processing memory anchors for user {user_id}")
+                            anchors_created = process_conversation_sessions_for_user(db, user_id)
+                            logger.info(f"Cache timeout processing completed for user {user_id}: {anchors_created} anchors created")
+                        else:
+                            logger.debug(f"User {user_id} has no unprocessed sessions, skipping cache timeout processing")
+                            
+                except Exception as e:
+                    logger.error(f"Cache timeout processing failed for user {user_id}: {e}")
+        
+        # Run processing in background thread to avoid blocking cache cleanup
+        thread = threading.Thread(target=process_users, daemon=True)
+        thread.start()
     
     @classmethod
     def get_cache_stats(cls) -> Dict[str, int]:
