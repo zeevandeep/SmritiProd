@@ -105,10 +105,6 @@ def is_meaningful_chunk(chunk: List[dict]) -> bool:
         logger.debug(f"Chunk rejected: insufficient user text ({user_word_count} words < 5 required)")
         return False
 
-    # Must have at least one Smriti response
-    if len(smriti_entries) < 1:
-        logger.debug(f"Chunk rejected: no AI responses ({len(smriti_entries)} responses)")
-        return False
 
     # Check low content ratio - make more lenient (increased from 60% to 80%)
     shallow_ratio = 0.0
@@ -119,7 +115,7 @@ def is_meaningful_chunk(chunk: List[dict]) -> bool:
             logger.debug(f"Chunk rejected: too much shallow content ({shallow_ratio:.1%} > 80%)")
             return False
 
-    logger.debug(f"Chunk accepted: {user_word_count} words, {len(smriti_entries)} responses, {shallow_ratio:.1%} shallow")
+    logger.debug(f"Chunk accepted: {user_word_count} words, {shallow_ratio:.1%} shallow")
     return True
 
 
