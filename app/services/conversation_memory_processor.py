@@ -89,8 +89,22 @@ def is_low_content(msg: str) -> bool:
     """Check if a message is shallow, vague, or filler content."""
     if len(msg.split()) < 6:
         return True
+    
+    # Use word boundary matching to avoid false positives
+    import re
     msg_lower = msg.lower()
-    return any(p in msg_lower for p in LOW_CONTENT_PATTERNS)
+    
+    # Split message into words and check for exact word matches
+    words = re.findall(r'\b\w+\b', msg_lower)
+    
+    # Check if the majority of words are low-content patterns
+    low_content_words = sum(1 for word in words if word in LOW_CONTENT_PATTERNS)
+    
+    # Only consider low content if >50% of words are in the pattern list
+    # This prevents false positives from substring matches
+    low_content_ratio = low_content_words / len(words) if words else 0
+    
+    return low_content_ratio > 0.5
 
 
 def is_meaningful_chunk(chunk: List[dict]) -> bool:
