@@ -161,7 +161,7 @@ class ProcessingStatusService:
     def _trigger_memory_processing_for_users(cls, user_ids: Set[UUID]) -> None:
         """Trigger memory anchor processing for users in the background."""
         def process_users():
-            from app.database import get_db_session
+            from app.db.database import get_db
             from app.services.conversation_memory_processor import (
                 process_conversation_sessions_for_user,
                 has_unprocessed_conversation_sessions
@@ -175,13 +175,17 @@ class ProcessingStatusService:
                         continue
                         
                     # Check if user has unprocessed sessions
-                    with get_db_session() as db:
+                    db_gen = get_db()
+                    db = next(db_gen)
+                    try:
                         if has_unprocessed_conversation_sessions(db, user_id):
                             logger.info(f"Cache timeout: Processing memory anchors for user {user_id}")
                             anchors_created = process_conversation_sessions_for_user(db, user_id)
                             logger.info(f"Cache timeout processing completed for user {user_id}: {anchors_created} anchors created")
                         else:
                             logger.debug(f"User {user_id} has no unprocessed sessions, skipping cache timeout processing")
+                    finally:
+                        db.close()
                             
                 except Exception as e:
                     logger.error(f"Cache timeout processing failed for user {user_id}: {e}")

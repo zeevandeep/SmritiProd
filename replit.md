@@ -46,7 +46,9 @@ Preferred communication style: Simple, everyday language.
 
 #### Auto-Processing System (September 2025)
 - **Trigger Logic**: Automatically checks if memory anchor processing is needed when users access Ask Smriti
-- **Conditions**: Processing triggered only when (1) no cached memory contexts exist AND (2) user has unprocessed sessions (journal entries or conversations)
+- **Cache Timeout Processing**: NEW - Automatically triggers memory anchor processing when cache expires (30-minute timeout) to ensure weekly insights have fresh data
+- **Conditions**: Processing triggered when (1) no cached memory contexts exist AND (2) user has unprocessed sessions (journal entries or conversations), OR when cache expires
+- **Background Processing**: Cache timeout triggers run in background threads to avoid blocking user interactions
 - **API Endpoints**: 
   - `/api/conversation-memory/check-processing-needed/{user_id}` - Status checking
   - `/api/conversation-memory/auto-process/{user_id}` - Conditional processing trigger
