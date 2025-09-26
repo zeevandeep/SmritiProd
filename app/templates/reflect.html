@@ -1120,7 +1120,7 @@
                     console.log('Initializing background memory processing...');
                     
                     // Check if memory processing is needed
-                    const statusResponse = await fetch(`/api/conversation-memory/processing-status/{{ user_id }}`, {
+                    const statusResponse = await fetch(`/api/conversation-memory/check-processing-needed/{{ user_id }}`, {
                         method: 'GET',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1129,11 +1129,11 @@
                     
                     if (statusResponse.ok) {
                         const statusData = await statusResponse.json();
-                        this.memoryProcessingStatus = statusData.status;
+                        this.memoryProcessingStatus = statusData.should_trigger_processing ? 'needs_processing' : 'ready';
                         
-                        console.log(`Memory processing status: ${statusData.status}`);
+                        console.log(`Memory processing status: ${statusData.should_trigger_processing ? 'needs processing' : 'ready'}`);
                         
-                        if (statusData.needs_processing) {
+                        if (statusData.should_trigger_processing) {
                             // Trigger background processing
                             await this.triggerBackgroundProcessing();
                         }
@@ -1150,7 +1150,7 @@
                     this.isMemoryProcessing = true;
                     this.memoryProcessingStatus = 'processing';
                     
-                    const response = await fetch(`/api/conversation-memory/background-process/{{ user_id }}`, {
+                    const response = await fetch(`/api/conversation-memory/auto-process/{{ user_id }}`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1161,8 +1161,15 @@
                         const data = await response.json();
                         console.log('Background processing started:', data.message);
                         
-                        // Start polling for completion
-                        this.startMemoryStatusPolling();
+                        // Check if processing was actually triggered
+                        if (data.processing_triggered) {
+                            // Start polling for completion
+                            this.startMemoryStatusPolling();
+                        } else {
+                            console.log('No processing needed:', data.message);
+                            this.memoryProcessingStatus = 'ready';
+                            this.isMemoryProcessing = false;
+                        }
                     } else {
                         console.warn('Failed to start background processing');
                         this.memoryProcessingStatus = 'error';
@@ -1179,7 +1186,7 @@
                 // Poll every 3 seconds for completion
                 this.memoryStatusCheckInterval = setInterval(async () => {
                     try {
-                        const response = await fetch(`/api/conversation-memory/processing-status/{{ user_id }}`, {
+                        const response = await fetch(`/api/conversation-memory/check-processing-needed/{{ user_id }}`, {
                             method: 'GET',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -1189,7 +1196,8 @@
                         if (response.ok) {
                             const data = await response.json();
                             
-                            if (data.status === 'cache_ready') {
+                            // Processing is complete when no more processing is needed
+                            if (!data.should_trigger_processing || data.has_cached_memory) {
                                 console.log('Memory processing completed! Cache is ready.');
                                 this.memoryProcessingStatus = 'ready';
                                 this.isMemoryProcessing = false;
