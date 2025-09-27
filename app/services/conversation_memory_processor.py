@@ -461,9 +461,24 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
             if not chunks:
                 logger.warning(f"No meaningful conversation chunks created for conversation {conv_id}")
                 continue
-        
-        for chunk in chunks:
-            anchor_data = generate_conversation_memory_anchor(chunk, user_id)
+            
+            # Generate memory anchor from chunks (DESIGN: ONE ANCHOR PER CONVERSATION)
+            # Combine all chunks from this conversation into a single anchor
+            all_chunk_messages = []
+            for chunk in chunks:
+                all_chunk_messages.extend(chunk["messages"])
+            
+            # Create a single combined chunk for this conversation
+            combined_chunk = {
+                "chunk_text": format_chunk_text(all_chunk_messages),
+                "messages": all_chunk_messages,
+                "start_time": all_chunk_messages[0]["created_at"] if all_chunk_messages else None,
+                "end_time": all_chunk_messages[-1]["created_at"] if all_chunk_messages else None,
+                "conversation_id": conv_id
+            }
+            
+            # Generate one memory anchor for this entire conversation
+            anchor_data = generate_conversation_memory_anchor(combined_chunk, user_id)
             if anchor_data:
                 try:
                     # Create embedding for the anchor
@@ -475,9 +490,10 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     else:
                         embedding_bytes = None
                     
-                    # Create memory anchor
+                    # Create memory anchor with conversation_id
                     memory_anchor = MemoryAnchorCreate(
                         user_id=user_id,
+                        conversation_id=conv_id,  # KEY FIX: Include conversation_id
                         tags=anchor_data["tags"],
                         topics=anchor_data.get("topics", []),
                         summary_text=anchor_data["summary"],
@@ -489,13 +505,15 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     if created_anchor:
                         anchors_created += 1
                         # Track which sessions contributed to this successful anchor
-                        chunk_session_ids = [msg["id"] for msg in chunk["messages"]]
-                        successfully_processed_session_ids.extend(chunk_session_ids)
-                        logger.info(f"Created conversation memory anchor with tags: {anchor_data['tags']}")
+                        conversation_session_ids = [msg["id"] for msg in combined_chunk["messages"]]
+                        successfully_processed_session_ids.extend(conversation_session_ids)
+                        logger.info(f"Created memory anchor for conversation {conv_id} with tags: {anchor_data['tags']}")
                     
                 except Exception as e:
-                    logger.error(f"Failed to create memory anchor: {e}")
+                    logger.error(f"Failed to create memory anchor for conversation {conv_id}: {e}")
                     continue
+            else:
+                logger.warning(f"Failed to generate anchor data for conversation {conv_id}")
         
         # CRITICAL: Only mark sessions as processed if memory anchors were actually created
         if successfully_processed_session_ids:
