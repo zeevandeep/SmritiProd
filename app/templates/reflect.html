@@ -863,7 +863,10 @@
                             
                             // Check mode and handle accordingly
                             if (window.modeManager && window.modeManager.isJournalMode()) {
-                                // Journal mode: Save directly without conversation
+                                // Journal mode: Show processing message first
+                                this.addMessage('Processing your entry...', 'system');
+                                
+                                // Save directly without conversation
                                 await window.modeManager.saveJournalVoiceEntry(data.transcribed_text);
                                 this.setState('IDLE', 'Journal entry saved');
                             } else {
@@ -1084,6 +1087,15 @@
                 
                 this.chatMessages.appendChild(messageDiv);
                 this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+            }
+            
+            removeLastSystemMessage() {
+                // Find the last system message and remove it
+                const systemMessages = this.chatMessages.querySelectorAll('.message-bubble.system');
+                if (systemMessages.length > 0) {
+                    const lastSystemMessage = systemMessages[systemMessages.length - 1];
+                    lastSystemMessage.remove();
+                }
             }
             
             showTypingIndicator() {
@@ -1515,6 +1527,9 @@
                     });
                     
                     if (response.ok) {
+                        // Remove the "Processing your entry..." message
+                        this.app.removeLastSystemMessage();
+                        
                         // Show "Journal Entry Saved" in chat area
                         this.app.addMessage('Journal Entry Saved', 'system');
                         console.log('Journal voice entry saved successfully');
