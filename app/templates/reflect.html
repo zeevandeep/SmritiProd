@@ -1428,7 +1428,7 @@
                         // If processing is needed and we're not already processing
                         if (statusData.should_trigger_processing && !this.app.isMemoryProcessing) {
                             console.log('New journal entries detected, triggering memory processing...');
-                            await this.app.triggerMemoryProcessing();
+                            await this.app.triggerBackgroundProcessing();
                         } else {
                             console.log('Conversation mode ready - memory context up to date');
                         }
