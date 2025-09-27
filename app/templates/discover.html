@@ -526,14 +526,7 @@
                         
                         <div class="progress-message">
                             {% if activity_check.conversation_count >= 2 %}
-                                {% if can_generate_insight %}
-                                    <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
-                                    <button class="btn btn-generate btn-sm mt-2" onclick="generateWeeklyInsight()">
-                                        Generate Weekly Insight
-                                    </button>
-                                {% else %}
-                                    <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
-                                {% endif %}
+                                <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
                             {% elif activity_check.conversation_count == 1 %}
                                 <span class="text-warning">Almost there! Create 1 more session to unlock insights.</span>
                             {% else %}
@@ -726,33 +719,6 @@
             new FluidScroll();
         });
         
-        // Weekly insight generation function
-        async function generateWeeklyInsight() {
-            const button = document.querySelector('.btn-generate');
-            button.disabled = true;
-            button.innerHTML = '<i class="bi bi-hourglass-split"></i> Generating...';
-            
-            try {
-                const response = await secureFetch(`/api/v1/weekly-insights/generate/{{ user_id }}`, {
-                    method: 'POST'
-                });
-                
-                if (response.ok) {
-                    // Reload page to show new insight
-                    window.location.reload();
-                } else {
-                    const error = await response.json();
-                    alert('Failed to generate insight: ' + (error.detail?.message || error.detail || 'Unknown error'));
-                    button.disabled = false;
-                    button.innerHTML = 'Generate Weekly Insight';
-                }
-            } catch (error) {
-                console.error('Error generating insight:', error);
-                alert('Failed to generate insight. Please try again.');
-                button.disabled = false;
-                button.innerHTML = 'Generate Weekly Insight';
-            }
-        }
     </script>
 </body>
 </html>
