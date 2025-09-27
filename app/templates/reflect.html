@@ -976,6 +976,7 @@
                     utterance.onend = () => {
                         console.log('TTS completed');
                         this.currentSpeech = null;
+                        this.ttsRetryCount = 0; // Reset retry counter on success
                         
                         // Return to listening for next turn
                         if (this.state === 'RESPONDING') {
@@ -987,10 +988,26 @@
                     utterance.onerror = (error) => {
                         console.error('TTS error:', error);
                         this.currentSpeech = null;
-                        if (this.state === 'RESPONDING') {
-                            this.setState('LISTENING', 'TTS failed');
+                        
+                        // Retry logic for TTS failures
+                        if (!this.ttsRetryCount) this.ttsRetryCount = 0;
+                        
+                        if (this.ttsRetryCount < 2 && this.state === 'RESPONDING') {
+                            this.ttsRetryCount++;
+                            console.log(`TTS retry attempt ${this.ttsRetryCount}/2`);
+                            
+                            // Brief delay before retry
+                            setTimeout(() => {
+                                this.speakWithCachedVoice(text).then(resolve);
+                            }, 1000);
+                        } else {
+                            // Max retries reached or not in responding state
+                            this.ttsRetryCount = 0;
+                            if (this.state === 'RESPONDING') {
+                                this.setState('LISTENING', 'Speech interrupted - ready for next turn');
+                            }
+                            resolve();
                         }
-                        resolve();
                     };
                     
                     this.currentSpeech = utterance;
