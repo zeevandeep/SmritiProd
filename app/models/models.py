@@ -210,6 +210,7 @@ class MemoryAnchor(Base):
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    conversation_id = Column(UUID(as_uuid=True), nullable=True)  # Links to sessions.conversation_id for conversation-based anchors
     tags = Column(ARRAY(Text), nullable=True)  # Thematic tags auto-inferred from summary/insight
     topics = Column(ARRAY(Text), nullable=True)  # Concrete real-world topics (people, places, decisions, activities)
     summary_text = Column(Text, nullable=False)
