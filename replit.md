@@ -45,10 +45,15 @@ Preferred communication style: Simple, everyday language.
 - **Performance Impact**: 90%+ reduction in database queries during Ask Smriti conversations
 
 #### Auto-Processing System (September 2025)
-- **Trigger Logic**: Automatically checks if memory anchor processing is needed when users access Ask Smriti
-- **Cache Timeout Processing**: NEW - Automatically triggers memory anchor processing when cache expires (30-minute timeout) to ensure weekly insights have fresh data
+- **Trigger Logic**: Memory anchor processing is triggered in exactly 3 scenarios to prevent premature processing of ongoing conversations
+- **Valid Triggers**:
+  1. **Reflect page load** - Initial memory context setup when accessing the journal
+  2. **Tab switching to conversation mode** - Ensures memory context is ready for Ask Smriti interactions  
+  3. **30-minute cache timeout** - Background processing for completed conversations only
+- **Cache Timeout Processing**: Automatically triggers memory anchor processing when cache expires (30-minute timeout) to ensure weekly insights have fresh data
 - **Conditions**: Processing triggered when (1) no cached memory contexts exist AND (2) user has unprocessed sessions (journal entries or conversations), OR when cache expires
 - **Background Processing**: Cache timeout triggers run in background threads to avoid blocking user interactions
+- **Bug Fix (September 2025)**: Removed erroneous 4th trigger that was processing ongoing conversations on every chat message, preventing premature memory anchor creation and session marking
 - **API Endpoints**: 
   - `/api/conversation-memory/check-processing-needed/{user_id}` - Status checking
   - `/api/conversation-memory/auto-process/{user_id}` - Conditional processing trigger
