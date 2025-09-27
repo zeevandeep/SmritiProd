@@ -854,9 +854,9 @@
                     return;
                 }
                 
-                // Show processing message immediately in journal mode
+                // Show processing indicator immediately in journal mode
                 if (window.modeManager && window.modeManager.isJournalMode()) {
-                    this.addMessage('Processing your entry...', 'system');
+                    this.showTypingIndicator('Smriti is processing your entry');
                 }
                 
                 // Transcribe and send
@@ -1531,8 +1531,14 @@
                     if (response.ok) {
                         this.chatInput.value = '';
                         this.app.adjustTextareaHeight(); // Reset height to default after clearing
-                        // Show "Journal Entry Saved" in chat area
-                        this.app.addMessage('Journal Entry Saved', 'system');
+                        
+                        // Show "Journal Entry Saved" indicator
+                        this.app.showTypingIndicator('Journal entry saved');
+                        
+                        // Hide the indicator after 2 seconds
+                        setTimeout(() => {
+                            this.app.hideTypingIndicator();
+                        }, 2000);
                     } else {
                         console.error('Failed to save journal entry');
                     }
@@ -1559,11 +1565,14 @@
                     });
                     
                     if (response.ok) {
-                        // Remove the "Processing your entry..." message
-                        this.app.removeLastSystemMessage();
+                        // Show "Journal Entry Saved" indicator
+                        this.app.showTypingIndicator('Journal entry saved');
                         
-                        // Show "Journal Entry Saved" in chat area
-                        this.app.addMessage('Journal Entry Saved', 'system');
+                        // Hide the indicator after 2 seconds
+                        setTimeout(() => {
+                            this.app.hideTypingIndicator();
+                        }, 2000);
+                        
                         console.log('Journal voice entry saved successfully');
                     } else {
                         console.error('Failed to save journal voice entry');
