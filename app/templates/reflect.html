@@ -1426,7 +1426,7 @@
                         const statusData = await statusResponse.json();
                         
                         // If processing is needed and we're not already processing
-                        if (statusData.needs_processing && !this.app.isMemoryProcessing) {
+                        if (statusData.should_trigger_processing && !this.app.isMemoryProcessing) {
                             console.log('New journal entries detected, triggering memory processing...');
                             await this.app.triggerMemoryProcessing();
                         } else {
