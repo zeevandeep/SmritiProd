@@ -1331,16 +1331,16 @@
                     this.switchMode('journal');
                 });
                 
-                this.conversationToggle.addEventListener('click', () => {
-                    this.switchMode('conversation');
+                this.conversationToggle.addEventListener('click', async () => {
+                    await this.switchMode('conversation');
                 });
             }
             
-            switchMode(mode) {
+            async switchMode(mode) {
                 this.currentMode = mode;
                 this.updateToggleVisuals();
                 this.updateUI();
-                this.updateBehavior();
+                await this.updateBehavior();
                 console.log(`Switched to ${mode} mode`);
             }
             
@@ -1381,12 +1381,12 @@
                 }
             }
             
-            updateBehavior() {
+            async updateBehavior() {
                 // Journal mode: Override text input behavior and voice behavior
                 if (this.currentMode === 'journal') {
                     this.setupJournalMode();
                 } else {
-                    this.setupConversationMode();
+                    await this.setupConversationMode();
                 }
             }
             
@@ -1401,11 +1401,41 @@
                 console.log('Journal mode text input activated');
             }
             
-            setupConversationMode() {
+            async setupConversationMode() {
                 // Restore original conversation behavior
                 this.chatInput.removeEventListener('keydown', this.boundJournalKeyHandler);
                 this.chatInput.addEventListener('keydown', this.app.originalKeyHandler);
                 console.log('Conversation mode text input activated');
+                
+                // Trigger memory processing check when switching to conversation mode
+                // This ensures new journal entries are processed into memory anchors
+                await this.checkAndTriggerMemoryProcessing();
+            }
+            
+            async checkAndTriggerMemoryProcessing() {
+                try {
+                    // Check if memory processing is needed (e.g., new journal entries)
+                    const statusResponse = await fetch(`/api/conversation-memory/check-processing-needed/{{ user_id }}`, {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    });
+                    
+                    if (statusResponse.ok) {
+                        const statusData = await statusResponse.json();
+                        
+                        // If processing is needed and we're not already processing
+                        if (statusData.needs_processing && !this.app.isMemoryProcessing) {
+                            console.log('New journal entries detected, triggering memory processing...');
+                            await this.app.triggerMemoryProcessing();
+                        } else {
+                            console.log('Conversation mode ready - memory context up to date');
+                        }
+                    }
+                } catch (error) {
+                    console.log('Memory processing check failed (non-critical):', error);
+                }
             }
             
             handleJournalKeydown(e) {
