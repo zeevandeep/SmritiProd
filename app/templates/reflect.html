@@ -1120,7 +1120,7 @@
                     console.log('Initializing background memory processing...');
                     
                     // Check if memory processing is needed
-                    const statusResponse = await secureFetch(`/api/conversation-memory/check-processing-needed/{{ user_id }}`, {
+                    const statusResponse = await fetch(`/api/conversation-memory/check-processing-needed/{{ user_id }}`, {
                         method: 'GET',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1150,7 +1150,7 @@
                     this.isMemoryProcessing = true;
                     this.memoryProcessingStatus = 'processing';
                     
-                    const response = await secureFetch(`/api/conversation-memory/auto-process/{{ user_id }}`, {
+                    const response = await fetch(`/api/conversation-memory/auto-process/{{ user_id }}`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1186,7 +1186,7 @@
                 // Poll every 3 seconds for completion
                 this.memoryStatusCheckInterval = setInterval(async () => {
                     try {
-                        const response = await secureFetch(`/api/conversation-memory/check-processing-needed/{{ user_id }}`, {
+                        const response = await fetch(`/api/conversation-memory/check-processing-needed/{{ user_id }}`, {
                             method: 'GET',
                             headers: {
                                 'Content-Type': 'application/json',

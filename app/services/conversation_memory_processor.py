@@ -22,7 +22,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from app.db.database import get_db
 from app.models.models import User, Session as SessionModel, MemoryAnchor
 from app.schemas.schemas import MemoryAnchorCreate
-from app.repositories.memory_anchor_repository import create_memory_anchor, get_memory_anchor_by_conversation
+from app.repositories.memory_anchor_repository import create_memory_anchor
 from app.services.processing_status_service import ProcessingStatusService
 from app.utils.openai_utils import generate_embeddings_batch, serialize_embedding, client
 from app.utils.encryption import decrypt_data, derive_user_key
@@ -394,8 +394,7 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     "id": session.id,
                     "text": decrypted_text,
                     "is_user_entry": session.is_user_entry,
-                    "created_at": session.created_at,
-                    "conversation_id": session.conversation_id
+                    "created_at": session.created_at
                 })
             except Exception as e:
                 logger.error(f"Failed to decrypt session {session.id}: {e}")
@@ -406,79 +405,25 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
             ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_COMPLETED)
             return 0
         
-        # Step 2: Group messages by conversation_id
-        conversations = {}
-        for msg in decrypted_messages:
-            conv_id = msg.get("conversation_id")
-            if conv_id not in conversations:
-                conversations[conv_id] = []
-            conversations[conv_id].append(msg)
+        # Step 2: Merge consecutive messages
+        merged_messages = merge_consecutive_messages(decrypted_messages)
+        logger.info(f"Merged {len(decrypted_messages)} messages into {len(merged_messages)} messages")
         
-        logger.info(f"Found {len(conversations)} conversations to process")
+        # Step 3: Build conversation chunks
+        chunks = build_conversation_chunks(merged_messages)
+        logger.info(f"Created {len(chunks)} conversation chunks for {len(merged_messages)} messages")
         
-        # Step 3: Filter out conversations that already have memory anchors
-        conversations_to_process = {}
-        for conv_id, messages in conversations.items():
-            if conv_id is None:
-                # Journal entries without conversation_id - process as before
-                conversations_to_process[conv_id] = messages
-                continue
-                
-            # Check if memory anchor already exists for this conversation
-            existing_anchor = get_memory_anchor_by_conversation(db, user_id, conv_id)
-            if existing_anchor:
-                logger.info(f"Memory anchor already exists for conversation {conv_id} - skipping")
-                # Mark sessions as processed since they already have an anchor
-                session_ids = [msg["id"] for msg in messages]
-                db.query(SessionModel).filter(SessionModel.id.in_(session_ids)).update(
-                    {"is_processed": True}, synchronize_session=False
-                )
-            else:
-                logger.info(f"No memory anchor found for conversation {conv_id} - processing")
-                conversations_to_process[conv_id] = messages
-        
-        if not conversations_to_process:
-            logger.info(f"All conversations already have memory anchors - no processing needed")
+        if not chunks:
+            logger.warning(f"No meaningful conversation chunks created for user {user_id} - sessions not marked as processed")
             ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_COMPLETED)
-            db.commit()
             return 0
         
-        # Step 4: Process each conversation separately
+        # Step 4 & 5: Generate memory anchors from chunks (PRIORITY: Fast processing)
         anchors_created = 0
         successfully_processed_session_ids = []
         
-        for conv_id, messages in conversations_to_process.items():
-            logger.info(f"Processing conversation {conv_id} with {len(messages)} messages")
-            
-            # Merge consecutive messages for this conversation
-            merged_messages = merge_consecutive_messages(messages)
-            logger.info(f"Merged {len(messages)} messages into {len(merged_messages)} messages for conversation {conv_id}")
-            
-            # Build conversation chunks for this conversation
-            chunks = build_conversation_chunks(merged_messages)
-            logger.info(f"Created {len(chunks)} conversation chunks for conversation {conv_id}")
-            
-            if not chunks:
-                logger.warning(f"No meaningful conversation chunks created for conversation {conv_id}")
-                continue
-            
-            # Generate memory anchor from chunks (DESIGN: ONE ANCHOR PER CONVERSATION)
-            # Combine all chunks from this conversation into a single anchor
-            all_chunk_messages = []
-            for chunk in chunks:
-                all_chunk_messages.extend(chunk["messages"])
-            
-            # Create a single combined chunk for this conversation
-            combined_chunk = {
-                "chunk_text": format_chunk_text(all_chunk_messages),
-                "messages": all_chunk_messages,
-                "start_time": all_chunk_messages[0]["created_at"] if all_chunk_messages else None,
-                "end_time": all_chunk_messages[-1]["created_at"] if all_chunk_messages else None,
-                "conversation_id": conv_id
-            }
-            
-            # Generate one memory anchor for this entire conversation
-            anchor_data = generate_conversation_memory_anchor(combined_chunk, user_id)
+        for chunk in chunks:
+            anchor_data = generate_conversation_memory_anchor(chunk, user_id)
             if anchor_data:
                 try:
                     # Create embedding for the anchor
@@ -490,10 +435,9 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     else:
                         embedding_bytes = None
                     
-                    # Create memory anchor with conversation_id
+                    # Create memory anchor
                     memory_anchor = MemoryAnchorCreate(
                         user_id=user_id,
-                        conversation_id=conv_id,  # KEY FIX: Include conversation_id
                         tags=anchor_data["tags"],
                         topics=anchor_data.get("topics", []),
                         summary_text=anchor_data["summary"],
@@ -505,15 +449,13 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                     if created_anchor:
                         anchors_created += 1
                         # Track which sessions contributed to this successful anchor
-                        conversation_session_ids = [msg["id"] for msg in combined_chunk["messages"]]
-                        successfully_processed_session_ids.extend(conversation_session_ids)
-                        logger.info(f"Created memory anchor for conversation {conv_id} with tags: {anchor_data['tags']}")
+                        chunk_session_ids = [msg["id"] for msg in chunk["messages"]]
+                        successfully_processed_session_ids.extend(chunk_session_ids)
+                        logger.info(f"Created conversation memory anchor with tags: {anchor_data['tags']}")
                     
                 except Exception as e:
-                    logger.error(f"Failed to create memory anchor for conversation {conv_id}: {e}")
+                    logger.error(f"Failed to create memory anchor: {e}")
                     continue
-            else:
-                logger.warning(f"Failed to generate anchor data for conversation {conv_id}")
         
         # CRITICAL: Only mark sessions as processed if memory anchors were actually created
         if successfully_processed_session_ids:

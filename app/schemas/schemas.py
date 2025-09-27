@@ -255,7 +255,6 @@ class MemoryAnchorBase(BaseModel):
 class MemoryAnchorCreate(MemoryAnchorBase):
     """Data required to create a new memory anchor."""
     user_id: UUID
-    conversation_id: Optional[UUID] = None  # For conversation-based anchors
     embedding: Optional[bytes] = None
 
 
@@ -263,7 +262,6 @@ class MemoryAnchorInDB(MemoryAnchorBase):
     """Memory anchor data as stored in the database."""
     id: UUID
     user_id: UUID
-    conversation_id: Optional[UUID] = None  # For conversation-based anchors
     created_at: datetime
     is_encrypted: bool = False
     

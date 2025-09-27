@@ -25,7 +25,6 @@ def create_memory_anchor(db: Session, anchor_data: MemoryAnchorCreate) -> Memory
     """
     db_anchor = MemoryAnchor(
         user_id=anchor_data.user_id,
-        conversation_id=anchor_data.conversation_id,
         tags=anchor_data.tags,
         topics=anchor_data.topics,
         summary_text=anchor_data.summary_text,
@@ -86,23 +85,5 @@ def get_memory_anchors_by_tags(db: Session, user_id: UUID, tags: List[str]) -> L
         MemoryAnchor.user_id == user_id,
         func.array_position(MemoryAnchor.tags, func.any(tags)) > 0
     ).all()
-
-
-def get_memory_anchor_by_conversation(db: Session, user_id: UUID, conversation_id: UUID) -> Optional[MemoryAnchor]:
-    """
-    Get memory anchor for a specific conversation
-    
-    Args:
-        db: Database session
-        user_id: User's UUID
-        conversation_id: Conversation UUID
-        
-    Returns:
-        MemoryAnchor object or None if not found
-    """
-    return db.query(MemoryAnchor).filter(
-        MemoryAnchor.user_id == user_id,
-        MemoryAnchor.conversation_id == conversation_id
-    ).first()
 
 
