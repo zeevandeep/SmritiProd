@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Setup script for weekly insights cron job
-# Adds a cron job to run every Sunday at 12 PM GMT
+# Adds a cron job to run every Sunday at 4 AM GMT
 
 echo "Setting up weekly insights cron job..."
 
@@ -9,9 +9,9 @@ echo "Setting up weekly insights cron job..."
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CRON_SCRIPT="$SCRIPT_DIR/weekly_insights_cron.sh"
 
-# Cron job entry: every Sunday at 12 PM GMT
+# Cron job entry: every Sunday at 4 AM GMT
 # Format: minute hour day_of_month month day_of_week command
-CRON_ENTRY="0 12 * * 0 $CRON_SCRIPT"
+CRON_ENTRY="0 4 * * 0 $CRON_SCRIPT"
 
 # Check if cron job already exists
 if crontab -l 2>/dev/null | grep -q "$CRON_SCRIPT"; then
@@ -23,7 +23,7 @@ else
     
     if [ $? -eq 0 ]; then
         echo "✅ Weekly insights cron job added successfully!"
-        echo "Schedule: Every Sunday at 12:00 PM GMT"
+        echo "Schedule: Every Sunday at 4:00 AM GMT"
         echo "Script: $CRON_SCRIPT"
         echo "Log file: /tmp/weekly_insights_cron.log"
     else

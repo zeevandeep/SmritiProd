@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Weekly Insights Cron Job Script
-# Runs every Sunday at 12 PM GMT to generate weekly insights for all eligible users
+# Runs every Sunday at 4 AM GMT to generate weekly insights for all eligible users
 
 # Get the current date for logging
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S GMT')
