@@ -715,6 +715,11 @@
                     console.log('Voice session started successfully');
                     this.setState('LISTENING', 'Voice session started');
                     
+                    // Show listening indicator in conversation mode
+                    if (window.modeManager && !window.modeManager.isJournalMode()) {
+                        this.showTypingIndicator('Smriti is listening');
+                    }
+                    
                     // Start voice detection loop
                     this.startVoiceDetection();
                     
@@ -755,6 +760,11 @@
                     this.audioContext = null;
                 }
                 
+                // Hide any status indicators in conversation mode
+                if (window.modeManager && !window.modeManager.isJournalMode()) {
+                    this.hideTypingIndicator();
+                }
+                
                 // Reset VAD
                 this.vad.reset();
                 
@@ -793,6 +803,11 @@
                 try {
                     console.log('Starting recording...');
                     this.setState('RECORDING', 'Voice detected');
+                    
+                    // Show listening indicator in conversation mode (still listening while recording)
+                    if (window.modeManager && !window.modeManager.isJournalMode()) {
+                        this.showTypingIndicator('Smriti is listening');
+                    }
                     
                     this.audioChunks = [];
                     this.recordingStartTime = Date.now();
@@ -962,6 +977,11 @@
             speakWithCachedVoice(text) {
                 return new Promise((resolve) => {
                     try {
+                        // Show speaking indicator in conversation mode
+                        if (window.modeManager && !window.modeManager.isJournalMode()) {
+                            this.showTypingIndicator('Smriti is speaking');
+                        }
+                        
                         const utterance = new SpeechSynthesisUtterance(text);
                         
                         // Use cached voice for consistency (prevents accent switching)
@@ -986,6 +1006,11 @@
                         // Return to listening for next turn
                         if (this.state === 'RESPONDING') {
                             this.setState('LISTENING', 'Ready for next turn');
+                            
+                            // Show listening indicator again in conversation mode
+                            if (window.modeManager && !window.modeManager.isJournalMode()) {
+                                this.showTypingIndicator('Smriti is listening');
+                            }
                         }
                         resolve();
                     };
@@ -1010,6 +1035,11 @@
                             this.ttsRetryCount = 0;
                             if (this.state === 'RESPONDING') {
                                 this.setState('LISTENING', 'Speech interrupted - ready for next turn');
+                                
+                                // Show listening indicator again in conversation mode
+                                if (window.modeManager && !window.modeManager.isJournalMode()) {
+                                    this.showTypingIndicator('Smriti is listening');
+                                }
                             }
                             resolve();
                         }
@@ -1100,14 +1130,14 @@
                 }
             }
             
-            showTypingIndicator() {
+            showTypingIndicator(message = 'Smriti is thinking') {
                 this.hideTypingIndicator(); // Remove any existing
                 
                 const typingDiv = document.createElement('div');
                 typingDiv.className = 'typing-indicator';
                 typingDiv.id = 'typingIndicator';
                 typingDiv.innerHTML = `
-                    Smriti is thinking
+                    ${message}
                     <div class="typing-dots">
                         <span></span>
                         <span></span>
