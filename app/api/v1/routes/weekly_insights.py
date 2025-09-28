@@ -224,14 +224,61 @@ def batch_generate_weekly_insights(
         }
         
     except Exception as e:
-        error_msg = f"Critical error in batch insights generation: {str(e)}"
-        logger.error(error_msg)
-        stats['errors'].append(error_msg)
+        logger.error(f"Batch weekly insights generation failed: {str(e)}")
         stats['processing_time'] = time.time() - start_time
+        stats['errors'].append(f"Critical error: {str(e)}")
         
         return {
             "success": False,
             "message": "Batch weekly insights generation failed",
-            "error": error_msg,
+            "error": str(e),
             "statistics": stats
+        }
+
+
+@router.get("/trigger-external", response_model=Dict[str, Any])
+def trigger_weekly_insights_external():
+    """
+    Simple GET endpoint to trigger weekly insights generation from external cron services.
+    
+    This endpoint doesn't require authentication and can be called by external cron services
+    that may not support POST requests properly.
+    
+    Returns:
+        Simple success/failure message with redirect to actual batch generation
+    """
+    try:
+        # Import here to avoid circular imports
+        import requests
+        import os
+        
+        # Get the current domain from environment or use localhost
+        domain = os.environ.get('REPLIT_DEPLOYMENT_URL', 'http://localhost:5000')
+        
+        # Call the actual batch generation endpoint internally
+        response = requests.post(
+            f"{domain}/api/v1/weekly-insights/batch-generate",
+            headers={"Content-Type": "application/json"},
+            timeout=300  # 5 minute timeout for batch processing
+        )
+        
+        if response.status_code == 200:
+            result = response.json()
+            return {
+                "success": True,
+                "message": "External trigger successful",
+                "batch_result": result
+            }
+        else:
+            return {
+                "success": False,
+                "message": f"Batch generation failed with status {response.status_code}",
+                "error": response.text
+            }
+            
+    except Exception as e:
+        return {
+            "success": False,
+            "message": "External trigger failed",
+            "error": str(e)
         }
