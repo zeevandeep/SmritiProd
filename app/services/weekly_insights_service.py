@@ -327,10 +327,9 @@ class WeeklyInsightsService:
             )
             
             # Call OpenAI API
-            # the newest OpenAI model is "gpt-5" which was released August 7, 2025.
-            # do not change this unless explicitly requested by the user
+            # Temporarily using gpt-4o due to GPT-5 empty response issue
             response = openai_client.chat.completions.create(
-                model="gpt-5",
+                model="gpt-4o",
                 messages=[
                     {"role": "system", "content": WEEKLY_INSIGHT_SYSTEM_PROMPT},
                     {"role": "user", "content": user_prompt}
