@@ -499,23 +499,7 @@
                                     {{ insight.created_at.strftime('%b %d') }}
                                 </div>
                             </div>
-                            <div class="insight-content">
-                                {% set formatted_content = insight.insight_content | replace('\n\n', '||PARAGRAPH||') | replace('\n', '<br>') | replace('||PARAGRAPH||', '</p><p>') %}
-                                {% set formatted_content = formatted_content | replace('## ', '<h4>') %}
-                                {% if '<h4>' in formatted_content %}
-                                    {% set parts = formatted_content.split('<h4>') %}
-                                    <p>{{ parts[0] }}</p>
-                                    {% for part in parts[1:] %}
-                                        {% if part %}
-                                            {% set heading_parts = part.split('<br>', 1) %}
-                                            <h4>{{ heading_parts[0] }}</h4>
-                                            <p>{{ heading_parts[1] if heading_parts[1] else '' }}</p>
-                                        {% endif %}
-                                    {% endfor %}
-                                {% else %}
-                                    <p>{{ formatted_content }}</p>
-                                {% endif %}
-                            </div>
+                            <div class="insight-content">{{ insight.insight_content | replace('\n', '<br>') | safe }}</div>
                         </div>
                         {% endfor %}
                     {% endif %}

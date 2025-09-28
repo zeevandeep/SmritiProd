@@ -41,27 +41,13 @@ Your task is to create a cohesive weekly insight that:
 3. Provides gentle, supportive observations about their journey
 4. Connects different conversation topics into a larger narrative
 
-FORMATTING REQUIREMENTS:
-- Structure your response with clear headings (using ## for headings)
-- Break content into logical paragraphs separated by double line breaks (\n\n)
-- Use 2-4 main sections with descriptive headings
-- Keep the tone warm, personal, and encouraging
-- Focus on growth, connections, and self-awareness
-
-Provide the insight in JSON format with a single 'insight' field containing the weekly reflection with proper paragraph breaks and headings."""
+Keep the tone warm, personal, and encouraging. Focus on growth, connections, and self-awareness. Provide the insight in JSON format with a single 'insight' field containing the weekly reflection."""
 
 WEEKLY_INSIGHT_USER_PROMPT = """Based on these memory anchors from this week's conversations, create a thoughtful weekly insight:
 
 {memory_anchors_formatted}
 
-Generate a personalized insight that weaves together the themes, topics, and patterns from these conversations into a meaningful reflection on their week. 
-
-Structure your response with:
-- 2-4 main sections with clear ## headings (e.g., "## Key Themes This Week", "## Personal Growth Patterns", "## Looking Forward")
-- Each section should have 1-2 paragraphs separated by double line breaks (\n\n)
-- Use meaningful, descriptive headings that reflect their specific journey
-
-Respond with JSON in this format: {{"insight": "## Your First Heading\n\nFirst paragraph here.\n\nSecond paragraph here.\n\n## Your Second Heading\n\nNext section content..."}}"""
+Generate a personalized insight that weaves together the themes, topics, and patterns from these conversations into a meaningful reflection on their week. Respond with JSON in this format: {{"insight": "your reflection here"}}"""
 
 
 class WeeklyInsightsService:
