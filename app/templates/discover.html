@@ -492,7 +492,7 @@
                         <div class="progress-section-header">
                             <h3 class="progress-section-title">
                                 <i class="bi bi-lightbulb"></i>
-                                Journaling Progress Tracker
+                                Weekly Insights
                             </h3>
                         </div>
                         
@@ -519,6 +519,11 @@
                     </div>
                     
                     {% if insights %}
+                        <!-- Section heading for insights -->
+                        <div class="insights-section-header" style="margin-top: 30px; margin-bottom: 20px;">
+                            <h4 style="color: #4299e1; font-weight: 600; margin: 0;">Your last week's insights</h4>
+                        </div>
+                        
                         <!-- Display existing insights -->
                         {% for insight in insights %}
                         <div class="insight-card">
