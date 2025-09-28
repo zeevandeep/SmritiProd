@@ -146,9 +146,9 @@ class WeeklyInsightsService:
         for insight in insights:
             # Decrypt content if needed
             content = insight.insight_content
-            if insight.is_encrypted:
+            if insight.is_encrypted and content:
                 try:
-                    content = decrypt_data(content, str(user_id))
+                    content = decrypt_data(str(content), str(user_id))
                 except Exception as e:
                     logger.error(f"Failed to decrypt insight {insight.id}: {e}")
                     content = "Unable to decrypt insight content"
