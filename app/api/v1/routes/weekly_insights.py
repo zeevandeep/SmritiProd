@@ -239,46 +239,58 @@ def batch_generate_weekly_insights(
 @router.get("/trigger-external", response_model=Dict[str, Any])
 def trigger_weekly_insights_external():
     """
-    Simple GET endpoint to trigger weekly insights generation from external cron services.
+    Ultra-fast trigger endpoint for external cron services.
     
-    This endpoint doesn't require authentication and can be called by external cron services
-    that may not support POST requests properly.
+    This endpoint responds immediately and triggers batch processing in the background.
+    Perfect for external cron services with short timeout limits.
     
     Returns:
-        Simple success/failure message with redirect to actual batch generation
+        Immediate success response while processing happens in background
     """
     try:
-        # Import here to avoid circular imports
+        import threading
         import requests
         import os
+        import logging
         
-        # Get the current domain from environment or use localhost
-        domain = os.environ.get('REPLIT_DEPLOYMENT_URL', 'http://localhost:5000')
+        logger = logging.getLogger(__name__)
         
-        # Call the actual batch generation endpoint internally
-        response = requests.post(
-            f"{domain}/api/v1/weekly-insights/batch-generate",
-            headers={"Content-Type": "application/json"},
-            timeout=300  # 5 minute timeout for batch processing
-        )
+        def background_batch_generation():
+            """Run batch generation in background thread."""
+            try:
+                domain = os.environ.get('REPLIT_DEPLOYMENT_URL', 'http://localhost:5000')
+                logger.info("Starting background weekly insights batch generation...")
+                
+                response = requests.post(
+                    f"{domain}/api/v1/weekly-insights/batch-generate",
+                    headers={"Content-Type": "application/json"},
+                    timeout=300
+                )
+                
+                if response.status_code == 200:
+                    result = response.json()
+                    logger.info(f"Background batch generation completed: {result.get('statistics', {}).get('insights_generated', 0)} insights generated")
+                else:
+                    logger.error(f"Background batch generation failed with status {response.status_code}")
+                    
+            except Exception as e:
+                logger.error(f"Background batch generation error: {str(e)}")
         
-        if response.status_code == 200:
-            result = response.json()
-            return {
-                "success": True,
-                "message": "External trigger successful",
-                "batch_result": result
-            }
-        else:
-            return {
-                "success": False,
-                "message": f"Batch generation failed with status {response.status_code}",
-                "error": response.text
-            }
-            
+        # Start background processing
+        thread = threading.Thread(target=background_batch_generation, daemon=True)
+        thread.start()
+        
+        # Return immediate response
+        return {
+            "success": True,
+            "message": "Weekly insights batch generation triggered successfully",
+            "status": "processing_in_background",
+            "triggered_at": "Sunday 4:00 AM GMT"
+        }
+        
     except Exception as e:
         return {
             "success": False,
-            "message": "External trigger failed",
+            "message": "Failed to trigger weekly insights generation",
             "error": str(e)
         }
