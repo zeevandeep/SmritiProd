@@ -487,24 +487,7 @@
         <div class="scroll-section active" id="main-section">
             <div class="discover-container">
                 <div class="section-content">
-                    {% if insights %}
-                        <!-- Display existing insights -->
-                        {% for insight in insights %}
-                        <div class="insight-card">
-                            <div class="insight-header">
-                                <div class="insight-week">
-                                    Week of {{ insight.week_start_date.strftime('%B %d, %Y') }}
-                                </div>
-                                <div class="insight-date">
-                                    {{ insight.created_at.strftime('%b %d') }}
-                                </div>
-                            </div>
-                            <div class="insight-content">{{ insight.insight_content | replace('\n', '<br>') | safe }}</div>
-                        </div>
-                        {% endfor %}
-                    {% endif %}
-                    
-                    <!-- Progress Bar for Journal Sessions -->
+                    <!-- Progress Bar for Journal Sessions - Moved to top -->
                     <div class="progress-container">
                         <div class="progress-section-header">
                             <h3 class="progress-section-title">
@@ -534,6 +517,23 @@
                             {% endif %}
                         </div>
                     </div>
+                    
+                    {% if insights %}
+                        <!-- Display existing insights -->
+                        {% for insight in insights %}
+                        <div class="insight-card">
+                            <div class="insight-header">
+                                <div class="insight-week">
+                                    Week of {{ insight.week_start_date.strftime('%B %d, %Y') }}
+                                </div>
+                                <div class="insight-date">
+                                    {{ insight.created_at.strftime('%b %d') }}
+                                </div>
+                            </div>
+                            <div class="insight-content">{{ insight.insight_content | replace('\n', '<br>') | safe }}</div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
                 </div>
             </div>
         </div>
