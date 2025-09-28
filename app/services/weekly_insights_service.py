@@ -41,6 +41,8 @@ Your task is to create a cohesive weekly insight that:
 3. Provides gentle, supportive observations about their journey
 4. Connects different conversation topics into a larger narrative
 
+IMPORTANT: Structure your insight with clear paragraph breaks for readability. Use 2-4 logical paragraphs to organize your thoughts. Separate paragraphs with double line breaks (\\n\\n).
+
 Keep the tone warm, personal, and encouraging. Focus on growth, connections, and self-awareness. Provide the insight in JSON format with a single 'insight' field containing the weekly reflection."""
 
 WEEKLY_INSIGHT_USER_PROMPT = """Based on these memory anchors from this week's conversations, create a thoughtful weekly insight:
