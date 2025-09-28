@@ -57,13 +57,15 @@ class WeeklyInsightsService:
         self.db = db
     
     def get_week_start_date(self, target_date: Optional[date] = None) -> date:
-        """Get the Monday (start) of the week for a given date."""
+        """Get the Sunday (start) of the week for a given date."""
         if target_date is None:
             target_date = date.today()
         
-        # Calculate days since Monday (0=Monday, 6=Sunday)
-        days_since_monday = target_date.weekday()
-        week_start = target_date - timedelta(days=days_since_monday)
+        # Calculate days since Sunday (0=Monday, 6=Sunday in Python's weekday())
+        # Convert to Sunday-based: Sunday=0, Monday=1, ..., Saturday=6
+        python_weekday = target_date.weekday()  # Monday=0, Sunday=6
+        days_since_sunday = (python_weekday + 1) % 7  # Convert to Sunday=0 system
+        week_start = target_date - timedelta(days=days_since_sunday)
         return week_start
     
     def check_conversation_activity(self, user_id: UUID, week_start: date) -> Dict[str, Any]:
