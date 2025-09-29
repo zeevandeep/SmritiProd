@@ -339,79 +339,40 @@
         
         /* Weekly Insights Container */
         .weekly-insights-container {
-            text-align: center;
-            padding: 60px 20px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+            background: #ffffff;
             border-radius: 12px;
+            padding: 40px 20px;
             margin: 0;
+            border: 1px solid rgba(0,0,0,0.04);
+            transition: all 0.2s;
             height: 100%;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        
+        .weekly-insights-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
         }
         
         .insights-container-title {
-            margin-bottom: 20px;
+            text-align: center;
+            margin-bottom: 30px;
             font-weight: 600;
             font-size: 2rem;
-            color: white;
+            color: #2d3748;
         }
         
         .insights-container-title i {
-            color: white;
+            color: #667eea;
             margin-right: 8px;
         }
         
         .insights-action-section {
             margin-top: 24px;
-        }
-        
-        /* Style adjustments for gradient background */
-        .weekly-insights-container .progress-message {
-            color: rgba(255, 255, 255, 0.9);
-        }
-        
-        .weekly-insights-container .progress-bar {
-            background-color: rgba(255, 255, 255, 0.3);
-        }
-        
-        .weekly-insights-container .progress-fill {
-            background-color: rgba(255, 255, 255, 0.8);
-        }
-        
-        .weekly-insights-container .milestone {
-            border-color: rgba(255, 255, 255, 0.5);
-            background-color: rgba(255, 255, 255, 0.2);
-        }
-        
-        .weekly-insights-container .milestone.completed {
-            background-color: rgba(255, 255, 255, 0.9);
-            border-color: rgba(255, 255, 255, 0.9);
-        }
-        
-        .weekly-insights-container .milestone.current {
-            background-color: rgba(255, 255, 255, 0.7);
-            border-color: rgba(255, 255, 255, 0.8);
-            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
-        }
-        
-        .weekly-insights-container .insights-summary-card {
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(10px);
-        }
-        
-        .weekly-insights-container .btn-view-insights {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-        }
-        
-        .weekly-insights-container .btn-view-insights:hover {
-            background: rgba(255, 255, 255, 0.3);
-            color: white;
         }
         
         .coming-soon {
