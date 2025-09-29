@@ -616,47 +616,12 @@
                         </div>
                         
                         <!-- View Insights Action -->
-                        {% if insights %}
-                            <div class="insights-action-section">
-                                <div class="insights-summary-card">
-                                    <div class="insights-summary-header">
-                                        <div class="insights-summary-info">
-                                            <h4 style="color: #4299e1; font-weight: 600; margin: 0; font-size: 1.1rem;">
-                                                <i class="bi bi-lightbulb-fill me-2"></i>{{ insights|length }} Insight{{ 's' if insights|length != 1 else '' }} Available
-                                            </h4>
-                                            <p style="color: #718096; margin: 8px 0 0 0; font-size: 0.9rem;">
-                                                {% if insights %}
-                                                    Latest: {{ insights[0].created_at.strftime('%B %d, %Y') }}
-                                                {% endif %}
-                                            </p>
-                                        </div>
-                                        <a href="/insights" class="btn btn-view-insights">
-                                            <i class="bi bi-arrow-right me-1"></i>
-                                            View All Insights
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        {% else %}
-                            <div class="insights-action-section">
-                                <div class="insights-summary-card">
-                                    <div class="insights-summary-header">
-                                        <div class="insights-summary-info">
-                                            <h4 style="color: #718096; font-weight: 600; margin: 0; font-size: 1.1rem;">
-                                                <i class="bi bi-lightbulb me-2"></i>No Insights Yet
-                                            </h4>
-                                            <p style="color: #718096; margin: 8px 0 0 0; font-size: 0.9rem;">
-                                                Complete more sessions to unlock insights
-                                            </p>
-                                        </div>
-                                        <a href="/insights" class="btn btn-view-insights btn-disabled">
-                                            <i class="bi bi-arrow-right me-1"></i>
-                                            View Insights
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        {% endif %}
+                        <div class="insights-action-section">
+                            <a href="/insights" class="btn btn-view-insights">
+                                <i class="bi bi-arrow-right me-1"></i>
+                                View All Insights
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
