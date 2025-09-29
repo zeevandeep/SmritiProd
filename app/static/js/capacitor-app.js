@@ -3,6 +3,8 @@
  * Enhances the existing web app with native functionality
  */
 
+console.log("🚀 Capacitor App Script Loading...");
+
 class SmritiNativeApp {
     constructor() {
         this.isReady = false;
@@ -237,10 +239,13 @@ class SmritiNativeApp {
 }
 
 // Initialize native app when DOM is ready
+console.log("🔧 Initializing Native App...");
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
+        console.log("📱 DOM Ready - Creating Native App...");
         window.smritiNativeApp = new SmritiNativeApp();
     });
 } else {
+    console.log("📱 DOM Already Ready - Creating Native App...");
     window.smritiNativeApp = new SmritiNativeApp();
 }

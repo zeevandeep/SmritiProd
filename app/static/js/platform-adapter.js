@@ -3,6 +3,8 @@
  * Provides unified APIs for web, iOS, and Android platforms
  */
 
+console.log("🚀 Platform Adapter Script Loading...");
+
 class PlatformAdapter {
     constructor() {
         this.isNative = window.Capacitor !== undefined;
@@ -341,4 +343,6 @@ class PlatformAdapter {
 }
 
 // Initialize platform adapter globally
+console.log("🔧 Initializing Platform Adapter...");
 window.platformAdapter = new PlatformAdapter();
+console.log("✅ Platform Adapter Ready:", window.platformAdapter);
