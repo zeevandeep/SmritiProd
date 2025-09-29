@@ -1,0 +1,25 @@
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.Understand this error
+12The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.Understand this error
+SmritiDev:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.Understand this error
+SmritiDev:1 The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.Understand this error
+6Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.Understand this error
+/data/repls/c0b86e17-1172-4de1-a193-54903cb9232b/get_connection_metadata:1 
+            
+            
+           Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+/data/repls/c0b86e17-1172-4de1-a193-54903cb9232b/get_connection_metadata:1 
+            
+            
+           Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+Console.js:61 SW registered: ServiceWorkerRegistration
+Console.js:61 TTS: Cached optimal voice: "Google US English" (en-US)
+Console.js:61 Memory processing completed! Cache is ready.
+2
+                
+          
+          
+          
+         Chrome is moving towards a new experience that allows users to choose to browse without third-party cookies.Understand this warning
+Console.js:61 PWA Install Manager initialized for platform: {isIOS: false, isIOSChrome: false, isIOSSafari: false, isAndroid: false, supportsBeforeInstallPrompt: true, …}
+Console.js:61 SW registered: ServiceWorkerRegistration {installing: null, waiting: null, active: ServiceWorker, navigationPreload: NavigationPreloadManager, scope: 'https://c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/static/', …}
+Console.js:61 TTS: Cached optimal voice: "Google US English" (en-US)

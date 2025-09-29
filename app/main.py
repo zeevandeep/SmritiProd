@@ -83,6 +83,20 @@ async def add_security_headers(request, call_next):
     # PWA-specific permissions policy
     response.headers["Permissions-Policy"] = "microphone=self"
     
+    # Content Security Policy - Fix invalid CSP from Replit environment
+    csp_directives = [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
+        "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com",
+        "img-src 'self' data: https:",
+        "connect-src 'self' https://api.openai.com",
+        "media-src 'self' blob:",
+        "worker-src 'self' blob:",
+        "manifest-src 'self'"
+    ]
+    response.headers["Content-Security-Policy"] = "; ".join(csp_directives)
+    
     return response
 
 # Configure CORS
