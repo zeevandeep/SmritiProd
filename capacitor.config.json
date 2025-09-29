@@ -4,12 +4,36 @@
   "webDir": "build",
   "server": {
     "url": "http://localhost:5000",
-    "cleartext": true
+    "cleartext": true,
+    "androidScheme": "https"
+  },
+  "ios": {
+    "scheme": "Smriti",
+    "path": "ios"
+  },
+  "android": {
+    "scheme": "https",
+    "path": "android"
   },
   "plugins": {
     "StatusBar": {
-      "style": "DEFAULT",
-      "backgroundColor": "#4a5d6b"
+      "style": "DARK",
+      "backgroundColor": "#4a5d6b",
+      "overlaysWebView": false
+    },
+    "Keyboard": {
+      "resize": "body",
+      "style": "dark",
+      "resizeOnFullScreen": true
+    },
+    "Preferences": {
+      "group": "SmritiPreferences"
+    },
+    "VoiceRecorder": {
+      "requestPermissions": true,
+      "audioSource": "MIC",
+      "audioEncoder": "AAC",
+      "outputFormat": "MPEG_4"
     }
   }
 }
