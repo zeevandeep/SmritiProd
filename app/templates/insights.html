@@ -121,16 +121,6 @@
             color: #718096;
         }
         
-        .insight-badge {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
         
         .insight-content {
             line-height: 1.8;
@@ -251,9 +241,6 @@
                         <div class="insight-date">
                             Generated {{ insight.created_at.strftime('%B %d, %Y at %I:%M %p') }}
                         </div>
-                    </div>
-                    <div class="insight-badge">
-                        Weekly Insight
                     </div>
                 </div>
                 <div class="insight-content">{{ insight.insight_content | replace('\n', '<br>') | safe }}</div>
