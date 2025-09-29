@@ -278,6 +278,65 @@
             cursor: not-allowed;
         }
         
+        /* Insights Summary Card */
+        .insights-summary-card {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            transition: all 0.2s;
+        }
+        
+        .insights-summary-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transform: translateY(-1px);
+        }
+        
+        .insights-summary-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+        
+        .insights-summary-info {
+            flex: 1;
+        }
+        
+        .btn-view-insights {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 18px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        
+        .btn-view-insights:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            color: white;
+            text-decoration: none;
+        }
+        
+        .btn-view-insights.btn-disabled {
+            background: #e2e8f0;
+            color: #a0aec0;
+            cursor: not-allowed;
+        }
+        
+        .btn-view-insights.btn-disabled:hover {
+            transform: none;
+            box-shadow: none;
+            color: #a0aec0;
+        }
+        
         .coming-soon {
             text-align: center;
             padding: 60px 20px;
@@ -518,26 +577,47 @@
                         </div>
                     </div>
                     
+                    <!-- View Insights Action -->
                     {% if insights %}
-                        <!-- Section heading for insights -->
-                        <div class="insights-section-header" style="margin-top: 30px; margin-bottom: 20px;">
-                            <h4 style="color: #4299e1; font-weight: 600; margin: 0;">Your last week's insights</h4>
-                        </div>
-                        
-                        <!-- Display existing insights -->
-                        {% for insight in insights %}
-                        <div class="insight-card">
-                            <div class="insight-header">
-                                <div class="insight-week">
-                                    Week of {{ insight.week_start_date.strftime('%B %d, %Y') }}
-                                </div>
-                                <div class="insight-date">
-                                    {{ insight.created_at.strftime('%b %d') }}
+                        <div class="insights-action-section" style="margin-top: 30px;">
+                            <div class="insights-summary-card">
+                                <div class="insights-summary-header">
+                                    <div class="insights-summary-info">
+                                        <h4 style="color: #4299e1; font-weight: 600; margin: 0; font-size: 1.1rem;">
+                                            <i class="bi bi-lightbulb-fill me-2"></i>{{ insights|length }} Insight{{ 's' if insights|length != 1 else '' }} Available
+                                        </h4>
+                                        <p style="color: #718096; margin: 8px 0 0 0; font-size: 0.9rem;">
+                                            {% if insights %}
+                                                Latest: {{ insights[0].created_at.strftime('%B %d, %Y') }}
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <a href="/insights" class="btn btn-view-insights">
+                                        <i class="bi bi-arrow-right me-1"></i>
+                                        View All Insights
+                                    </a>
                                 </div>
                             </div>
-                            <div class="insight-content">{{ insight.insight_content | replace('\n', '<br>') | safe }}</div>
                         </div>
-                        {% endfor %}
+                    {% else %}
+                        <div class="insights-action-section" style="margin-top: 30px;">
+                            <div class="insights-summary-card">
+                                <div class="insights-summary-header">
+                                    <div class="insights-summary-info">
+                                        <h4 style="color: #718096; font-weight: 600; margin: 0; font-size: 1.1rem;">
+                                            <i class="bi bi-lightbulb me-2"></i>No Insights Yet
+                                        </h4>
+                                        <p style="color: #718096; margin: 8px 0 0 0; font-size: 0.9rem;">
+                                            Complete more sessions to unlock insights
+                                        </p>
+                                    </div>
+                                    <a href="/insights" class="btn btn-view-insights btn-disabled">
+                                        <i class="bi bi-arrow-right me-1"></i>
+                                        View Insights
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
                     {% endif %}
                 </div>
             </div>
