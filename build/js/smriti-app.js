@@ -20,13 +20,11 @@ class SmritiApp {
     
     async init() {
         console.log('Initializing Smriti App...');
-        console.log('Platform:', this.isNative ? 'Native' : 'Web');
+        console.log('Platform Info:', window.platformAdapter.getPlatformInfo());
         console.log('API Base:', this.apiBase);
         
-        // Initialize Capacitor plugins if available
-        if (this.isNative) {
-            await this.initCapacitorPlugins();
-        }
+        // Initialize platform features
+        await this.initPlatformFeatures();
         
         // Check authentication status
         await this.checkAuth();
@@ -40,25 +38,33 @@ class SmritiApp {
         }, 1500);
     }
     
-    async initCapacitorPlugins() {
+    async initPlatformFeatures() {
         try {
-            // Initialize voice recorder
-            if (window.VoiceRecorder) {
-                console.log('Voice recorder available');
-                // Request permissions
-                const hasPermission = await window.VoiceRecorder.hasAudioRecordingPermission();
-                if (!hasPermission.value) {
-                    await window.VoiceRecorder.requestAudioRecordingPermission();
+            // Configure status bar
+            await window.platformAdapter.configureStatusBar({
+                style: 'DEFAULT',
+                backgroundColor: '#4a5d6b'
+            });
+            
+            // Setup keyboard handling
+            await window.platformAdapter.setupKeyboardHandling({
+                onShow: () => {
+                    document.body.classList.add('keyboard-open');
+                },
+                onHide: () => {
+                    document.body.classList.remove('keyboard-open');
                 }
+            });
+            
+            // Request audio permissions
+            const audioPermission = await window.platformAdapter.requestAudioPermissions();
+            if (!audioPermission) {
+                console.warn('Audio permissions not granted');
             }
             
-            // Initialize other plugins
-            if (window.Capacitor.Plugins.StatusBar) {
-                await window.Capacitor.Plugins.StatusBar.setStyle({ style: 'DEFAULT' });
-            }
-            
+            console.log('Platform features initialized successfully');
         } catch (error) {
-            console.warn('Error initializing Capacitor plugins:', error);
+            console.warn('Error initializing platform features:', error);
         }
     }
     
@@ -234,16 +240,14 @@ class SmritiApp {
             const recordButton = document.getElementById('record-button');
             const statusText = document.getElementById('recording-status');
             
-            if (this.isNative && window.VoiceRecorder) {
-                // Use native voice recorder
-                await window.VoiceRecorder.startRecording();
-                console.log('Native recording started');
-            } else {
-                // Use web MediaRecorder API
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                this.audioRecorder = new MediaRecorder(stream);
-                this.audioRecorder.start();
-                console.log('Web recording started');
+            // Add haptic feedback
+            await window.platformAdapter.hapticFeedback('light');
+            
+            // Start recording using platform adapter
+            const result = await window.platformAdapter.startAudioRecording();
+            
+            if (!result.success) {
+                throw new Error(result.error || 'Failed to start recording');
             }
             
             this.isRecording = true;
@@ -259,6 +263,8 @@ class SmritiApp {
                 statusText.textContent = `Recording... ${this.formatDuration(duration)} - Tap to stop`;
             }, 1000);
             
+            console.log(`Recording started on ${result.platform} platform`);
+            
         } catch (error) {
             console.error('Error starting recording:', error);
             this.showError('Unable to access microphone. Please check permissions.');
@@ -267,35 +273,20 @@ class SmritiApp {
     
     async stopRecording() {
         try {
-            let audioData = null;
+            // Add haptic feedback
+            await window.platformAdapter.hapticFeedback('medium');
             
-            if (this.isNative && window.VoiceRecorder) {
-                // Use native voice recorder
-                const result = await window.VoiceRecorder.stopRecording();
-                audioData = {
-                    base64: result.value.recordDataBase64,
-                    mimeType: result.value.mimeType,
-                    duration: Math.floor((Date.now() - this.recordingStartTime) / 1000)
-                };
-                console.log('Native recording stopped');
-            } else {
-                // Use web MediaRecorder API
-                audioData = await new Promise((resolve) => {
-                    this.audioRecorder.addEventListener('dataavailable', (event) => {
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                            resolve({
-                                base64: reader.result.split(',')[1],
-                                mimeType: event.data.type,
-                                duration: Math.floor((Date.now() - this.recordingStartTime) / 1000)
-                            });
-                        };
-                        reader.readAsDataURL(event.data);
-                    });
-                    this.audioRecorder.stop();
-                });
-                console.log('Web recording stopped');
+            // Stop recording using platform adapter
+            const result = await window.platformAdapter.stopAudioRecording();
+            
+            if (!result.success) {
+                throw new Error(result.error || 'Failed to stop recording');
             }
+            
+            const audioData = {
+                ...result.audioData,
+                duration: Math.floor((Date.now() - this.recordingStartTime) / 1000)
+            };
             
             this.isRecording = false;
             clearInterval(this.recordingInterval);
@@ -307,6 +298,8 @@ class SmritiApp {
             recordButton.innerHTML = '<i class="bi bi-mic-fill"></i>';
             recordButton.disabled = true;
             statusText.textContent = 'Processing your reflection...';
+            
+            console.log(`Recording stopped on ${result.platform} platform`);
             
             // Send audio to backend for processing
             await this.processAudio(audioData);
@@ -328,12 +321,12 @@ class SmritiApp {
     
     async processAudio(audioData) {
         try {
-            // Convert base64 to blob
-            const audioBlob = this.base64ToBlob(audioData.base64, audioData.mimeType);
+            // Convert base64 to blob (use existing blob if available from web recording)
+            const audioBlob = audioData.blob || this.base64ToBlob(audioData.base64, audioData.mimeType);
             
             // Create form data
             const formData = new FormData();
-            formData.append('audio', audioBlob, 'recording.webm');
+            formData.append('audio', audioBlob, `recording_${Date.now()}.${this.getFileExtension(audioData.mimeType)}`);
             formData.append('duration_seconds', audioData.duration.toString());
             
             // Send to backend
@@ -347,6 +340,10 @@ class SmritiApp {
                 const result = await response.json();
                 this.addMessage('user', `🎤 Voice recording (${this.formatDuration(audioData.duration)})`);
                 this.addMessage('assistant', 'Thank you for sharing your thoughts. I\'m processing your reflection and will generate insights soon.');
+                
+                // Success haptic feedback
+                await window.platformAdapter.hapticFeedback('notification');
+                
                 console.log('Audio processed successfully:', result);
             } else {
                 throw new Error(`Server error: ${response.status}`);
@@ -355,6 +352,9 @@ class SmritiApp {
         } catch (error) {
             console.error('Error processing audio:', error);
             this.showError('Failed to process recording. Please try again.');
+            
+            // Error haptic feedback
+            await window.platformAdapter.hapticFeedback('heavy');
         }
     }
     
@@ -375,6 +375,17 @@ class SmritiApp {
         }
         const byteArray = new Uint8Array(byteNumbers);
         return new Blob([byteArray], { type: mimeType });
+    }
+    
+    getFileExtension(mimeType) {
+        const extensions = {
+            'audio/webm': 'webm',
+            'audio/mp4': 'm4a',
+            'audio/ogg': 'ogg',
+            'audio/wav': 'wav',
+            'audio/x-m4a': 'm4a'
+        };
+        return extensions[mimeType] || 'webm';
     }
     
     formatDuration(seconds) {
