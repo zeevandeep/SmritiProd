@@ -1,0 +1,15 @@
+{
+  "appId": "com.smriti.app",
+  "appName": "Smriti",
+  "webDir": "build",
+  "server": {
+    "url": "http://localhost:5000",
+    "cleartext": true
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DEFAULT",
+      "backgroundColor": "#4a5d6b"
+    }
+  }
+}

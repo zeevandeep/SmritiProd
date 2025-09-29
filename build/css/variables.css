@@ -1,0 +1,46 @@
+/* Shared CSS Variables for Smriti - Emotional Sanctuary Palette */
+:root {
+    /* Primary Colors - Soft & Sacred (Orange only for mic CTA) */
+    --primary-color: #94B8AC;  /* Misty teal for mic button - emotional, calm CTA */
+    --primary-hover: #82A79C;  /* Slightly darker teal for hover state */
+    --primary-dark: #6F9288;   /* Deeper teal for subtle accents */
+    
+    /* Neutral Colors - Cleaner Emotional Sanctuary */
+    --soft-gray: #A8C0C6;      /* Voice toggle active state */
+    --inactive-gray: #F3F3F3;  /* Text toggle inactive background */
+    --border-gray: #D0D0D0;    /* Clean borders */
+    --nav-inactive: #9C9C9C;   /* Bottom nav inactive icons */
+    --nav-active-bg: #F2F2F2;  /* Bottom nav active background */
+    --active-icon: #A8C0C6;    /* Soft active states */
+    --hover-accent: #F3F3F3;   /* Gentle hover states */
+    
+    /* Header Colors - Gentle Contrast */
+    --header-color: #3C3C3C;   /* Soft charcoal, never full black */
+    --muted-text: #444444;     /* Slightly lighter for inactive elements */
+    
+    /* Background Colors - Stillness */
+    --background-light: #FAFAFA;  /* Main background - no gradients */
+    --background-card: #ffffff;   /* Card backgrounds */
+    --surface-bg: #F9F9F9;       /* Nav bar background */
+    --bg-light: #FEFDFB;         /* Alternative warm background */
+    
+    /* Text Colors - Soft Contrast */
+    --text-color: #3C3C3C;       /* Primary text - soft charcoal */
+    --text-primary: #3C3C3C;     /* Consistent primary text */
+    --text-secondary: #666666;   /* Secondary text */
+    --text-light: #999999;       /* Tertiary text */
+    
+    /* Border and Shadow - Gentle */
+    --border-color: #E2E8F0;     /* Soft borders */
+    --shadow-light: 0 1px 6px rgba(0, 0, 0, 0.05);
+    --shadow-medium: 0 4px 15px rgba(0, 0, 0, 0.1);
+    --mic-shadow: 0 4px 10px rgba(148, 184, 172, 0.25); /* Subtle misty teal shadow for mic */
+}
+
+/* Global Body Styling for Fixed Navbar */
+body {
+    padding-top: 70px;
+    background-color: var(--background-light);
+    color: var(--text-primary);
+}
+
