@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Insights - Smriti</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/static/manifest.json">
+
+    <!-- Shared CSS Variables -->
+    <link rel="stylesheet" href="/static/css/variables.css?v=7.0">
+    <!-- Shared Navbar Styles -->
+    <link rel="stylesheet" href="/static/css/navbar.css?v=7.0">
+    <!-- Bottom Navigation Styles -->
+    <link rel="stylesheet" href="/static/css/bottom_nav.css?v=8.1">
+
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e9f1f7 100%);
+            margin: 0;
+            padding-top: 70px;
+            padding-bottom: calc(60px + env(safe-area-inset-bottom));
+            min-height: 100vh;
+        }
+        
+        .insights-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px 15px;
+        }
+        
+        .page-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px 0;
+        }
+        
+        .page-title {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+        
+        .page-subtitle {
+            font-size: 1rem;
+            color: #718096;
+            margin: 0;
+        }
+        
+        .back-button {
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #e2e8f0;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4a5568;
+            text-decoration: none;
+            transition: all 0.2s;
+            backdrop-filter: blur(10px);
+        }
+        
+        .back-button:hover {
+            background: rgba(255, 255, 255, 1);
+            color: #2d3748;
+            transform: translateX(-2px);
+        }
+        
+        .insight-item {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 24px;
+            padding: 28px;
+            border: 1px solid rgba(0,0,0,0.04);
+            transition: all 0.2s;
+        }
+        
+        .insight-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        
+        .insight-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .insight-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        .insight-week {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .insight-date {
+            font-size: 0.875rem;
+            color: #718096;
+        }
+        
+        .insight-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .insight-content {
+            line-height: 1.8;
+            color: #2d3748;
+            white-space: pre-line;
+            text-align: justify;
+            hyphens: auto;
+            word-spacing: 0.05em;
+            font-size: 1rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            margin: 40px 0;
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            color: #a0aec0;
+            margin-bottom: 24px;
+        }
+        
+        .empty-state-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 12px;
+        }
+        
+        .empty-state-text {
+            color: #718096;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            .insights-container {
+                padding: 15px 10px;
+            }
+            
+            .page-title {
+                font-size: 1.5rem;
+            }
+            
+            .insight-item {
+                padding: 20px;
+                margin-bottom: 20px;
+            }
+            
+            .back-button {
+                left: 15px;
+                width: 40px;
+                height: 40px;
+            }
+        }
+        
+        /* Format week display nicely */
+        .week-display {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .week-display i {
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    {% include 'partials/navbar.html' %}
+    
+    <!-- Back button -->
+    <a href="/discover" class="back-button" title="Back to Discover">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    
+    <div class="insights-container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="bi bi-lightbulb me-2" style="color: #667eea;"></i>
+                Weekly Insights
+            </h1>
+            <p class="page-subtitle">Discover patterns and growth in your journey</p>
+        </div>
+        
+        <!-- Insights List -->
+        {% if insights %}
+            {% for insight in insights %}
+            <div class="insight-item">
+                <div class="insight-header">
+                    <div class="insight-meta">
+                        <div class="insight-week week-display">
+                            <i class="bi bi-calendar-week"></i>
+                            Week of {{ insight.week_start_date.strftime('%B %d, %Y') }}
+                        </div>
+                        <div class="insight-date">
+                            Generated {{ insight.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                        </div>
+                    </div>
+                    <div class="insight-badge">
+                        Weekly Insight
+                    </div>
+                </div>
+                <div class="insight-content">{{ insight.insight_content | replace('\n', '<br>') | safe }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <!-- Empty State -->
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="bi bi-lightbulb"></i>
+                </div>
+                <h3 class="empty-state-title">No Insights Yet</h3>
+                <p class="empty-state-text">
+                    Start journaling and chatting with Smriti to unlock personalized weekly insights about your emotional patterns and growth.
+                </p>
+                <a href="/reflect" class="btn btn-primary">
+                    <i class="bi bi-mic me-2"></i>
+                    Start Journaling
+                </a>
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- Bottom Navigation -->
+    {% include 'partials/bottom_nav.html' %}
+    
+    <!-- Bootstrap JavaScript Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Register Service Worker for PWA -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(function(err) {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
