@@ -1,0 +1,176 @@
+12The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.Understand this error
+12The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?Understand this error
+12The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.Understand this error
+stallwart.build.js:1 stallwart: failed ping 1
+SmritiDev:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.Understand this error
+SmritiDev:1 The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?Understand this error
+SmritiDev:1 The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.Understand this error
+_app-9b3b25160e45cd9c.js:34 
+      /////////////////////
+   ///////////////////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////        Curious and driven?
+  ///////////////@@@@@@@///////        Work with us!
+  ///////////////@@@@@@@///////
+  ///////////////@@@@@@@///////        https://join.replit.com/hack.with.us
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@#//////////////
+   ///////////////////////////
+      /////////////////////
+      
+_app-9b3b25160e45cd9c.js:34 [LaunchDarkly] LaunchDarkly client initialized
+stallwart.build.js:1 stallwart: failed ping 1
+stallwart.build.js:1 stallwart: failed ping 2
+2stallwart.build.js:1 stallwart: failed ping 1
+stallwart.build.js:1 stallwart: failed ping 2
+2stallwart.build.js:1 stallwart: failed ping 1
+stallwart.build.js:1 stallwart: failed ping 2
+stallwart.build.js:1 stallwart: failed ping 1
+stallwart.build.js:1 stallwart: failed ping 2
+stallwart.build.js:1 stallwart: failed ping 3
+stallwart.build.js:1 stallwart: failed ping 4
+stallwart.build.js:1 stallwart: failed ping 5
+stallwart.build.js:1 stallwart: session stalled
+analytics.tiktok.com/i18n/pixel/events.js?sdkid=D004GE3C77U8PIVDSDJG&lib=ttq:1 
+            
+            
+           Failed to load resource: net::ERR_CERT_AUTHORITY_INVALIDUnderstand this error
+6Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.Understand this error
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'ambient-light-sensor'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'battery'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'execution-while-not-rendered'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'execution-while-out-of-viewport'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'layout-animations'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'legacy-image-formats'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'navigation-override'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'oversized-images'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'publickey-credentials'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'speaker-selection'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'unoptimized-images'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'unsized-media'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'web-share'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Unrecognized feature: 'pointer-lock'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Allow attribute will take precedence over 'allowfullscreen'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+framework-1cfec748109488ce.js:1 Allow attribute will take precedence over 'allowpaymentrequest'.
+_ @ framework-1cfec748109488ce.js:1Understand this warning
+chrome-extension://invalid/:1 
+            
+            
+           Failed to load resource: net::ERR_FAILEDUnderstand this error
+chrome-extension://invalid/:1 
+            
+            
+           Failed to load resource: net::ERR_FAILEDUnderstand this error
+chrome-extension://invalid/:1 
+            
+            
+           Failed to load resource: net::ERR_FAILEDUnderstand this error
+chrome-extension://invalid/:1 
+            
+            
+           Failed to load resource: net::ERR_FAILEDUnderstand this error
+chrome-extension://invalid/:1 
+            
+            
+           Failed to load resource: net::ERR_FAILEDUnderstand this error
+chrome-extension://invalid/:1 
+            
+            
+           Failed to load resource: net::ERR_FAILEDUnderstand this error
+chrome-extension://invalid/:1 
+            
+            
+           Failed to load resource: net::ERR_FAILEDUnderstand this error
+chrome-extension://invalid/:1 
+            
+            
+           Failed to load resource: net::ERR_FAILEDUnderstand this error
+chrome-extension://invalid/:1 
+            
+            
+           Failed to load resource: net::ERR_FAILEDUnderstand this error
+SmritiDev:1 Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner.
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 26ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 25ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 40ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 52ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 36ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+3_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 22ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 63ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 36ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 30ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+/data/repls/c0b86e17-1172-4de1-a193-54903cb9232b/get_connection_metadata:1 
+            
+            
+           Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 36ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 21ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 26ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 30ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34Understand this warning
+/data/repls/c0b86e17-1172-4de1-a193-54903cb9232b/get_connection_metadata:1 
+            
+            
+           Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'ambient-light-sensor'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'battery'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'execution-while-not-rendered'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'execution-while-out-of-viewport'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'layout-animations'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'legacy-image-formats'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'navigation-override'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'oversized-images'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'publickey-credentials'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'speaker-selection'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'unoptimized-images'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'unsized-media'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Unrecognized feature: 'web-share'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Allow attribute will take precedence over 'allowfullscreen'.Understand this warning
+c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/__replco/workspace_iframe.html?initialPath=%2F&id=%3Arn7%3A:32 Allow attribute will take precedence over 'allowpaymentrequest'.Understand this warning
+_app-9b3b25160e45cd9c.js:34 task queue exceeded allotted deadline by 51ms
+(anonymous) @ _app-9b3b25160e45cd9c.js:34
+_process @ 7b975a49.a17951f791e786d7.js:3
+(anonymous) @ 7b975a49.a17951f791e786d7.js:3
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+Console.js:61 PWA Install Manager initialized for platform: Object
+Console.js:61 Journal mode text input activated
+Console.js:61 SW registered: ServiceWorkerRegistration
+Console.js:61 TTS: Loaded 19 voices
+Console.js:61 TTS: Cached optimal voice: "Google US English" (en-US)
+Console.js:61 Initializing background memory processing...
+Console.js:61 Memory processing status: ready
+2
+                
+          
+          
+          
+         Chrome is moving towards a new experience that allows users to choose to browse without third-party cookies.Understand this warning
