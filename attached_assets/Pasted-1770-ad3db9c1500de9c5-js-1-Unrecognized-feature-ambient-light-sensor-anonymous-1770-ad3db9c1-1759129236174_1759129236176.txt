@@ -1,0 +1,553 @@
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'ambient-light-sensor'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'battery'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'execution-while-not-rendered'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'execution-while-out-of-viewport'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'layout-animations'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'legacy-image-formats'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'navigation-override'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'oversized-images'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'publickey-credentials'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'speaker-selection'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'unoptimized-images'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'unsized-media'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'web-share'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Unrecognized feature: 'pointer-lock'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Allow attribute will take precedence over 'allowfullscreen'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+1770-ad3db9c1500de9c5.js:1 Allow attribute will take precedence over 'allowpaymentrequest'.
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+n @ main-1fdb1163522fe1b5.js:1
+u @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ main-1fdb1163522fe1b5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+navigateTo @ 1770-ad3db9c1500de9c5.js:1
+refresh @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ 1770-ad3db9c1500de9c5.js:1
+(anonymous) @ _app-9b3b25160e45cd9c.js:4
+(anonymous) @ _app-9b3b25160e45cd9c.js:10
+onClick @ _app-9b3b25160e45cd9c.js:4
+eB @ framework-1cfec748109488ce.js:1
+eH @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+re @ framework-1cfec748109488ce.js:1
+rt @ framework-1cfec748109488ce.js:1
+(anonymous) @ framework-1cfec748109488ce.js:1
+uT @ framework-1cfec748109488ce.js:1
+eM @ framework-1cfec748109488ce.js:1
+ru @ framework-1cfec748109488ce.js:1
+tB @ framework-1cfec748109488ce.js:1
+tD @ framework-1cfec748109488ce.js:1
+n @ _app-9b3b25160e45cd9c.js:34Understand this warning
+ Stopping voice session...
+ State: IDLE → IDLE (Voice session stopped)
+workspace_iframe.html:32 Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.Understand this error
+workspace_iframe.html:32 Unrecognized feature: 'ambient-light-sensor'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'battery'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'execution-while-not-rendered'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'execution-while-out-of-viewport'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'layout-animations'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'legacy-image-formats'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'navigation-override'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'oversized-images'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'publickey-credentials'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'speaker-selection'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'unoptimized-images'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'unsized-media'.Understand this warning
+workspace_iframe.html:32 Unrecognized feature: 'web-share'.Understand this warning
+workspace_iframe.html:32 Allow attribute will take precedence over 'allowfullscreen'.Understand this warning
+workspace_iframe.html:32 Allow attribute will take precedence over 'allowpaymentrequest'.Understand this warning
+Console.js:61 PWA Install Manager initialized for platform: {isIOS: false, isIOSChrome: false, isIOSSafari: false, isAndroid: false, supportsBeforeInstallPrompt: true, …}
+Console.js:61 Journal mode text input activated
+Console.js:61 SW registered: ServiceWorkerRegistration {installing: null, waiting: null, active: ServiceWorker, navigationPreload: NavigationPreloadManager, scope: 'https://c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev/static/', …}
+Console.js:61 TTS: Loaded 19 voices
+Console.js:61 TTS: Cached optimal voice: "Google US English" (en-US)
+Console.js:61 Initializing background memory processing...
+Console.js:61 Memory processing status: ready
