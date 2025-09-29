@@ -70,21 +70,40 @@ class SmritiApp {
     
     async checkAuth() {
         try {
-            const response = await fetch(`${this.apiBase}/api/v1/auth/verify`, {
-                method: 'GET',
-                credentials: 'include',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
+            // Try to get stored tokens
+            const tokens = await window.platformAdapter.getTokensWithFallback();
             
-            if (response.ok) {
-                const userData = await response.json();
-                this.currentUser = userData;
-                this.showMainScreen();
-            } else {
-                this.showAuthScreen();
+            if (tokens && tokens.access_token) {
+                // Try API call with stored access token
+                const response = await this.makeAuthenticatedRequest('/api/v1/auth/verify');
+                
+                if (response && response.ok) {
+                    const userData = await response.json();
+                    this.currentUser = userData;
+                    this.showMainScreen();
+                    return;
+                }
             }
+            
+            // If tokens exist but access token failed, try refresh
+            if (tokens && tokens.refresh_token) {
+                const refreshed = await this.refreshTokens(tokens.refresh_token);
+                if (refreshed) {
+                    // Try auth verification again
+                    const response = await this.makeAuthenticatedRequest('/api/v1/auth/verify');
+                    if (response && response.ok) {
+                        const userData = await response.json();
+                        this.currentUser = userData;
+                        this.showMainScreen();
+                        return;
+                    }
+                }
+            }
+            
+            // No valid authentication found
+            await window.platformAdapter.clearJWTTokens();
+            this.showAuthScreen();
+            
         } catch (error) {
             console.log('Auth check failed:', error);
             this.showAuthScreen();
@@ -150,12 +169,19 @@ class SmritiApp {
             });
             
             if (response.ok) {
-                // Check if it's a redirect response
-                if (response.redirected || response.url.includes('/reflect')) {
-                    await this.checkAuth(); // Re-verify auth and show main screen
-                } else {
-                    this.showError('Login failed. Please try again.');
+                // For native apps, extract tokens from response cookies and store securely
+                if (window.platformAdapter.isNative) {
+                    const setCookieHeaders = response.headers.get('set-cookie');
+                    if (setCookieHeaders) {
+                        const tokens = this.extractTokensFromSetCookieHeader(setCookieHeaders);
+                        if (tokens.accessToken || tokens.refreshToken) {
+                            await window.platformAdapter.setJWTTokens(tokens.accessToken, tokens.refreshToken);
+                        }
+                    }
                 }
+                
+                // Verify authentication worked
+                await this.checkAuth();
             } else {
                 const errorText = await response.text();
                 this.showError('Invalid email or password');
@@ -205,12 +231,19 @@ class SmritiApp {
             });
             
             if (response.ok) {
-                // Check if it's a redirect response
-                if (response.redirected || response.url.includes('/reflect')) {
-                    await this.checkAuth(); // Re-verify auth and show main screen
-                } else {
-                    this.showError('Signup failed. Please try again.');
+                // For native apps, extract tokens from response cookies and store securely
+                if (window.platformAdapter.isNative) {
+                    const setCookieHeaders = response.headers.get('set-cookie');
+                    if (setCookieHeaders) {
+                        const tokens = this.extractTokensFromSetCookieHeader(setCookieHeaders);
+                        if (tokens.accessToken || tokens.refreshToken) {
+                            await window.platformAdapter.setJWTTokens(tokens.accessToken, tokens.refreshToken);
+                        }
+                    }
                 }
+                
+                // Verify authentication worked
+                await this.checkAuth();
             } else {
                 const errorText = await response.text();
                 if (errorText.includes('already registered')) {
@@ -329,10 +362,20 @@ class SmritiApp {
             formData.append('audio', audioBlob, `recording_${Date.now()}.${this.getFileExtension(audioData.mimeType)}`);
             formData.append('duration_seconds', audioData.duration.toString());
             
+            // Get authentication token for native apps, use credentials for web
+            let headers = {};
+            if (window.platformAdapter.isNative) {
+                const tokens = await window.platformAdapter.getTokensWithFallback();
+                if (tokens && tokens.access_token) {
+                    headers['Authorization'] = `Bearer ${tokens.access_token}`;
+                }
+            }
+            
             // Send to backend
             const response = await fetch(`${this.apiBase}/api/v1/sessions/upload`, {
                 method: 'POST',
-                credentials: 'include',
+                credentials: window.platformAdapter.isWeb ? 'include' : 'omit',
+                headers,
                 body: formData
             });
             
@@ -345,6 +388,21 @@ class SmritiApp {
                 await window.platformAdapter.hapticFeedback('notification');
                 
                 console.log('Audio processed successfully:', result);
+            } else if (response.status === 401) {
+                // Unauthorized - try to refresh token and retry
+                const tokens = await window.platformAdapter.getTokensWithFallback();
+                if (tokens && tokens.refresh_token) {
+                    const refreshed = await this.refreshTokens(tokens.refresh_token);
+                    if (refreshed) {
+                        // Retry the upload with new token
+                        await this.processAudio(audioData);
+                        return;
+                    }
+                }
+                
+                // Refresh failed - redirect to login
+                this.showError('Session expired. Please log in again.');
+                this.showAuthScreen();
             } else {
                 throw new Error(`Server error: ${response.status}`);
             }
@@ -386,6 +444,103 @@ class SmritiApp {
             'audio/x-m4a': 'm4a'
         };
         return extensions[mimeType] || 'webm';
+    }
+    
+    // Authentication helper methods
+    async makeAuthenticatedRequest(endpoint, options = {}) {
+        const tokens = await window.platformAdapter.getTokensWithFallback();
+        
+        if (!tokens || !tokens.access_token) {
+            throw new Error('No access token available');
+        }
+        
+        const headers = {
+            'Authorization': `Bearer ${tokens.access_token}`,
+            'Content-Type': 'application/json',
+            ...options.headers
+        };
+        
+        return fetch(`${this.apiBase}${endpoint}`, {
+            ...options,
+            headers,
+            credentials: window.platformAdapter.isWeb ? 'include' : 'omit'
+        });
+    }
+    
+    async refreshTokens(refreshToken) {
+        try {
+            const response = await fetch(`${this.apiBase}/api/v1/auth/refresh`, {
+                method: 'POST',
+                credentials: window.platformAdapter.isWeb ? 'include' : 'omit',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${refreshToken}`
+                }
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                
+                if (window.platformAdapter.isNative && data.access_token) {
+                    // Store new tokens securely
+                    await window.platformAdapter.setJWTTokens(data.access_token, refreshToken);
+                }
+                
+                return true;
+            }
+            
+            return false;
+        } catch (error) {
+            console.error('Token refresh failed:', error);
+            return false;
+        }
+    }
+    
+    extractTokensFromSetCookieHeader(setCookieHeader) {
+        const tokens = {
+            accessToken: null,
+            refreshToken: null
+        };
+        
+        // This is a simplified parser - in production you'd want more robust parsing
+        if (setCookieHeader.includes('smriti_access_token')) {
+            const match = setCookieHeader.match(/smriti_access_token=([^;]+)/);
+            if (match) {
+                tokens.accessToken = decodeURIComponent(match[1]);
+            }
+        }
+        
+        if (setCookieHeader.includes('smriti_refresh_token')) {
+            const match = setCookieHeader.match(/smriti_refresh_token=([^;]+)/);
+            if (match) {
+                tokens.refreshToken = decodeURIComponent(match[1]);
+            }
+        }
+        
+        return tokens;
+    }
+    
+    async logout() {
+        try {
+            // Clear local tokens
+            await window.platformAdapter.clearJWTTokens();
+            
+            // Notify server
+            await fetch(`${this.apiBase}/api/v1/auth/logout`, {
+                method: 'POST',
+                credentials: window.platformAdapter.isWeb ? 'include' : 'omit'
+            });
+            
+            // Reset app state
+            this.currentUser = null;
+            this.showAuthScreen();
+            
+        } catch (error) {
+            console.error('Logout error:', error);
+            // Still clear local state even if server call fails
+            this.currentUser = null;
+            this.showAuthScreen();
+        }
     }
     
     formatDuration(seconds) {

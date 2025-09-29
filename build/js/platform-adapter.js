@@ -316,6 +316,83 @@ class PlatformAdapter {
     }
     
     // ==========================================
+    // JWT TOKEN MANAGEMENT
+    // ==========================================
+    
+    async setJWTTokens(accessToken, refreshToken) {
+        const tokens = {
+            access_token: accessToken,
+            refresh_token: refreshToken,
+            stored_at: Date.now()
+        };
+        
+        return await this.setSecureItem('smriti_jwt_tokens', tokens);
+    }
+    
+    async getJWTTokens() {
+        const result = await this.getSecureItem('smriti_jwt_tokens');
+        return result.success ? result.value : null;
+    }
+    
+    async getAccessToken() {
+        const tokens = await this.getJWTTokens();
+        return tokens?.access_token || null;
+    }
+    
+    async getRefreshToken() {
+        const tokens = await this.getJWTTokens();
+        return tokens?.refresh_token || null;
+    }
+    
+    async clearJWTTokens() {
+        return await this.removeSecureItem('smriti_jwt_tokens');
+    }
+    
+    async isTokenStorageAvailable() {
+        return this.capabilities.secureStorage || typeof localStorage !== 'undefined';
+    }
+    
+    // Cookie fallback for web compatibility
+    async getTokenFromCookie(cookieName) {
+        if (this.isWeb) {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                const [name, value] = cookie.trim().split('=');
+                if (name === cookieName) {
+                    return decodeURIComponent(value);
+                }
+            }
+        }
+        return null;
+    }
+    
+    async getTokensWithFallback() {
+        // Try secure storage first
+        let tokens = await this.getJWTTokens();
+        
+        // Fallback to cookies for web or if secure storage fails
+        if (!tokens && this.isWeb) {
+            const accessToken = await this.getTokenFromCookie('smriti_access_token');
+            const refreshToken = await this.getTokenFromCookie('smriti_refresh_token');
+            
+            if (accessToken || refreshToken) {
+                tokens = {
+                    access_token: accessToken,
+                    refresh_token: refreshToken,
+                    stored_at: Date.now()
+                };
+                
+                // Store in secure storage for next time
+                if (tokens.access_token || tokens.refresh_token) {
+                    await this.setJWTTokens(tokens.access_token, tokens.refresh_token);
+                }
+            }
+        }
+        
+        return tokens;
+    }
+    
+    // ==========================================
     // PLATFORM-SPECIFIC FEATURES
     // ==========================================
     
