@@ -330,14 +330,17 @@ def generate_conversation_memory_anchor(chunk: Dict[str, Any], user_id: UUID) ->
             result = json.loads(content)
             summary = result.get("summary", "")
             insight = result.get("insight", "")
+            emotions = result.get("emotions", [])
             topics = result.get("topics", [])
             
-            # Ensure topics is a list
+            # Ensure emotions and topics are lists
+            if not isinstance(emotions, list):
+                emotions = []
             if not isinstance(topics, list):
                 topics = []
             
-            # Infer tags from conversation and generated content
-            tags = infer_conversation_tags(chunk, summary, insight)
+            # Use OpenAI-generated emotions as tags (no keyword matching)
+            tags = emotions if emotions else ["general_reflection"]
             
             return {
                 "tags": tags,
