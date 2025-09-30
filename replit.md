@@ -25,6 +25,7 @@ Preferred communication style: Simple, everyday language.
 - **Workflow**: All sessions created via Ask Smriti interface with unified processing flow. Conversation memory processor handles all session types and marks them as processed after creating memory anchors.
 - **Auto-Processing System**: NEW (September 2025) - Automatic memory anchor processing triggered when users access Ask Smriti. Intelligently checks cache status and unprocessed session availability to minimize redundant processing. Features cache-first approach with 30-minute conversation timeouts and user feedback indicators during processing.
 - **Weekly Insights Discovery**: NEW (September 2025) - Discover page featuring AI-generated weekly insights based on conversation patterns. Phase 1 completed database foundation and UI. Phase 2 COMPLETED (September 2025): Conversation-based eligibility (2+ unique conversation_ids per week), OpenAI GPT-5 integration generating insights from memory anchors, updated API endpoints and UI messaging.
+- **Emotional Momentum Timeline**: NEW (September 2025) - Interactive bar chart visualization displaying users' emotional journey over the last 30 days. Aggregates memory anchor tags by week (Sunday-Saturday) to calculate emotion scores (-1.0 to +1.0) with positive/negative categorization. Features mobile-optimized tap/click tooltips, power-scaled bar heights for improved visibility of subtle emotional changes, and responsive design without horizontal scroll. Accessible via Discover page card.
 
 ### Feature Specifications
 - **Data Processing Pipeline**:

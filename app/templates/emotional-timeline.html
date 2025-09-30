@@ -352,7 +352,7 @@
                 <i class="bi bi-graph-up me-2" style="color: #667eea;"></i>
                 Emotional Momentum Timeline
             </h1>
-            <p class="page-subtitle">Track your emotional journey over the last 90 days</p>
+            <p class="page-subtitle">Track your emotional journey over the last 30 days</p>
         </div>
         
         <!-- Loading State -->
@@ -396,7 +396,7 @@
         
         async function loadTimelineData() {
             try {
-                const response = await fetch(`/api/v1/emotional-timeline/${userId}?days=90`);
+                const response = await fetch(`/api/v1/emotional-timeline/${userId}?days=30`);
                 const data = await response.json();
                 
                 if (data.success && data.timeline && data.timeline.length > 0) {
@@ -455,8 +455,11 @@
                 const barColumn = document.createElement('div');
                 barColumn.className = 'bar-column';
                 
-                // Calculate bar height based on absolute value of score
-                const barHeight = Math.max(Math.abs(week.emotion_score) * maxBarHeight, 5); // min 5px
+                // Calculate bar height with amplification for better visibility
+                // Use power scaling to amplify smaller values while preserving relative differences
+                const absScore = Math.abs(week.emotion_score);
+                const amplifiedScore = Math.pow(absScore, 0.6); // Power of 0.6 amplifies small values
+                const barHeight = Math.max(amplifiedScore * maxBarHeight, 10); // min 10px for visibility
                 
                 // Determine bar color class
                 let barClass = 'bar ';
