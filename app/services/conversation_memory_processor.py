@@ -54,6 +54,8 @@ A summary – what the user was emotionally exploring or trying to understand
 
 A subtle insight – what patterns or tendencies emerge from their line of questioning and your responses
 
+A list of emotions – the emotional states or feelings the user is experiencing or exploring (2 to 6 emotions)
+
 A list of concrete topics – real-world subjects the user talked about (e.g., travel, partner, job change)
 
 Use a calm, clear and respectful tone. Focus on what the user is trying to understand about themselves, their patterns, or emotional landscape.
@@ -72,14 +74,14 @@ Please reflect on what the user was exploring through this conversation with Smr
 Write:
 - A summary of what the user was trying to understand or explore
 - An insight about their approach to self-reflection or recurring emotional/cognitive patterns
+- A list of 2 to 6 **emotions** the user is experiencing or exploring (e.g., anxiety, hope, confusion, joy, fear, sadness)
 - A list of 2 to 6 **real-world topics** mentioned in this chunk (people, places, decisions, activities, life events)
-
-Do not include abstract emotions like "fear" or "anxiety" as topics. Focus only on **concrete subjects**.
 
 Format your response as JSON:
 {{
   "summary": "...",
   "insight": "...",
+  "emotions": ["...", "..."],
   "topics": ["...", "..."]
 }}
 """
