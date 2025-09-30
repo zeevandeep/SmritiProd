@@ -249,46 +249,6 @@ def format_chunk_text(messages: List[Dict[str, Any]]) -> str:
     return "\n".join(formatted_lines)
 
 
-def infer_conversation_tags(chunk: Dict[str, Any], summary: str, insight: str) -> List[str]:
-    """Infer thematic tags from conversation chunk and generated summary/insight."""
-    tags = []
-    
-    # Combine all text for analysis
-    user_messages = [msg for msg in chunk["messages"] if msg["is_user_entry"]]
-    user_text = " ".join([msg["text"] for msg in user_messages])
-    combined_text = f"{user_text} {summary} {insight}".lower()
-    
-    # Tag mapping based on keywords and patterns
-    tag_patterns = {
-        "control": ["control", "controlling", "manage", "managing", "grip", "handle"],
-        "avoidance": ["avoid", "avoiding", "escape", "run away", "don't want to", "can't face"],
-        "self_worth": ["worth", "value", "good enough", "deserve", "worthless", "inadequate"],
-        "anxiety": ["anxious", "worry", "worried", "nervous", "stress", "overwhelmed"],
-        "relationships": ["relationship", "friend", "family", "partner", "connect", "trust"],
-        "patterns": ["pattern", "habit", "always", "tend to", "usually", "keep doing"],
-        "decision_making": ["decision", "choice", "should i", "what if", "uncertain"],
-        "emotional_awareness": ["feel", "feeling", "emotion", "emotional", "recognize"],
-        "growth": ["grow", "change", "improve", "better", "develop", "progress"],
-        "fear": ["fear", "scared", "afraid", "terrified", "panic", "frightened"],
-        "identity": ["who am i", "identity", "myself", "self", "character", "personality"],
-        "perfectionism": ["perfect", "flawless", "mistake", "failure", "not good enough"],
-        "communication": ["express", "communicate", "tell", "share", "explain", "understand"],
-        "boundaries": ["boundary", "limit", "say no", "stand up", "protect myself"],
-        "validation": ["approval", "validate", "acceptance", "recognition", "praise"]
-    }
-    
-    # Check for tag matches
-    for tag, keywords in tag_patterns.items():
-        if any(keyword in combined_text for keyword in keywords):
-            tags.append(tag)
-    
-    # Ensure at least one tag
-    if not tags:
-        tags.append("general_reflection")
-    
-    return tags
-
-
 def generate_conversation_memory_anchor(chunk: Dict[str, Any], user_id: UUID) -> Optional[Dict[str, Any]]:
     """Generate memory anchor from conversation chunk using OpenAI."""
     try:
