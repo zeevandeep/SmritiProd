@@ -85,32 +85,33 @@
             background: #ffffff;
             border-radius: 16px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-            padding: 40px 30px;
+            padding: 40px 20px;
             border: 1px solid rgba(0,0,0,0.04);
             margin: 20px 0;
-            overflow-x: auto;
+            overflow-x: hidden;
         }
         
         .chart-wrapper {
             position: relative;
-            min-width: 800px;
-            height: 400px;
+            width: 100%;
+            height: 350px;
             display: flex;
-            align-items: center;
-            justify-content: flex-start;
-            padding: 20px 10px 40px 10px;
-            gap: 8px;
+            flex-direction: column;
+            padding: 20px 50px 50px 60px;
         }
         
         /* Y-axis labels */
         .y-axis {
             position: absolute;
-            left: -50px;
+            left: 0;
             top: 0;
-            height: 100%;
+            bottom: 0;
+            width: 50px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            padding-bottom: 50px;
+            padding-top: 20px;
             font-size: 0.8rem;
             color: #718096;
         }
@@ -118,6 +119,16 @@
         .y-label {
             text-align: right;
             padding-right: 10px;
+        }
+        
+        /* Bars container */
+        .bars-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            justify-content: space-evenly;
+            position: relative;
         }
         
         /* X-axis line (zero line) */
@@ -131,39 +142,36 @@
             transform: translateY(-50%);
         }
         
-        /* Bar column */
+        /* Bar column - spans full height, bar positioned within */
         .bar-column {
-            width: 45px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             position: relative;
             cursor: pointer;
-            transition: all 0.2s;
+            flex: 1;
+            max-width: 50px;
+            height: 100%;
         }
         
-        .bar-column:hover {
-            transform: translateY(-2px);
-        }
-        
-        /* Bar itself */
+        /* Bar itself - positioned absolutely within column */
         .bar {
-            width: 40px;
+            width: 28px;
             transition: all 0.3s ease;
             position: absolute;
         }
         
         /* Positive bars (above zero line) */
         .bar.positive-bar {
-            bottom: 50%;
             border-radius: 8px 8px 0 0;
+            bottom: 50%;
         }
         
         /* Negative bars (below zero line) */
         .bar.negative-bar {
-            top: 50%;
             border-radius: 0 0 8px 8px;
+            top: 50%;
         }
         
         /* Bar colors based on score */
@@ -197,36 +205,46 @@
         
         /* Tooltip */
         .tooltip-custom {
-            position: absolute;
-            bottom: 100%;
+            position: fixed;
+            top: 50%;
             left: 50%;
-            transform: translateX(-50%) translateY(-10px);
-            background: rgba(0, 0, 0, 0.9);
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
             color: white;
-            padding: 16px;
-            border-radius: 8px;
+            padding: 20px;
+            border-radius: 12px;
             font-size: 0.875rem;
-            min-width: 250px;
+            max-width: 90%;
+            width: 300px;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.2s, transform 0.2s;
-            z-index: 1000;
-            white-space: nowrap;
+            transition: opacity 0.2s;
+            z-index: 2000;
+            white-space: normal;
         }
         
-        .bar-column:hover .tooltip-custom {
+        .tooltip-custom.active {
             opacity: 1;
-            transform: translateX(-50%) translateY(-5px);
+            pointer-events: auto;
         }
         
-        .tooltip-custom::after {
-            content: '';
-            position: absolute;
-            top: 100%;
-            left: 50%;
-            transform: translateX(-50%);
-            border: 8px solid transparent;
-            border-top-color: rgba(0, 0, 0, 0.9);
+        /* Tooltip backdrop */
+        .tooltip-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 1999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        
+        .tooltip-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
         }
         
         .tooltip-title {
@@ -399,7 +417,7 @@
         
         function renderChart(timeline) {
             const chartWrapper = document.getElementById('chartWrapper');
-            const maxBarHeight = 300; // pixels
+            const maxBarHeight = 140; // Max height for each half (positive/negative)
             
             // Clear existing content
             chartWrapper.innerHTML = '';
@@ -416,30 +434,36 @@
             `;
             chartWrapper.appendChild(yAxis);
             
-            // Add X-axis line
+            // Create single bars container for chronological order
+            const barsContainer = document.createElement('div');
+            barsContainer.className = 'bars-container';
+            
+            // Create X-axis line (zero line) inside the bars container
             const xAxis = document.createElement('div');
             xAxis.className = 'x-axis';
-            chartWrapper.appendChild(xAxis);
+            barsContainer.appendChild(xAxis);
             
-            // Create bars
+            // Create tooltip and backdrop
+            const tooltipBackdrop = document.createElement('div');
+            tooltipBackdrop.className = 'tooltip-backdrop';
+            
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip-custom';
+            
+            // Create bars in chronological order
             timeline.forEach((week, index) => {
                 const barColumn = document.createElement('div');
                 barColumn.className = 'bar-column';
                 
                 // Calculate bar height based on absolute value of score
-                // Max height is 150px (half of 300px total height, leaving room for both positive and negative)
-                const maxHalfHeight = 150;
-                const barHeight = Math.max(Math.abs(week.emotion_score) * maxHalfHeight, 5); // min 5px
+                const barHeight = Math.max(Math.abs(week.emotion_score) * maxBarHeight, 5); // min 5px
                 
-                // Determine bar position and color class
+                // Determine bar color class
                 let barClass = 'bar ';
+                const isPositive = week.emotion_score >= 0;
                 
-                // Add position class based on positive/negative score
-                if (week.emotion_score >= 0) {
-                    barClass += 'positive-bar ';
-                } else {
-                    barClass += 'negative-bar ';
-                }
+                // Add position class
+                barClass += isPositive ? 'positive-bar ' : 'negative-bar ';
                 
                 // Add color class based on score
                 if (week.emotion_score >= 0.5) barClass += 'positive';
@@ -451,29 +475,70 @@
                 const weekStart = new Date(week.week_start);
                 const weekLabel = `${weekStart.getMonth() + 1}/${weekStart.getDate()}`;
                 
-                // Create dominant emotions list
+                // Create bar element
+                const bar = document.createElement('div');
+                bar.className = barClass;
+                bar.style.height = barHeight + 'px';
+                
+                // Create week label
+                const label = document.createElement('div');
+                label.className = 'week-label';
+                label.textContent = weekLabel;
+                
+                barColumn.appendChild(bar);
+                barColumn.appendChild(label);
+                
+                // Add click handler for tooltip
+                barColumn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showTooltip(week, weekStart);
+                });
+                
+                // Add to bars container (chronological order maintained)
+                barsContainer.appendChild(barColumn);
+            });
+            
+            // Append all elements
+            chartWrapper.appendChild(barsContainer);
+            document.body.appendChild(tooltipBackdrop);
+            document.body.appendChild(tooltip);
+            
+            // Tooltip control functions
+            function showTooltip(week, weekStart) {
                 const emotionsList = week.dominant_emotions
                     .map(e => `<div class="tooltip-emotion-item">• ${e.emotion}: ${e.percentage}%</div>`)
                     .join('');
                 
-                barColumn.innerHTML = `
-                    <div class="${barClass}" style="height: ${barHeight}px;"></div>
-                    <div class="week-label">${weekLabel}</div>
-                    <div class="tooltip-custom">
-                        <div class="tooltip-title">Week of ${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
-                        <div class="tooltip-score">
-                            Emotion Score: <strong>${week.emotion_score >= 0 ? '+' : ''}${week.emotion_score}</strong><br>
-                            Overall: <strong>${week.mood_label}</strong> ${week.mood_emoji}
-                        </div>
-                        <div class="tooltip-emotions">
-                            <strong>Dominant Emotions:</strong>
-                            ${emotionsList}
-                        </div>
-                        <div class="tooltip-anchors">${week.memory_anchor_count} memory anchors</div>
+                tooltip.innerHTML = `
+                    <div class="tooltip-title">Week of ${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
+                    <div class="tooltip-score">
+                        Emotion Score: <strong>${week.emotion_score >= 0 ? '+' : ''}${week.emotion_score}</strong><br>
+                        Overall: <strong>${week.mood_label}</strong> ${week.mood_emoji}
                     </div>
+                    <div class="tooltip-emotions">
+                        <strong>Dominant Emotions:</strong>
+                        ${emotionsList}
+                    </div>
+                    <div class="tooltip-anchors">${week.memory_anchor_count} memory anchors</div>
                 `;
                 
-                chartWrapper.appendChild(barColumn);
+                tooltip.classList.add('active');
+                tooltipBackdrop.classList.add('active');
+            }
+            
+            function hideTooltip() {
+                tooltip.classList.remove('active');
+                tooltipBackdrop.classList.remove('active');
+            }
+            
+            // Close tooltip on backdrop click
+            tooltipBackdrop.addEventListener('click', hideTooltip);
+            
+            // Close tooltip on escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    hideTooltip();
+                }
             });
         }
         
