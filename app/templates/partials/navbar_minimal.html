@@ -1,29 +1,116 @@
-<!-- Minimal Navigation Bar - Hamburger Only -->
-<nav id="smriti-navbar" class="navbar navbar-expand-lg fixed-top">
-    <div class="container-fluid">
-        <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        
-        <div class="collapse navbar-collapse" id="navbarMenu">
-            <!-- Mobile navigation menu -->
-            <ul class="navbar-nav mt-2">
-                <li class="nav-item">
-                    <a class="nav-link" href="/how-to-use">ℹ️ How to use Smriti</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/feedback">💬 Share feedback</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/settings">⚙️ Settings</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/logout"><i class="bi bi-box-arrow-right"></i> Sign Out</a>
-                </li>
-            </ul>
-        </div>
-    </div>
-</nav>
+<!-- Minimal Navigation - Floating Hamburger Only -->
+<style>
+    .minimal-nav-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+    }
+    
+    .minimal-hamburger {
+        background: rgba(255, 255, 255, 0.95);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 50%;
+        width: 45px;
+        height: 45px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .minimal-hamburger:hover {
+        background: rgba(255, 255, 255, 1);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .minimal-hamburger svg {
+        width: 24px;
+        height: 24px;
+    }
+    
+    .minimal-menu {
+        position: absolute;
+        top: 55px;
+        right: 0;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        min-width: 220px;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-10px);
+        transition: all 0.3s ease;
+    }
+    
+    .minimal-menu.show {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+    
+    .minimal-menu-item {
+        display: block;
+        padding: 12px 20px;
+        color: #2d3748;
+        text-decoration: none;
+        transition: all 0.2s;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .minimal-menu-item:first-child {
+        border-radius: 12px 12px 0 0;
+    }
+    
+    .minimal-menu-item:last-child {
+        border-bottom: none;
+        border-radius: 0 0 12px 12px;
+    }
+    
+    .minimal-menu-item:hover {
+        background: #f8fafc;
+        color: #4a5d6b;
+    }
+</style>
 
-<!-- Navbar click-outside functionality -->
-<script src="/static/js/navbar.js"></script>
+<div class="minimal-nav-container">
+    <button class="minimal-hamburger" id="minimalMenuToggle" aria-label="Menu">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#4a5d6b" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+    </button>
+    
+    <div class="minimal-menu" id="minimalMenu">
+        <a class="minimal-menu-item" href="/how-to-use">ℹ️ How to use Smriti</a>
+        <a class="minimal-menu-item" href="/feedback">💬 Share feedback</a>
+        <a class="minimal-menu-item" href="/settings">⚙️ Settings</a>
+        <a class="minimal-menu-item" href="/logout"><i class="bi bi-box-arrow-right"></i> Sign Out</a>
+    </div>
+</div>
+
+<script>
+    const menuToggle = document.getElementById('minimalMenuToggle');
+    const menu = document.getElementById('minimalMenu');
+    
+    menuToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        menu.classList.toggle('show');
+    });
+    
+    // Close menu when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!menu.contains(e.target) && !menuToggle.contains(e.target)) {
+            menu.classList.remove('show');
+        }
+    });
+    
+    // Close menu when clicking a menu item
+    document.querySelectorAll('.minimal-menu-item').forEach(item => {
+        item.addEventListener('click', () => {
+            menu.classList.remove('show');
+        });
+    });
+</script>
