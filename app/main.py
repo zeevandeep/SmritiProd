@@ -428,6 +428,28 @@ async def insights_page(request: Request, db: Session = Depends(get_db)):
         "insights": insights
     })
 
+@app.get("/emotional-timeline", response_class=HTMLResponse)
+async def emotional_timeline_page(request: Request, db: Session = Depends(get_db)):
+    """Render the Emotional Momentum Timeline page."""
+    # Check JWT authentication first, then fallback to session
+    user_id = get_current_user_id(request)
+    if not user_id:
+        user_id = request.session.get('user_id')
+    
+    if not user_id:
+        flash(request, 'warning', 'Please log in to view your emotional timeline')
+        return RedirectResponse(url="/login", status_code=303)
+    
+    # Get user profile info
+    user_profile = get_user_profile_data(user_id, db)
+    display_name = user_profile.get('display_name') if user_profile else None
+    
+    return templates.TemplateResponse("emotional-timeline.html", {
+        "request": request,
+        "user_id": user_id,
+        "display_name": display_name
+    })
+
 @app.get("/generate-reflection", response_class=HTMLResponse)
 async def generate_reflection_page(request: Request, db: Session = Depends(get_db)):
     """Show the manual reflection generation page."""

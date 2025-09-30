@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotional Momentum - Smriti</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/static/manifest.json">
+
+    <!-- Shared CSS Variables -->
+    <link rel="stylesheet" href="/static/css/variables.css?v=7.0">
+    <!-- Shared Navbar Styles -->
+    <link rel="stylesheet" href="/static/css/navbar.css?v=7.0">
+    <!-- Bottom Navigation Styles -->
+    <link rel="stylesheet" href="/static/css/bottom_nav.css?v=8.1">
+
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e9f1f7 100%);
+            margin: 0;
+            padding-top: 70px;
+            padding-bottom: calc(60px + env(safe-area-inset-bottom));
+            min-height: 100vh;
+        }
+        
+        .timeline-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 15px;
+        }
+        
+        .page-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px 0;
+        }
+        
+        .page-title {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+        
+        .page-subtitle {
+            font-size: 1rem;
+            color: #718096;
+            margin: 0;
+        }
+        
+        .back-button {
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #e2e8f0;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4a5568;
+            text-decoration: none;
+            transition: all 0.2s;
+            backdrop-filter: blur(10px);
+        }
+        
+        .back-button:hover {
+            background: rgba(255, 255, 255, 1);
+            color: #2d3748;
+            transform: translateX(-2px);
+        }
+        
+        /* Bar Chart Styles */
+        .chart-container {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            padding: 40px 30px;
+            border: 1px solid rgba(0,0,0,0.04);
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            min-width: 800px;
+            height: 400px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 20px 10px 40px 10px;
+        }
+        
+        /* Y-axis labels */
+        .y-axis {
+            position: absolute;
+            left: -50px;
+            top: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #718096;
+        }
+        
+        .y-label {
+            text-align: right;
+            padding-right: 10px;
+        }
+        
+        /* X-axis line */
+        .x-axis {
+            position: absolute;
+            bottom: 35px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #e2e8f0;
+        }
+        
+        /* Bar column */
+        .bar-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .bar-column:hover {
+            transform: translateY(-2px);
+        }
+        
+        /* Bar itself */
+        .bar {
+            width: 40px;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        /* Bar colors based on score */
+        .bar.positive {
+            background: linear-gradient(180deg, #48bb78 0%, #38a169 100%);
+        }
+        
+        .bar.mixed {
+            background: linear-gradient(180deg, #ecc94b 0%, #d69e2e 100%);
+        }
+        
+        .bar.struggling {
+            background: linear-gradient(180deg, #f6ad55 0%, #ed8936 100%);
+        }
+        
+        .bar.difficult {
+            background: linear-gradient(180deg, #fc8181 0%, #f56565 100%);
+        }
+        
+        /* Week label */
+        .week-label {
+            position: absolute;
+            bottom: -35px;
+            font-size: 0.75rem;
+            color: #718096;
+            text-align: center;
+            white-space: nowrap;
+            transform: rotate(-15deg);
+            transform-origin: top center;
+        }
+        
+        /* Tooltip */
+        .tooltip-custom {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            min-width: 250px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 1000;
+            white-space: nowrap;
+        }
+        
+        .bar-column:hover .tooltip-custom {
+            opacity: 1;
+            transform: translateX(-50%) translateY(-5px);
+        }
+        
+        .tooltip-custom::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 8px solid transparent;
+            border-top-color: rgba(0, 0, 0, 0.9);
+        }
+        
+        .tooltip-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .tooltip-score {
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+        
+        .tooltip-emotions {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .tooltip-emotion-item {
+            font-size: 0.8rem;
+            margin: 4px 0;
+            opacity: 0.9;
+        }
+        
+        .tooltip-anchors {
+            margin-top: 8px;
+            font-size: 0.75rem;
+            opacity: 0.7;
+        }
+        
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            margin: 40px 0;
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            color: #a0aec0;
+            margin-bottom: 24px;
+        }
+        
+        .empty-state-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 12px;
+        }
+        
+        .empty-state-text {
+            color: #718096;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+        
+        /* Loading state */
+        .loading-spinner {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+        }
+        
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            .timeline-container {
+                padding: 15px 10px;
+            }
+            
+            .page-title {
+                font-size: 1.5rem;
+            }
+            
+            .chart-container {
+                padding: 20px 15px;
+            }
+            
+            .back-button {
+                left: 15px;
+                width: 40px;
+                height: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    {% include 'partials/navbar.html' %}
+    
+    <!-- Back button -->
+    <a href="/discover" class="back-button" title="Back to Discover">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    
+    <div class="timeline-container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="bi bi-graph-up me-2" style="color: #667eea;"></i>
+                Emotional Momentum Timeline
+            </h1>
+            <p class="page-subtitle">Track your emotional journey over the last 90 days</p>
+        </div>
+        
+        <!-- Loading State -->
+        <div id="loadingState" class="loading-spinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+        
+        <!-- Chart Container -->
+        <div id="chartContainer" class="chart-container" style="display: none;">
+            <div class="chart-wrapper" id="chartWrapper">
+                <!-- Bars will be dynamically inserted here -->
+            </div>
+        </div>
+        
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <div class="empty-state-icon">
+                <i class="bi bi-graph-up"></i>
+            </div>
+            <h3 class="empty-state-title">No Emotional Data Yet</h3>
+            <p class="empty-state-text">
+                Start journaling and chatting with Smriti to build your emotional momentum timeline. We need at least a few journal entries to generate your timeline.
+            </p>
+        </div>
+    </div>
+    
+    <!-- Bottom Navigation -->
+    {% include 'partials/bottom_nav.html' %}
+    
+    <!-- Bootstrap JavaScript Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Platform Adapter -->
+    <script src="/static/js/platform-adapter.js"></script>
+    
+    <!-- Emotional Timeline Logic -->
+    <script>
+        const userId = '{{ user_id }}';
+        
+        async function loadTimelineData() {
+            try {
+                const response = await fetch(`/api/v1/emotional-timeline/${userId}?days=90`);
+                const data = await response.json();
+                
+                if (data.success && data.timeline && data.timeline.length > 0) {
+                    renderChart(data.timeline);
+                    document.getElementById('loadingState').style.display = 'none';
+                    document.getElementById('chartContainer').style.display = 'block';
+                } else {
+                    // Show empty state
+                    document.getElementById('loadingState').style.display = 'none';
+                    document.getElementById('emptyState').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading timeline:', error);
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('emptyState').style.display = 'block';
+            }
+        }
+        
+        function renderChart(timeline) {
+            const chartWrapper = document.getElementById('chartWrapper');
+            const maxBarHeight = 300; // pixels
+            
+            // Clear existing content
+            chartWrapper.innerHTML = '';
+            
+            // Add Y-axis labels
+            const yAxis = document.createElement('div');
+            yAxis.className = 'y-axis';
+            yAxis.innerHTML = `
+                <div class="y-label">+1.0</div>
+                <div class="y-label">+0.5</div>
+                <div class="y-label">0.0</div>
+                <div class="y-label">-0.5</div>
+                <div class="y-label">-1.0</div>
+            `;
+            chartWrapper.appendChild(yAxis);
+            
+            // Add X-axis line
+            const xAxis = document.createElement('div');
+            xAxis.className = 'x-axis';
+            chartWrapper.appendChild(xAxis);
+            
+            // Create bars
+            timeline.forEach((week, index) => {
+                const barColumn = document.createElement('div');
+                barColumn.className = 'bar-column';
+                
+                // Calculate bar height (score ranges from -1 to +1, map to 0-300px)
+                const normalizedScore = (week.emotion_score + 1) / 2; // 0 to 1
+                const barHeight = Math.max(normalizedScore * maxBarHeight, 5); // min 5px
+                
+                // Determine bar color class
+                let barClass = 'bar ';
+                if (week.emotion_score >= 0.5) barClass += 'positive';
+                else if (week.emotion_score >= 0.0) barClass += 'mixed';
+                else if (week.emotion_score >= -0.5) barClass += 'struggling';
+                else barClass += 'difficult';
+                
+                // Format week label
+                const weekStart = new Date(week.week_start);
+                const weekLabel = `${weekStart.getMonth() + 1}/${weekStart.getDate()}`;
+                
+                // Create dominant emotions list
+                const emotionsList = week.dominant_emotions
+                    .map(e => `<div class="tooltip-emotion-item">• ${e.emotion}: ${e.percentage}%</div>`)
+                    .join('');
+                
+                barColumn.innerHTML = `
+                    <div class="${barClass}" style="height: ${barHeight}px;"></div>
+                    <div class="week-label">${weekLabel}</div>
+                    <div class="tooltip-custom">
+                        <div class="tooltip-title">Week of ${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
+                        <div class="tooltip-score">
+                            Emotion Score: <strong>${week.emotion_score >= 0 ? '+' : ''}${week.emotion_score}</strong><br>
+                            Overall: <strong>${week.mood_label}</strong> ${week.mood_emoji}
+                        </div>
+                        <div class="tooltip-emotions">
+                            <strong>Dominant Emotions:</strong>
+                            ${emotionsList}
+                        </div>
+                        <div class="tooltip-anchors">${week.memory_anchor_count} memory anchors</div>
+                    </div>
+                `;
+                
+                chartWrapper.appendChild(barColumn);
+            });
+        }
+        
+        // Load timeline on page load
+        document.addEventListener('DOMContentLoaded', loadTimelineData);
+    </script>
+    
+    <!-- Register Service Worker for PWA -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(function(err) {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
