@@ -382,9 +382,9 @@ async def discover_page(request: Request, db: Session = Depends(get_db)):
     insights_service = WeeklyInsightsService(db)
     insights = insights_service.get_user_insights(uuid.UUID(user_id), limit=10)
     
-    # Check if user can generate new insight (Phase 2: conversation-based eligibility)
+    # Check if user can generate new insight (memory anchor-based eligibility)
     week_start = insights_service.get_week_start_date()
-    activity_check = insights_service.check_conversation_activity(uuid.UUID(user_id), week_start)
+    activity_check = insights_service.check_memory_anchor_activity(uuid.UUID(user_id), week_start)
     insight_exists = insights_service.insight_exists_for_week(uuid.UUID(user_id), week_start)
     can_generate_insight = activity_check['eligible'] and not insight_exists
     
