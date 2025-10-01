@@ -122,6 +122,66 @@
         .security-notice i {
             color: var(--primary-color);
         }
+        
+        .prompt-reminder {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+            border-left: 3px solid var(--primary-color);
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        .prompt-reminder.visible {
+            display: block;
+        }
+        
+        .prompt-reminder-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .prompt-reminder-text {
+            font-size: 14px;
+            color: var(--text-primary);
+            line-height: 1.5;
+            margin: 0;
+            font-style: italic;
+        }
+        
+        .prompt-dismiss {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 4px 8px;
+            margin-left: auto;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        
+        .prompt-dismiss:hover {
+            opacity: 1;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
 
         .conversation-icon {
             display: inline-block;
@@ -480,6 +540,18 @@
         <!-- Security Notice -->
         <div class="security-notice mb-3">
             <i class="bi bi-shield-check me-2"></i>Your journal entries are encrypted and secure.
+        </div>
+        
+        <!-- Prompt Reminder (hidden by default) -->
+        <div class="prompt-reminder" id="promptReminder">
+            <div class="prompt-reminder-label">
+                <i class="bi bi-lightbulb"></i>
+                <span>Journal Prompt</span>
+                <button class="prompt-dismiss" onclick="dismissPromptReminder()" title="Dismiss">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <p class="prompt-reminder-text" id="promptReminderText"></p>
         </div>
 
         <!-- Chat Input -->
@@ -1601,28 +1673,37 @@
             // Initialize mode manager
             window.modeManager = new ModeManager(app);
             
-            // Handle URL parameters for pre-filling prompts
+            // Handle URL parameters for showing prompt reminder
             const urlParams = new URLSearchParams(window.location.search);
             const promptParam = urlParams.get('prompt');
             
             if (promptParam) {
-                // Pre-fill the chat input with the prompt
-                const chatInput = document.getElementById('chatInput');
-                if (chatInput) {
-                    chatInput.value = promptParam;
-                    
-                    // Adjust textarea height to fit content
-                    chatInput.style.height = 'auto';
-                    const newHeight = Math.min(chatInput.scrollHeight, 120);
-                    chatInput.style.height = newHeight + 'px';
+                // Show the prompt reminder above the input
+                const promptReminder = document.getElementById('promptReminder');
+                const promptReminderText = document.getElementById('promptReminderText');
+                
+                if (promptReminder && promptReminderText) {
+                    promptReminderText.textContent = promptParam;
+                    promptReminder.classList.add('visible');
                     
                     // Focus the input
-                    chatInput.focus();
+                    const chatInput = document.getElementById('chatInput');
+                    if (chatInput) {
+                        chatInput.focus();
+                    }
                     
-                    console.log('Pre-filled chat input with prompt from URL');
+                    console.log('Displayed prompt reminder from URL');
                 }
             }
         });
+        
+        // Function to dismiss the prompt reminder
+        function dismissPromptReminder() {
+            const promptReminder = document.getElementById('promptReminder');
+            if (promptReminder) {
+                promptReminder.classList.remove('visible');
+            }
+        }
     </script>
 
     <!-- PWA Install Prompt -->
