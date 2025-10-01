@@ -366,7 +366,14 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
                 continue
         
         if not decrypted_messages:
-            logger.warning(f"No successfully decrypted messages for user {user_id}")
+            logger.warning(f"No successfully decrypted messages for user {user_id} - marking sessions as processed")
+            # Mark all sessions as processed to avoid retry loop
+            session_ids = [session.id for session in sessions]
+            if session_ids:
+                db.query(SessionModel).filter(SessionModel.id.in_(session_ids)).update(
+                    {"is_processed": True}, synchronize_session=False
+                )
+                db.commit()
             ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_COMPLETED)
             return 0
         
@@ -379,7 +386,14 @@ def process_conversation_sessions_for_user(db: Session, user_id: UUID) -> int:
         logger.info(f"Created {len(chunks)} conversation chunks for {len(merged_messages)} messages")
         
         if not chunks:
-            logger.warning(f"No meaningful conversation chunks created for user {user_id} - sessions not marked as processed")
+            logger.warning(f"No meaningful conversation chunks created for user {user_id} - marking sessions as processed to prevent retry loop")
+            # Mark all sessions as processed to avoid infinite retry loop
+            session_ids = [msg["id"] for msg in decrypted_messages]
+            if session_ids:
+                db.query(SessionModel).filter(SessionModel.id.in_(session_ids)).update(
+                    {"is_processed": True}, synchronize_session=False
+                )
+                db.commit()
             ProcessingStatusService.set_processing_status(user_id, ProcessingStatusService.STATUS_COMPLETED)
             return 0
         
