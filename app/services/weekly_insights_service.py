@@ -27,29 +27,30 @@ OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 openai_client = OpenAI(api_key=OPENAI_API_KEY)
 
 # Weekly insight generation prompts
-WEEKLY_INSIGHT_SYSTEM_PROMPT = """You are a thoughtful AI assistant that helps users understand patterns in their weekly conversations and self-reflection.
+WEEKLY_INSIGHT_SYSTEM_PROMPT = """You are a thoughtful AI assistant that helps users understand patterns in their weekly self-reflection and conversations.
 
-You will be provided with memory anchors from the user's conversations this week. Each anchor contains:
-- A summary of what they explored
-- An insight about their self-reflection patterns  
-- Concrete topics they discussed
-- Thematic tags
+You will be provided with raw data from the user's week:
+- Journal entries (their personal reflections)
+- Conversations with their AI assistant (user questions + AI responses)
 
 Your task is to create a cohesive weekly insight that:
-1. Identifies meaningful patterns across their conversations
+1. Identifies meaningful patterns across their reflections and conversations
 2. Highlights personal growth or recurring themes
 3. Provides gentle, supportive observations about their journey
-4. Connects different conversation topics into a larger narrative
+4. Connects different topics into a larger narrative about their week
 
 IMPORTANT: Structure your insight with clear paragraph breaks for readability. Use 2-4 logical paragraphs to organize your thoughts. Separate paragraphs with double line breaks (\\n\\n).
 
 Keep the tone warm, personal, and encouraging. Focus on growth, connections, and self-awareness. Provide the insight in JSON format with a single 'insight' field containing the weekly reflection."""
 
-WEEKLY_INSIGHT_USER_PROMPT = """Based on these memory anchors from this week's conversations, create a thoughtful weekly insight:
+WEEKLY_INSIGHT_USER_PROMPT = """Based on this week's journal entries and conversations, create a thoughtful weekly insight:
 
-{memory_anchors_formatted}
+{formatted_sessions}
 
-Generate a personalized insight that weaves together the themes, topics, and patterns from these conversations into a meaningful reflection on their week. Respond with JSON in this format: {{"insight": "your reflection here"}}"""
+Generate a personalized insight that weaves together the themes, emotions, and patterns from these reflections into a meaningful summary of their week. Respond with JSON in this format: {{"insight": "your reflection here"}}"""
+
+# Token limits for OpenAI context
+MAX_SESSION_TOKENS = 100000  # Conservative limit for GPT-4o context (128k total)
 
 
 class WeeklyInsightsService:
@@ -70,42 +71,40 @@ class WeeklyInsightsService:
         week_start = target_date - timedelta(days=days_since_sunday)
         return week_start
     
-    def check_conversation_activity(self, user_id: UUID, week_start: date) -> Dict[str, Any]:
+    def check_memory_anchor_activity(self, user_id: UUID, week_start: date) -> Dict[str, Any]:
         """
-        Check if user has sufficient conversation activity for the week.
+        Check if user has sufficient memory anchors for the week.
         
-        Phase 2 criteria: 2+ unique conversation_ids from ALL sessions (journal entries AND Ask Smriti conversations)
+        Eligibility criteria: 2+ memory anchors from the week
         
         Returns:
-            Dict with 'eligible' bool and 'conversation_count' int
+            Dict with 'eligible' bool and 'memory_anchor_count' int
         """
         week_end = week_start + timedelta(days=6)  # Sunday
         
-        # Count unique conversation_ids for the week (both journal entries AND conversations)
-        unique_conversations = (
-            self.db.query(func.count(func.distinct(JournalSession.conversation_id)))
+        # Count memory anchors for the week
+        memory_anchor_count = (
+            self.db.query(func.count(MemoryAnchor.id))
             .filter(
                 and_(
-                    JournalSession.user_id == user_id,
-                    JournalSession.conversation_id.isnot(None),  # Any session with conversation_id
-                    JournalSession.created_at >= week_start,
-                    JournalSession.created_at < week_end + timedelta(days=1),
-                    JournalSession.is_user_entry == True  # Only user entries, not AI responses
+                    MemoryAnchor.user_id == user_id,
+                    MemoryAnchor.created_at >= week_start,
+                    MemoryAnchor.created_at < week_end + timedelta(days=1)
                 )
             )
             .scalar() or 0
         )
         
-        # Minimum threshold: 2 unique conversations per week
-        minimum_conversations = 2
-        eligible = unique_conversations >= minimum_conversations
+        # Minimum threshold: 2 memory anchors per week
+        minimum_anchors = 2
+        eligible = memory_anchor_count >= minimum_anchors
         
-        logger.info(f"User {user_id} conversation activity check: {unique_conversations} unique conversations for week {week_start}, eligible: {eligible}")
+        logger.info(f"User {user_id} memory anchor activity check: {memory_anchor_count} memory anchors for week {week_start}, eligible: {eligible}")
         
         return {
             'eligible': eligible,
-            'conversation_count': unique_conversations,
-            'minimum_required': minimum_conversations,
+            'memory_anchor_count': memory_anchor_count,
+            'minimum_required': minimum_anchors,
             'week_start': week_start,
             'week_end': week_end
         }
@@ -217,88 +216,132 @@ class WeeklyInsightsService:
         
         return result
     
-    def get_weekly_memory_anchors(self, user_id: UUID, week_start: date) -> List[MemoryAnchor]:
+    def get_weekly_sessions(self, user_id: UUID, week_start: date) -> List[JournalSession]:
         """
-        Get memory anchors created from the target week's conversations.
+        Get all sessions from the target week (journal entries + conversations).
         
         Args:
             user_id: User UUID
             week_start: Start date of the week
             
         Returns:
-            List of MemoryAnchor objects from the week
+            List of Session objects from the week, ordered by creation time
         """
         week_end = week_start + timedelta(days=6)  # Sunday
         
-        memory_anchors = (
-            self.db.query(MemoryAnchor)
+        sessions = (
+            self.db.query(JournalSession)
             .filter(
                 and_(
-                    MemoryAnchor.user_id == user_id,
-                    MemoryAnchor.created_at >= week_start,
-                    MemoryAnchor.created_at < week_end + timedelta(days=1)
+                    JournalSession.user_id == user_id,
+                    JournalSession.created_at >= week_start,
+                    JournalSession.created_at < week_end + timedelta(days=1)
                 )
             )
-            .order_by(MemoryAnchor.created_at.asc())
+            .order_by(JournalSession.created_at.asc())
             .all()
         )
         
-        logger.info(f"Found {len(memory_anchors)} memory anchors for user {user_id}, week {week_start}")
-        return memory_anchors
+        logger.info(f"Found {len(sessions)} sessions for user {user_id}, week {week_start}")
+        return sessions
     
-    def format_memory_anchors_for_prompt(self, memory_anchors: List[MemoryAnchor], user_id: UUID) -> str:
+    def format_sessions_for_prompt(self, sessions: List[JournalSession], user_id: UUID) -> str:
         """
-        Format memory anchors into a readable string for the OpenAI prompt.
+        Format sessions into a readable string for the OpenAI prompt.
+        Groups sessions by conversation_id to show full conversation flows.
         
         Args:
-            memory_anchors: List of MemoryAnchor objects
+            sessions: List of Session objects
             user_id: User UUID for decryption
             
         Returns:
-            Formatted string containing anchor information
+            Formatted string containing session data (journal entries + conversations)
         """
-        if not memory_anchors:
-            return "No memory anchors found for this week."
+        if not sessions:
+            return "No sessions found for this week."
         
-        formatted_anchors = []
+        # Group sessions by conversation_id
+        conversations = {}
+        standalone_journals = []
         
-        for i, anchor in enumerate(memory_anchors, 1):
-            # Decrypt content if needed
-            summary = anchor.summary_text
-            insight = anchor.insight or ""
-            
-            if anchor.is_encrypted:
+        for session in sessions:
+            # Decrypt transcript
+            transcript = session.raw_transcript or ""
+            if session.is_encrypted and transcript:
                 try:
-                    summary = decrypt_data(summary, str(user_id))
-                    if insight:
-                        insight = decrypt_data(insight, str(user_id))
+                    transcript = decrypt_data(transcript, str(user_id))
                 except Exception as e:
-                    logger.error(f"Failed to decrypt memory anchor {anchor.id}: {e}")
+                    logger.error(f"Failed to decrypt session {session.id}: {e}")
                     continue
             
-            # Format anchor information
-            anchor_text = f"Memory Anchor {i}:\n"
-            anchor_text += f"Summary: {summary}\n"
-            if insight:
-                anchor_text += f"Insight: {insight}\n"
-            if anchor.topics and len(anchor.topics) > 0:
-                anchor_text += f"Topics: {', '.join(anchor.topics)}\n"
-            if anchor.tags and len(anchor.tags) > 0:
-                anchor_text += f"Tags: {', '.join(anchor.tags)}\n"
-            anchor_text += f"Date: {anchor.created_at.strftime('%B %d, %Y')}\n"
+            if not transcript:
+                continue
             
-            formatted_anchors.append(anchor_text)
+            # Group by conversation_id
+            if session.conversation_id:
+                if session.conversation_id not in conversations:
+                    conversations[session.conversation_id] = []
+                conversations[session.conversation_id].append({
+                    'date': session.created_at,
+                    'is_user': session.is_user_entry,
+                    'transcript': transcript,
+                    'session': session
+                })
+            else:
+                # Standalone journal entry (no conversation_id)
+                standalone_journals.append({
+                    'date': session.created_at,
+                    'transcript': transcript,
+                    'session': session
+                })
         
-        return "\n---\n".join(formatted_anchors)
+        # Format output
+        formatted_parts = []
+        
+        # Add standalone journal entries first
+        for journal in standalone_journals:
+            formatted_parts.append(
+                f"--- Journal Entry ({journal['date'].strftime('%B %d, %Y')}) ---\n"
+                f"{journal['transcript']}"
+            )
+        
+        # Add conversations
+        for conv_id, messages in conversations.items():
+            # Sort messages by date
+            messages.sort(key=lambda x: x['date'])
+            
+            # Get first message date for header
+            first_date = messages[0]['date'].strftime('%B %d, %Y')
+            
+            # Determine if this is a journal entry or conversation
+            user_messages = [m for m in messages if m['is_user']]
+            ai_messages = [m for m in messages if not m['is_user']]
+            
+            if len(ai_messages) == 0:
+                # Journal entry with conversation_id
+                formatted_parts.append(
+                    f"--- Journal Entry ({first_date}) ---\n"
+                    f"{user_messages[0]['transcript']}"
+                )
+            else:
+                # Full conversation
+                conv_text = f"--- Conversation ({first_date}) ---\n"
+                for msg in messages:
+                    prefix = "User: " if msg['is_user'] else "AI: "
+                    conv_text += f"{prefix}{msg['transcript']}\n"
+                formatted_parts.append(conv_text.strip())
+        
+        return "\n\n".join(formatted_parts)
     
     def generate_insight_content(self, user_id: UUID, week_start: date) -> str:
         """
-        Generate insight content using OpenAI API and memory anchors.
+        Generate insight content using OpenAI API and raw session data.
         
-        Phase 2 implementation:
-        1. Fetch memory anchors from the week
-        2. Send formatted anchors to OpenAI with appropriate prompt
-        3. Return the generated insight
+        Implementation:
+        1. Fetch sessions from the week (journal entries + conversations)
+        2. Decrypt and format sessions for OpenAI
+        3. Send to OpenAI with appropriate prompt
+        4. Return the generated insight
         
         Args:
             user_id: User UUID
@@ -308,28 +351,35 @@ class WeeklyInsightsService:
             Generated insight content as string
         """
         try:
-            # Get memory anchors for the week
-            memory_anchors = self.get_weekly_memory_anchors(user_id, week_start)
+            # Get sessions for the week
+            sessions = self.get_weekly_sessions(user_id, week_start)
             
-            if not memory_anchors:
-                logger.warning(f"No memory anchors found for user {user_id}, week {week_start}")
+            if not sessions:
+                logger.warning(f"No sessions found for user {user_id}, week {week_start}")
                 week_end = week_start + timedelta(days=6)
                 return (
                     f"This week ({week_start.strftime('%B %d')} - {week_end.strftime('%B %d, %Y')}), "
-                    "no conversation memory anchors were available to generate insights from. "
-                    "Continue having conversations with Smriti to build up memory anchors that can be used for weekly insights."
+                    "no journal entries or conversations were found to generate insights from. "
+                    "Continue journaling and conversing with Smriti to receive weekly insights."
                 )
             
-            # Format memory anchors for the prompt
-            formatted_anchors = self.format_memory_anchors_for_prompt(memory_anchors, user_id)
+            # Format sessions for the prompt (decrypts internally)
+            formatted_sessions = self.format_sessions_for_prompt(sessions, user_id)
+            
+            # Check token limit (rough estimate: 1 token ≈ 4 characters)
+            estimated_tokens = len(formatted_sessions) // 4
+            if estimated_tokens > MAX_SESSION_TOKENS:
+                logger.warning(f"Sessions exceed token limit ({estimated_tokens} tokens), truncating...")
+                # Truncate to fit within limits
+                char_limit = MAX_SESSION_TOKENS * 4
+                formatted_sessions = formatted_sessions[:char_limit] + "\n\n[Additional sessions truncated due to length]"
             
             # Prepare user prompt
             user_prompt = WEEKLY_INSIGHT_USER_PROMPT.format(
-                memory_anchors_formatted=formatted_anchors
+                formatted_sessions=formatted_sessions
             )
             
             # Call OpenAI API
-            # Temporarily using gpt-4o due to GPT-5 empty response issue
             response = openai_client.chat.completions.create(
                 model="gpt-4o",
                 messages=[
@@ -384,10 +434,10 @@ class WeeklyInsightsService:
             logger.info(f"Insight already exists for user {user_id}, week {week_start}")
             return None
         
-        # Check conversation activity (Phase 2: conversation-based eligibility)
-        activity_check = self.check_conversation_activity(user_id, week_start)
+        # Check memory anchor activity (eligibility check)
+        activity_check = self.check_memory_anchor_activity(user_id, week_start)
         if not activity_check['eligible']:
-            logger.info(f"User {user_id} not eligible for insight: {activity_check['conversation_count']} conversations < {activity_check['minimum_required']} required")
+            logger.info(f"User {user_id} not eligible for insight: {activity_check['memory_anchor_count']} memory anchors < {activity_check['minimum_required']} required")
             return None
         
         # Generate insight content
@@ -430,27 +480,26 @@ class WeeklyInsightsService:
         Get list of user IDs who need weekly insights generated.
         
         This is used by the cron job to identify users who:
-        1. Have sufficient journal activity for the past week
+        1. Have sufficient memory anchor activity for the past week (≥2 memory anchors)
         2. Don't already have an insight for that week
         
         Returns:
             List of user UUIDs
         """
         last_week_start = self.get_week_start_date() - timedelta(days=7)
+        last_week_end = last_week_start + timedelta(days=6)
         
-        # Get users with sufficient conversation activity last week (Phase 2: 2+ unique conversations from ANY session type)
+        # Get users with sufficient memory anchor activity last week (≥2 memory anchors)
         users_with_activity = (
-            self.db.query(JournalSession.user_id)
+            self.db.query(MemoryAnchor.user_id)
             .filter(
                 and_(
-                    JournalSession.created_at >= last_week_start,
-                    JournalSession.created_at < last_week_start + timedelta(days=7),
-                    JournalSession.conversation_id.isnot(None),  # Any session with conversation_id (journal + conversations)
-                    JournalSession.is_user_entry == True
+                    MemoryAnchor.created_at >= last_week_start,
+                    MemoryAnchor.created_at < last_week_end + timedelta(days=1)
                 )
             )
-            .group_by(JournalSession.user_id)
-            .having(func.count(func.distinct(JournalSession.conversation_id)) >= 2)  # Minimum 2 unique conversations
+            .group_by(MemoryAnchor.user_id)
+            .having(func.count(MemoryAnchor.id) >= 2)  # Minimum 2 memory anchors
             .all()
         )
         
