@@ -36,6 +36,7 @@ class User(Base):
     feedback = relationship("Feedback", back_populates="user")
     memory_anchors = relationship("MemoryAnchor", back_populates="user")
     weekly_insights = relationship("WeeklyInsight", back_populates="user")
+    self_care_nudges = relationship("SelfCareNudge", back_populates="user")
 
 
 class UserProfile(Base):
@@ -243,6 +244,30 @@ class WeeklyInsight(Base):
     
     # Relationships
     user = relationship("User", back_populates="weekly_insights")
+
+
+class SelfCareNudge(Base):
+    """AI-generated weekly self-care recommendations based on user's patterns."""
+    __tablename__ = "self_care_nudges"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    week_start_date = Column(Date, nullable=False)  # Monday of the week this nudge covers
+    nudges_data = Column(Text, nullable=False)  # JSON string of nudges array
+    weekly_theme = Column(Text, nullable=True)  # Overall theme for the week
+    created_at = Column(DateTime, default=func.now())
+    is_encrypted = Column(Boolean, default=False)  # Track encryption status
+    
+    # Constraints
+    __table_args__ = (
+        # Ensure one nudge set per user per week
+        Index('idx_self_care_nudges_user_week', 'user_id', 'week_start_date', unique=True),
+        Index('idx_self_care_nudges_created_at', 'created_at'),
+        Index('idx_self_care_nudges_user_id', 'user_id'),
+    )
+    
+    # Relationships
+    user = relationship("User", back_populates="self_care_nudges")
 
 
 class MigrationError(Base):

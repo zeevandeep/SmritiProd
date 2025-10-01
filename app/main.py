@@ -27,6 +27,7 @@ from app.config import settings
 from app.db.database import init_db, get_db
 from app.repositories import user_repository
 from app.services.weekly_insights_service import WeeklyInsightsService
+from app.services.self_care_nudges_service import SelfCareNudgesService
 from app.services.scheduler_service import start_scheduler, stop_scheduler
 from app.utils.jwt_utils import verify_access_token, verify_refresh_token, generate_access_token
 
@@ -391,6 +392,10 @@ async def discover_page(request: Request, db: Session = Depends(get_db)):
     # Get last week's insight data
     last_week_data = insights_service.get_last_week_insight(uuid.UUID(user_id))
     
+    # Get self-care nudges for current week
+    nudges_service = SelfCareNudgesService(db)
+    nudges_data = nudges_service.get_current_week_nudges(uuid.UUID(user_id))
+    
     return templates.TemplateResponse("discover.html", {
         "request": request,
         "user_id": user_id,
@@ -398,7 +403,8 @@ async def discover_page(request: Request, db: Session = Depends(get_db)):
         "insights": insights,
         "can_generate_insight": can_generate_insight,
         "activity_check": activity_check,
-        "last_week_data": last_week_data
+        "last_week_data": last_week_data,
+        "nudges_data": nudges_data
     })
 
 @app.get("/insights", response_class=HTMLResponse)
@@ -426,6 +432,33 @@ async def insights_page(request: Request, db: Session = Depends(get_db)):
         "user_id": user_id,
         "display_name": display_name,
         "insights": insights
+    })
+
+@app.get("/self-care-nudges", response_class=HTMLResponse)
+async def self_care_nudges_page(request: Request, db: Session = Depends(get_db)):
+    """Render the dedicated Self-Care Nudges page."""
+    # Check JWT authentication first, then fallback to session
+    user_id = get_current_user_id(request)
+    if not user_id:
+        user_id = request.session.get('user_id')
+    
+    if not user_id:
+        flash(request, 'warning', 'Please log in to view your self-care nudges')
+        return RedirectResponse(url="/login", status_code=303)
+    
+    # Get user profile info
+    user_profile = get_user_profile_data(user_id, db)
+    display_name = user_profile.get('display_name') if user_profile else None
+    
+    # Get current week's nudges
+    nudges_service = SelfCareNudgesService(db)
+    nudges_data = nudges_service.get_current_week_nudges(uuid.UUID(user_id))
+    
+    return templates.TemplateResponse("self-care-nudges.html", {
+        "request": request,
+        "user_id": user_id,
+        "display_name": display_name,
+        "nudges_data": nudges_data
     })
 
 @app.get("/emotional-timeline", response_class=HTMLResponse)

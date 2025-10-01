@@ -579,6 +579,7 @@
             <div class="scroll-dot active" data-section="0"></div>
             <div class="scroll-dot" data-section="1"></div>
             <div class="scroll-dot" data-section="2"></div>
+            <div class="scroll-dot" data-section="3"></div>
         </div>
         
         <!-- Section 1: Main Content -->
@@ -628,7 +629,56 @@
             </div>
         </div>
         
-        <!-- Section 2: Emotional Momentum -->
+        <!-- Section 2: Self-Care Nudges -->
+        <div class="scroll-section" id="self-care-nudges-section">
+            <div class="discover-container">
+                <div class="section-content">
+                    <!-- Self-Care Nudges Card -->
+                    <div class="weekly-insights-container">
+                        <h3 class="insights-container-title">
+                            <i class="bi bi-heart-pulse"></i>
+                            Self-Care Nudges
+                        </h3>
+                        
+                        <!-- Nudges Preview or Empty State -->
+                        {% if nudges_data and nudges_data.nudges %}
+                            <div style="text-align: center; padding: 20px 0;">
+                                <div style="margin-bottom: 20px;">
+                                    <p style="color: #667eea; font-weight: 500; margin-bottom: 8px;">This Week's Theme</p>
+                                    <p style="color: #2d3748; margin-bottom: 20px; line-height: 1.6; font-size: 1.05rem;">
+                                        {{ nudges_data.weekly_theme }}
+                                    </p>
+                                </div>
+                                <p style="color: #718096; margin-bottom: 0; line-height: 1.6;">
+                                    <i class="bi bi-check-circle" style="color: #48bb78; margin-right: 8px;"></i>
+                                    {{ nudges_data.nudges|length }} personalized nudges ready for you
+                                </p>
+                            </div>
+                        {% else %}
+                            <div style="text-align: center; padding: 20px 0;">
+                                <p style="color: #718096; margin-bottom: 25px; line-height: 1.6;">
+                                    Get personalized self-care recommendations based on your journaling patterns. Generated fresh every week!
+                                </p>
+                                <p style="color: #a0aec0; font-size: 0.9rem; margin: 0;">
+                                    <i class="bi bi-clock" style="margin-right: 6px;"></i>
+                                    Available on Sundays
+                                </p>
+                            </div>
+                        {% endif %}
+                        
+                        <!-- View Nudges Action -->
+                        <div class="insights-action-section">
+                            <a href="/self-care-nudges" class="btn btn-view-insights">
+                                <i class="bi bi-arrow-right me-1"></i>
+                                View Nudges
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Section 3: Emotional Momentum -->
         <div class="scroll-section" id="emotional-momentum-section">
             <div class="discover-container">
                 <div class="section-content">
@@ -657,7 +707,7 @@
             </div>
         </div>
         
-        <!-- Section 3: More Features -->
+        <!-- Section 4: More Features -->
         <div class="scroll-section" id="more-features-section">
             <div class="discover-container">
                 <div class="section-content">

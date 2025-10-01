@@ -1,0 +1,449 @@
+"""
+Self Care Nudges Service
+
+Handles business logic for generating and managing weekly self-care recommendations:
+- Aggregating memory anchor data (emotions, topics, insights)
+- Generating personalized nudges using OpenAI API
+- Storing and retrieving nudges from database
+"""
+import logging
+import json
+import os
+from datetime import datetime, date, timedelta
+from typing import List, Optional, Dict, Any
+from uuid import UUID
+from collections import Counter
+
+from sqlalchemy.orm import Session
+from sqlalchemy import func, and_
+from openai import OpenAI
+
+from app.models.models import SelfCareNudge, MemoryAnchor
+from app.utils.encryption import encrypt_data, decrypt_data
+
+logger = logging.getLogger(__name__)
+
+# OpenAI configuration
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
+openai_client = OpenAI(api_key=OPENAI_API_KEY)
+
+# Self-care nudge generation prompts
+SELF_CARE_NUDGE_SYSTEM_PROMPT = """You are a compassionate mental wellness companion generating personalized self-care recommendations.
+
+Based on this person's emotional patterns and journal topics from the past week, create 3-5 actionable "Self Care Nudges" - gentle suggestions for reflection, journaling prompts, or self-care activities.
+
+GUIDELINES:
+1. Be warm, supportive, and non-judgmental
+2. Address patterns you notice (recurring emotions, unresolved topics)
+3. Suggest specific, actionable prompts or activities
+4. Mix reflective journaling prompts with practical self-care tips
+5. If stress/anxiety is high, prioritize grounding activities
+6. If emotions are positive, encourage gratitude and growth reflection
+7. Keep titles brief and inviting (5-8 words)
+8. Keep descriptions warm and concise (1-2 sentences)
+
+OUTPUT FORMAT (JSON):
+{
+  "nudges": [
+    {
+      "title": "Brief, inviting title (5-8 words)",
+      "description": "Warm explanation of why this matters (1-2 sentences)",
+      "action_type": "journal_prompt" | "self_care_activity" | "reflection_question",
+      "action_text": "The actual prompt/suggestion"
+    }
+  ],
+  "weekly_theme": "One sentence capturing their emotional journey this week"
+}
+
+EXAMPLES OF ACTION TYPES:
+- journal_prompt: "What would 'enough' look like in my work this week?"
+- self_care_activity: "Take a 10-minute walk in nature and notice three things that make you feel calm"
+- reflection_question: "What am I both nervous and excited about right now?"
+
+Generate thoughtful, personalized nudges that resonate with their specific patterns."""
+
+SELF_CARE_NUDGE_USER_PROMPT = """Based on this person's patterns from the past week, generate 3-5 personalized self-care nudges:
+
+USER DATA:
+- Emotions experienced: {emotion_summary}
+- Topics explored: {topics_summary}
+- Key insights: {insights_summary}
+- Active journaling days: {session_count}
+
+Create nudges that:
+1. Address their specific emotional patterns
+2. Connect to the topics they're exploring
+3. Provide gentle, actionable guidance
+4. Vary between journaling prompts, self-care activities, and reflection questions
+
+Respond with JSON in the format specified in your system prompt."""
+
+
+class SelfCareNudgesService:
+    """Service for managing self-care nudges generation and retrieval."""
+    
+    def __init__(self, db: Session):
+        self.db = db
+    
+    def get_week_start_date(self, target_date: Optional[date] = None) -> date:
+        """Get the Monday (start) of the week for a given date."""
+        if target_date is None:
+            target_date = date.today()
+        
+        # Calculate days since Monday (0=Monday, 6=Sunday in Python's weekday())
+        days_since_monday = target_date.weekday()
+        week_start = target_date - timedelta(days=days_since_monday)
+        return week_start
+    
+    def check_memory_anchor_eligibility(self, user_id: UUID, week_start: date) -> Dict[str, Any]:
+        """
+        Check if user has sufficient memory anchors for the week.
+        
+        Eligibility criteria: 2+ memory anchors from the week
+        
+        Returns:
+            Dict with 'eligible' bool and 'memory_anchor_count' int
+        """
+        week_end = week_start + timedelta(days=6)  # Sunday
+        
+        # Count memory anchors for the week
+        memory_anchor_count = (
+            self.db.query(func.count(MemoryAnchor.id))
+            .filter(
+                and_(
+                    MemoryAnchor.user_id == user_id,
+                    MemoryAnchor.created_at >= week_start,
+                    MemoryAnchor.created_at < week_end + timedelta(days=1)
+                )
+            )
+            .scalar() or 0
+        )
+        
+        # Minimum threshold: 2 memory anchors per week
+        minimum_anchors = 2
+        eligible = memory_anchor_count >= minimum_anchors
+        
+        logger.info(f"User {user_id} self-care eligibility check: {memory_anchor_count} memory anchors for week {week_start}, eligible: {eligible}")
+        
+        return {
+            'eligible': eligible,
+            'memory_anchor_count': memory_anchor_count,
+            'minimum_required': minimum_anchors,
+            'week_start': week_start,
+            'week_end': week_end
+        }
+    
+    def nudges_exist_for_week(self, user_id: UUID, week_start: date) -> bool:
+        """Check if nudges already exist for the given week."""
+        existing_nudges = (
+            self.db.query(SelfCareNudge)
+            .filter(
+                and_(
+                    SelfCareNudge.user_id == user_id,
+                    SelfCareNudge.week_start_date == week_start
+                )
+            )
+            .first()
+        )
+        
+        return existing_nudges is not None
+    
+    def aggregate_memory_anchor_data(self, user_id: UUID, start_date: date, end_date: date) -> Dict[str, Any]:
+        """
+        Aggregate memory anchor data (emotions, topics, insights) from the specified date range.
+        
+        Args:
+            user_id: User UUID
+            start_date: Start of date range
+            end_date: End of date range
+            
+        Returns:
+            Dict with emotion_frequency, top_topics, insights_summary, and session_count
+        """
+        # Get all memory anchors for the week
+        memory_anchors = (
+            self.db.query(MemoryAnchor)
+            .filter(
+                and_(
+                    MemoryAnchor.user_id == user_id,
+                    MemoryAnchor.created_at >= start_date,
+                    MemoryAnchor.created_at < end_date + timedelta(days=1)
+                )
+            )
+            .all()
+        )
+        
+        # Aggregate emotions (tags)
+        all_emotions = []
+        all_topics = []
+        all_insights = []
+        
+        for anchor in memory_anchors:
+            # Decrypt if needed
+            if anchor.is_encrypted:
+                try:
+                    if anchor.tags:
+                        # Tags are stored as text, need to decrypt
+                        decrypted_tags = decrypt_data(str(anchor.tags), str(user_id))
+                        tags = json.loads(decrypted_tags) if isinstance(decrypted_tags, str) else decrypted_tags
+                        all_emotions.extend(tags if isinstance(tags, list) else [])
+                    
+                    if anchor.topics:
+                        decrypted_topics = decrypt_data(str(anchor.topics), str(user_id))
+                        topics = json.loads(decrypted_topics) if isinstance(decrypted_topics, str) else decrypted_topics
+                        all_topics.extend(topics if isinstance(topics, list) else [])
+                    
+                    if anchor.insight:
+                        decrypted_insight = decrypt_data(str(anchor.insight), str(user_id))
+                        all_insights.append(decrypted_insight)
+                except Exception as e:
+                    logger.error(f"Failed to decrypt memory anchor {anchor.id}: {e}")
+            else:
+                # Not encrypted, use directly
+                if anchor.tags:
+                    all_emotions.extend(anchor.tags if isinstance(anchor.tags, list) else [])
+                if anchor.topics:
+                    all_topics.extend(anchor.topics if isinstance(anchor.topics, list) else [])
+                if anchor.insight:
+                    all_insights.append(anchor.insight)
+        
+        # Count emotion frequencies
+        emotion_counter = Counter(all_emotions)
+        emotion_frequency = dict(emotion_counter.most_common(10))  # Top 10 emotions
+        
+        # Get top topics
+        topic_counter = Counter(all_topics)
+        top_topics = [topic for topic, _ in topic_counter.most_common(8)]  # Top 8 topics
+        
+        # Prepare insights summary (first 5 insights)
+        insights_summary = all_insights[:5]
+        
+        logger.info(f"Aggregated data for user {user_id}: {len(memory_anchors)} memory anchors, {len(emotion_frequency)} unique emotions, {len(top_topics)} topics")
+        
+        return {
+            'emotion_frequency': emotion_frequency,
+            'top_topics': top_topics,
+            'insights_summary': insights_summary,
+            'session_count': len(memory_anchors)
+        }
+    
+    def generate_nudges_for_week(self, user_id: UUID, week_start: date) -> Dict[str, Any]:
+        """
+        Generate self-care nudges for a user for the specified week.
+        
+        Args:
+            user_id: User UUID
+            week_start: Monday of the week to generate nudges for
+            
+        Returns:
+            Dict with nudges array and weekly_theme
+        """
+        week_end = week_start + timedelta(days=6)
+        
+        # Check if nudges already exist
+        if self.nudges_exist_for_week(user_id, week_start):
+            logger.info(f"Nudges already exist for user {user_id} week {week_start}")
+            return None
+        
+        # Check eligibility
+        eligibility = self.check_memory_anchor_eligibility(user_id, week_start)
+        if not eligibility['eligible']:
+            logger.warning(f"User {user_id} not eligible for nudges (only {eligibility['memory_anchor_count']} memory anchors)")
+            return None
+        
+        # Aggregate memory anchor data
+        aggregated_data = self.aggregate_memory_anchor_data(user_id, week_start, week_end)
+        
+        # Format data for OpenAI prompt
+        emotion_summary = ", ".join([f"{emotion} ({count})" for emotion, count in aggregated_data['emotion_frequency'].items()])
+        topics_summary = ", ".join(aggregated_data['top_topics'][:8])
+        insights_summary = "\n- ".join(aggregated_data['insights_summary'][:5])
+        session_count = aggregated_data['session_count']
+        
+        if not emotion_summary:
+            emotion_summary = "No specific emotions captured this week"
+        if not topics_summary:
+            topics_summary = "General self-reflection"
+        if not insights_summary:
+            insights_summary = "No specific insights captured"
+        
+        # Generate nudges using OpenAI
+        try:
+            user_prompt = SELF_CARE_NUDGE_USER_PROMPT.format(
+                emotion_summary=emotion_summary,
+                topics_summary=topics_summary,
+                insights_summary=insights_summary,
+                session_count=session_count
+            )
+            
+            logger.info(f"Generating nudges for user {user_id} week {week_start}")
+            
+            response = openai_client.chat.completions.create(
+                model="gpt-4o",
+                messages=[
+                    {"role": "system", "content": SELF_CARE_NUDGE_SYSTEM_PROMPT},
+                    {"role": "user", "content": user_prompt}
+                ],
+                response_format={"type": "json_object"},
+                temperature=0.8,
+                max_tokens=1500
+            )
+            
+            # Parse response
+            result = json.loads(response.choices[0].message.content)
+            nudges = result.get('nudges', [])
+            weekly_theme = result.get('weekly_theme', 'Your week of self-discovery')
+            
+            # Validate nudges structure
+            for nudge in nudges:
+                if not all(key in nudge for key in ['title', 'description', 'action_type', 'action_text']):
+                    logger.error(f"Invalid nudge structure: {nudge}")
+                    return None
+            
+            logger.info(f"Successfully generated {len(nudges)} nudges for user {user_id}")
+            
+            # Store in database
+            self.store_nudges(user_id, week_start, nudges, weekly_theme)
+            
+            return {
+                'nudges': nudges,
+                'weekly_theme': weekly_theme
+            }
+            
+        except Exception as e:
+            logger.error(f"Failed to generate nudges for user {user_id}: {e}")
+            return None
+    
+    def store_nudges(self, user_id: UUID, week_start: date, nudges: List[Dict], weekly_theme: str) -> None:
+        """
+        Store generated nudges in the database with encryption.
+        
+        Args:
+            user_id: User UUID
+            week_start: Monday of the week
+            nudges: List of nudge dictionaries
+            weekly_theme: Weekly theme string
+        """
+        try:
+            # Convert nudges to JSON string
+            nudges_json = json.dumps(nudges)
+            
+            # Encrypt data
+            encrypted_nudges = encrypt_data(nudges_json, str(user_id))
+            encrypted_theme = encrypt_data(weekly_theme, str(user_id))
+            
+            # Create database record
+            nudge_record = SelfCareNudge(
+                user_id=user_id,
+                week_start_date=week_start,
+                nudges_data=encrypted_nudges,
+                weekly_theme=encrypted_theme,
+                is_encrypted=True
+            )
+            
+            self.db.add(nudge_record)
+            self.db.commit()
+            
+            logger.info(f"Stored nudges for user {user_id} week {week_start}")
+            
+        except Exception as e:
+            logger.error(f"Failed to store nudges for user {user_id}: {e}")
+            self.db.rollback()
+            raise
+    
+    def get_current_week_nudges(self, user_id: UUID) -> Optional[Dict[str, Any]]:
+        """
+        Get self-care nudges for the current week.
+        
+        Args:
+            user_id: User UUID
+            
+        Returns:
+            Dict with nudges and weekly_theme, or None if no nudges exist
+        """
+        week_start = self.get_week_start_date()
+        
+        nudge_record = (
+            self.db.query(SelfCareNudge)
+            .filter(
+                and_(
+                    SelfCareNudge.user_id == user_id,
+                    SelfCareNudge.week_start_date == week_start
+                )
+            )
+            .first()
+        )
+        
+        if not nudge_record:
+            return None
+        
+        # Decrypt data
+        try:
+            nudges_data = nudge_record.nudges_data
+            weekly_theme = nudge_record.weekly_theme
+            
+            if nudge_record.is_encrypted:
+                nudges_json = decrypt_data(str(nudges_data), str(user_id))
+                weekly_theme = decrypt_data(str(weekly_theme), str(user_id))
+            else:
+                nudges_json = nudges_data
+            
+            nudges = json.loads(nudges_json) if isinstance(nudges_json, str) else nudges_json
+            
+            return {
+                'nudges': nudges,
+                'weekly_theme': weekly_theme,
+                'week_start_date': nudge_record.week_start_date,
+                'created_at': nudge_record.created_at
+            }
+            
+        except Exception as e:
+            logger.error(f"Failed to decrypt nudges for user {user_id}: {e}")
+            return None
+    
+    def get_user_nudges_history(self, user_id: UUID, limit: int = 10) -> List[Dict[str, Any]]:
+        """
+        Retrieve user's nudges history, ordered by most recent first.
+        
+        Args:
+            user_id: User UUID
+            limit: Maximum number of weeks to return
+            
+        Returns:
+            List of nudge dictionaries with decrypted content
+        """
+        nudge_records = (
+            self.db.query(SelfCareNudge)
+            .filter(SelfCareNudge.user_id == user_id)
+            .order_by(SelfCareNudge.week_start_date.desc())
+            .limit(limit)
+            .all()
+        )
+        
+        history = []
+        for record in nudge_records:
+            try:
+                nudges_data = record.nudges_data
+                weekly_theme = record.weekly_theme
+                
+                if record.is_encrypted:
+                    nudges_json = decrypt_data(str(nudges_data), str(user_id))
+                    weekly_theme = decrypt_data(str(weekly_theme), str(user_id))
+                else:
+                    nudges_json = nudges_data
+                
+                nudges = json.loads(nudges_json) if isinstance(nudges_json, str) else nudges_json
+                
+                history.append({
+                    'id': record.id,
+                    'nudges': nudges,
+                    'weekly_theme': weekly_theme,
+                    'week_start_date': record.week_start_date,
+                    'created_at': record.created_at
+                })
+                
+            except Exception as e:
+                logger.error(f"Failed to decrypt nudge record {record.id}: {e}")
+                continue
+        
+        return history
