@@ -386,7 +386,9 @@
         
         async function loadTimelineData() {
             try {
-                const response = await fetch(`/api/v1/emotional-timeline/${userId}?days=30`);
+                const response = await fetch(`/api/v1/emotional-timeline/${userId}?days=30`, {
+                    credentials: 'include'
+                });
                 const data = await response.json();
                 
                 if (data.success && data.timeline && data.timeline.length > 0) {
