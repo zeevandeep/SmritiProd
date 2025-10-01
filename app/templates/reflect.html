@@ -1600,6 +1600,28 @@
             
             // Initialize mode manager
             window.modeManager = new ModeManager(app);
+            
+            // Handle URL parameters for pre-filling prompts
+            const urlParams = new URLSearchParams(window.location.search);
+            const promptParam = urlParams.get('prompt');
+            
+            if (promptParam) {
+                // Pre-fill the chat input with the prompt
+                const chatInput = document.getElementById('chatInput');
+                if (chatInput) {
+                    chatInput.value = promptParam;
+                    
+                    // Adjust textarea height to fit content
+                    chatInput.style.height = 'auto';
+                    const newHeight = Math.min(chatInput.scrollHeight, 120);
+                    chatInput.style.height = newHeight + 'px';
+                    
+                    // Focus the input
+                    chatInput.focus();
+                    
+                    console.log('Pre-filled chat input with prompt from URL');
+                }
+            }
         });
     </script>
 
