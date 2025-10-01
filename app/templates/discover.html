@@ -596,19 +596,19 @@
                         <div class="progress-container">
                             <div class="progress-bar-wrapper">
                                 <div class="progress-bar">
-                                    <div class="progress-fill" style="width: {{ (activity_check.conversation_count / 2 * 100)|round }}%"></div>
+                                    <div class="progress-fill" style="width: {{ (activity_check.memory_anchor_count / 2 * 100)|round }}%"></div>
                                 </div>
                                 <div class="progress-milestones">
-                                    <div class="milestone {{ 'completed' if activity_check.conversation_count >= 1 else ('current' if activity_check.conversation_count == 0 else 'pending') }}"></div>
-                                    <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else ('current' if activity_check.conversation_count == 1 else 'pending') }}"></div>
-                                    <div class="milestone {{ 'completed' if activity_check.conversation_count >= 2 else 'pending' }}"></div>
+                                    <div class="milestone {{ 'completed' if activity_check.memory_anchor_count >= 1 else ('current' if activity_check.memory_anchor_count == 0 else 'pending') }}"></div>
+                                    <div class="milestone {{ 'completed' if activity_check.memory_anchor_count >= 2 else ('current' if activity_check.memory_anchor_count == 1 else 'pending') }}"></div>
+                                    <div class="milestone {{ 'completed' if activity_check.memory_anchor_count >= 2 else 'pending' }}"></div>
                                 </div>
                             </div>
                             
                             <div class="progress-message">
-                                {% if activity_check.conversation_count >= 2 %}
+                                {% if activity_check.memory_anchor_count >= 2 %}
                                     <span class="text-success">✨ Insights unlocked and will be available on Sunday.</span>
-                                {% elif activity_check.conversation_count == 1 %}
+                                {% elif activity_check.memory_anchor_count == 1 %}
                                     <span class="text-warning">Almost there! Create 1 more session to unlock insights.</span>
                                 {% else %}
                                     <span class="text-muted">Start journaling or chatting for at least 2 days to unlock your weekly insights.</span>
