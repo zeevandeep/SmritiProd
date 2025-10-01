@@ -380,15 +380,16 @@
     <!-- Platform Adapter -->
     <script src="/static/js/platform-adapter.js"></script>
     
+    <!-- Secure Fetch with automatic token refresh -->
+    <script src="/static/js/secureFetch.js"></script>
+    
     <!-- Emotional Timeline Logic -->
     <script>
         const userId = '{{ user_id }}';
         
         async function loadTimelineData() {
             try {
-                const response = await fetch(`/api/v1/emotional-timeline/${userId}?days=30`, {
-                    credentials: 'include'
-                });
+                const response = await secureFetch(`/api/v1/emotional-timeline/${userId}?days=30`);
                 const data = await response.json();
                 
                 if (data.success && data.timeline && data.timeline.length > 0) {
