@@ -158,14 +158,25 @@ class AskSmritiService:
                 logger.warning(f"Failed to get memory anchors quickly: {e}")
                 return cached_context, []
         
-        # Cache miss - use basic fallback for immediate response
-        logger.debug(f"Memory context cache miss for conversation {conversation_id}, using graceful fallback")
+        # Cache miss - build fresh memory context with entities and memory anchors
+        logger.debug(f"Memory context cache miss for conversation {conversation_id}, building fresh context")
         
-        # Basic Smriti personality without full memory context
-        basic_context = "I'm getting to know you and learning about your patterns. I'll provide thoughtful support while I gather more context from your journal history."
-        
-        # Return basic context with empty anchors (response won't be blocked)
-        return basic_context, []
+        try:
+            # Get memory anchors
+            memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
+            
+            # Build memory context (includes entity context)
+            memory_context = self._build_memory_context(memory_anchors)
+            
+            # Cache it for next time
+            self._cache_memory_context(conversation_id, memory_context)
+            
+            return memory_context, memory_anchors
+        except Exception as e:
+            logger.error(f"Failed to build memory context: {e}")
+            # Fallback only on error
+            basic_context = "I'm getting to know you and learning about your patterns. I'll provide thoughtful support while I gather more context from your journal history."
+            return basic_context, []
     
     def should_trigger_memory_processing(self) -> bool:
         """Determine if memory anchor processing should be triggered for this user."""
