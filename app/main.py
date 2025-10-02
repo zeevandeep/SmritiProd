@@ -392,9 +392,9 @@ async def discover_page(request: Request, db: Session = Depends(get_db)):
     # Get last week's insight data
     last_week_data = insights_service.get_last_week_insight(uuid.UUID(user_id))
     
-    # Get self-care nudges for current week
+    # Get self-care nudges for current period
     nudges_service = SelfCareNudgesService(db)
-    nudges_data = nudges_service.get_current_week_nudges(uuid.UUID(user_id))
+    nudges_data = nudges_service.get_current_period_nudges(uuid.UUID(user_id))
     
     return templates.TemplateResponse("discover.html", {
         "request": request,
@@ -450,9 +450,9 @@ async def self_care_nudges_page(request: Request, db: Session = Depends(get_db))
     user_profile = get_user_profile_data(user_id, db)
     display_name = user_profile.get('display_name') if user_profile else None
     
-    # Get current week's nudges
+    # Get current period's nudges
     nudges_service = SelfCareNudgesService(db)
-    nudges_data = nudges_service.get_current_week_nudges(uuid.UUID(user_id))
+    nudges_data = nudges_service.get_current_period_nudges(uuid.UUID(user_id))
     
     return templates.TemplateResponse("self-care-nudges.html", {
         "request": request,
