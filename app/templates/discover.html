@@ -795,6 +795,23 @@
                 this.bindEvents();
             }
             
+            getVisibleSections() {
+                return Array.from(this.sections).filter(section => 
+                    section.style.display !== 'none'
+                );
+            }
+            
+            updateDotsVisibility() {
+                const visibleSections = this.getVisibleSections();
+                this.dots.forEach((dot, index) => {
+                    if (index < visibleSections.length) {
+                        dot.style.display = 'block';
+                    } else {
+                        dot.style.display = 'none';
+                    }
+                });
+            }
+            
             bindEvents() {
                 // Wheel events for desktop
                 document.addEventListener('wheel', this.handleWheel.bind(this), { passive: false });
@@ -883,17 +900,23 @@
             }
             
             goToSection(targetSection) {
-                if (targetSection < 0 || targetSection >= this.sections.length || this.isAnimating) {
+                const visibleSections = this.getVisibleSections();
+                
+                if (targetSection < 0 || targetSection >= visibleSections.length || this.isAnimating) {
                     return;
                 }
                 
                 this.isAnimating = true;
                 
-                // Update sections
-                this.sections[this.currentSection].classList.remove('active');
-                this.sections[targetSection].classList.add('active');
+                // Find actual section indices for current and target
+                const currentActualSection = visibleSections[this.currentSection];
+                const targetActualSection = visibleSections[targetSection];
                 
-                // Update dots
+                // Update sections
+                currentActualSection.classList.remove('active');
+                targetActualSection.classList.add('active');
+                
+                // Update dots (use visible index)
                 this.dots[this.currentSection].classList.remove('active');
                 this.dots[targetSection].classList.add('active');
                 
@@ -906,9 +929,12 @@
             }
         }
         
+        // Global reference to FluidScroll instance
+        let fluidScrollInstance;
+        
         // Initialize fluid scroll when DOM is loaded
         document.addEventListener('DOMContentLoaded', () => {
-            new FluidScroll();
+            fluidScrollInstance = new FluidScroll();
             
             // Fetch pending entity count
             fetchPendingEntityCount();
@@ -934,6 +960,12 @@
                     gettingToKnowYouSection.style.display = 'none';
                     gettingToKnowYouSection.classList.remove('active');
                     weeklyInsightsSection.classList.add('active');
+                    
+                    // Reset to first visible section
+                    if (fluidScrollInstance) {
+                        fluidScrollInstance.currentSection = 0;
+                        fluidScrollInstance.updateDotsVisibility();
+                    }
                 }
             } catch (error) {
                 console.error('Failed to fetch pending entity count:', error);
@@ -943,6 +975,12 @@
                 gettingToKnowYouSection.style.display = 'none';
                 gettingToKnowYouSection.classList.remove('active');
                 weeklyInsightsSection.classList.add('active');
+                
+                // Reset to first visible section
+                if (fluidScrollInstance) {
+                    fluidScrollInstance.currentSection = 0;
+                    fluidScrollInstance.updateDotsVisibility();
+                }
             }
         }
         
