@@ -145,14 +145,26 @@ class SelfCareNudgesService:
             'period_end': period_end
         }
     
-    def nudges_exist_for_week(self, user_id: UUID, week_start: date) -> bool:
-        """Check if nudges already exist for the given week."""
+    def nudges_exist_for_period(self, user_id: UUID, period_start: date) -> bool:
+        """
+        Check if nudges already exist for the given period.
+        
+        Prevents duplicate nudge generation by checking if nudges with the same
+        period_start already exist for this user.
+        
+        Args:
+            user_id: User UUID
+            period_start: Start date of the 7-day period
+            
+        Returns:
+            True if nudges exist, False otherwise
+        """
         existing_nudges = (
             self.db.query(SelfCareNudge)
             .filter(
                 and_(
                     SelfCareNudge.user_id == user_id,
-                    SelfCareNudge.week_start_date == week_start
+                    SelfCareNudge.week_start_date == period_start
                 )
             )
             .first()
@@ -239,32 +251,31 @@ class SelfCareNudgesService:
             'session_count': len(memory_anchors)
         }
     
-    def generate_nudges_for_week(self, user_id: UUID, week_start: date) -> Dict[str, Any]:
+    def generate_nudges_for_period(self, user_id: UUID, period_start: date, period_end: date) -> Dict[str, Any]:
         """
-        Generate self-care nudges for a user for the specified week.
+        Generate self-care nudges for a user for the specified period.
         
         Args:
             user_id: User UUID
-            week_start: Monday of the week to generate nudges for
+            period_start: Start date of the 7-day period
+            period_end: End date of the 7-day period
             
         Returns:
             Dict with nudges array and weekly_theme
         """
-        week_end = week_start + timedelta(days=6)
-        
         # Check if nudges already exist
-        if self.nudges_exist_for_week(user_id, week_start):
-            logger.info(f"Nudges already exist for user {user_id} week {week_start}")
+        if self.nudges_exist_for_period(user_id, period_start):
+            logger.info(f"Nudges already exist for user {user_id} period {period_start}")
             return None
         
         # Check eligibility
-        eligibility = self.check_memory_anchor_eligibility(user_id, week_start)
+        eligibility = self.check_memory_anchor_eligibility(user_id, period_start, period_end)
         if not eligibility['eligible']:
             logger.warning(f"User {user_id} not eligible for nudges (only {eligibility['memory_anchor_count']} memory anchors)")
             return None
         
         # Aggregate memory anchor data
-        aggregated_data = self.aggregate_memory_anchor_data(user_id, week_start, week_end)
+        aggregated_data = self.aggregate_memory_anchor_data(user_id, period_start, period_end)
         
         # Format data for OpenAI prompt
         emotion_summary = ", ".join([f"{emotion} ({count})" for emotion, count in aggregated_data['emotion_frequency'].items()])
@@ -288,7 +299,7 @@ class SelfCareNudgesService:
                 session_count=session_count
             )
             
-            logger.info(f"Generating nudges for user {user_id} week {week_start}")
+            logger.info(f"Generating nudges for user {user_id} period {period_start} to {period_end}")
             
             response = openai_client.chat.completions.create(
                 model="gpt-4o",
@@ -315,7 +326,7 @@ class SelfCareNudgesService:
             logger.info(f"Successfully generated {len(nudges)} nudges for user {user_id}")
             
             # Store in database
-            self.store_nudges(user_id, week_start, nudges, weekly_theme)
+            self.store_nudges(user_id, period_start, nudges, weekly_theme)
             
             return {
                 'nudges': nudges,
@@ -326,13 +337,13 @@ class SelfCareNudgesService:
             logger.error(f"Failed to generate nudges for user {user_id}: {e}")
             return None
     
-    def store_nudges(self, user_id: UUID, week_start: date, nudges: List[Dict], weekly_theme: str) -> None:
+    def store_nudges(self, user_id: UUID, period_start: date, nudges: List[Dict], weekly_theme: str) -> None:
         """
         Store generated nudges in the database with encryption.
         
         Args:
             user_id: User UUID
-            week_start: Monday of the week
+            period_start: Start date of the 7-day period
             nudges: List of nudge dictionaries
             weekly_theme: Weekly theme string
         """
@@ -347,7 +358,7 @@ class SelfCareNudgesService:
             # Create database record
             nudge_record = SelfCareNudge(
                 user_id=user_id,
-                week_start_date=week_start,
+                week_start_date=period_start,  # Note: column name kept for backwards compatibility
                 nudges_data=encrypted_nudges,
                 weekly_theme=encrypted_theme,
                 is_encrypted=True
@@ -356,7 +367,7 @@ class SelfCareNudgesService:
             self.db.add(nudge_record)
             self.db.commit()
             
-            logger.info(f"Stored nudges for user {user_id} week {week_start}")
+            logger.info(f"Stored nudges for user {user_id} period {period_start}")
             
         except Exception as e:
             logger.error(f"Failed to store nudges for user {user_id}: {e}")
