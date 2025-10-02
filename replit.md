@@ -20,6 +20,7 @@ Preferred communication style: Simple, everyday language.
 - **Journal Entry**: Dual-mode functionality allowing seamless switching between voice recording and text typing.
 - **Multilingual Support**: Comprehensive support for 25+ languages, including intelligent paragraph formatting based on semantic transitions, and language-specific reflection generation.
 - **Conversation Tracking**: Comprehensive session-based tracking for "Ask Smriti" conversations, distinguishing user questions from AI responses.
+- **Enhanced Conversational AI**: UPDATED (October 2025) - Ask Smriti conversation system redesigned with intelligent flow control, proactive continuity, and memory-aware responses. Addresses user feedback about over-probing, lack of guidance, and missing continuity across sessions.
 - **Data Privacy**: Comprehensive encryption for nodes, sessions, and reflections at the database level, ensuring user data protection.
 - **Authentication**: Robust JWT-based authentication system with access/refresh tokens, secure HTTP-only cookies, and automatic token refresh. Google OAuth integration for seamless signup.
 - **Workflow**: All sessions created via Ask Smriti interface with unified processing flow. Conversation memory processor handles all session types and marks them as processed after creating memory anchors.
@@ -45,6 +46,17 @@ Preferred communication style: Simple, everyday language.
 - **Cache Lifecycle**: 30-minute timeout per conversation with automatic cleanup every 10 requests to prevent memory leaks
 - **Cache Keys**: Format `{user_id}:{conversation_id}` for precise conversation-specific memory retrieval
 - **Performance Impact**: 90%+ reduction in database queries during Ask Smriti conversations
+
+#### Enhanced Conversational AI System (October 2025)
+- **Structured Memory Context**: Hybrid memory architecture with recent detail (7 days) + aggregated long-term patterns (8-90 days)
+  - Recent Context section: Last 7 days of journal entries with timestamps and unresolved topics
+  - Important People & Topics: User entities extracted from journaling
+  - Recent Emotional Patterns: Memory anchors from last 7 days
+  - Long-term Patterns: Aggregated emotion trends from older memory anchors
+- **Conversation State Detection**: Python-based analysis (no OpenAI calls, ~5-10ms) detecting consecutive questions (3+) to prevent over-probing
+- **Proactive Greetings**: Detects greeting messages and references most recent unresolved topic from last 7 days instead of generic "Hey there"
+- **Conversation Flow Rules**: System prompt enhanced with intent detection (venting vs casual vs advice-seeking), depth management (limits consecutive questions), topic switching guidance, and proactive suggestion mechanisms
+- **Performance Impact**: ~100ms additional latency (recent session query + state detection), maintaining responsive conversation experience
 
 #### Auto-Processing System (September 2025)
 - **Trigger Logic**: Memory anchor processing is triggered in exactly 3 scenarios to prevent premature processing of ongoing conversations
