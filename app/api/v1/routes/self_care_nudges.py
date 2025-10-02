@@ -223,7 +223,7 @@ def batch_generate_self_care_nudges(
             db.query(distinct(MemoryAnchor.user_id))
             .filter(
                 MemoryAnchor.created_at >= period_start,
-                MemoryAnchor.created_at <= period_end
+                MemoryAnchor.created_at < period_end + timedelta(days=1)
             )
             .all()
         )

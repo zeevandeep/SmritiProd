@@ -119,13 +119,14 @@ class SelfCareNudgesService:
             Dict with 'eligible' bool and 'memory_anchor_count' int
         """
         # Count memory anchors for the period
+        # Use < period_end + 1 day to include all anchors on the final day
         memory_anchor_count = (
             self.db.query(func.count(MemoryAnchor.id))
             .filter(
                 and_(
                     MemoryAnchor.user_id == user_id,
                     MemoryAnchor.created_at >= period_start,
-                    MemoryAnchor.created_at <= period_end
+                    MemoryAnchor.created_at < period_end + timedelta(days=1)
                 )
             )
             .scalar() or 0
