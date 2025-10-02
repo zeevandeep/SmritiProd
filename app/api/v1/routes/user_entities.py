@@ -22,6 +22,7 @@ from app.db.database import get_db
 from app.models.models import Session as JournalSession
 from app.services.entity_extraction_service import EntityExtractionService
 from app.services.user_entity_service import UserEntityService
+from app.services.processing_status_service import ProcessingStatusService
 from app.utils.api_auth import get_current_user_from_jwt
 
 router = APIRouter()
@@ -92,9 +93,10 @@ def confirm_entity(
         Result of confirmation
     """
     service = UserEntityService(db)
+    user_uuid = UUID(current_user_id)
     result = service.confirm_entity(
         entity_id,
-        UUID(current_user_id),
+        user_uuid,
         request.entity_type
     )
     
@@ -103,6 +105,10 @@ def confirm_entity(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=result.get('error', 'Entity not found')
         )
+    
+    # Invalidate memory context cache so updated entities are immediately available
+    ProcessingStatusService.invalidate_user_cache(user_uuid)
+    logger.info(f"Invalidated memory cache for user {user_uuid} after confirming entity {entity_id}")
     
     return result
 
@@ -123,13 +129,18 @@ def dismiss_entity(
         Result of dismissal
     """
     service = UserEntityService(db)
-    result = service.dismiss_entity(entity_id, UUID(current_user_id))
+    user_uuid = UUID(current_user_id)
+    result = service.dismiss_entity(entity_id, user_uuid)
     
     if not result['success']:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=result.get('error', 'Entity not found')
         )
+    
+    # Invalidate memory context cache so dismissed entities are immediately removed
+    ProcessingStatusService.invalidate_user_cache(user_uuid)
+    logger.info(f"Invalidated memory cache for user {user_uuid} after dismissing entity {entity_id}")
     
     return result
 
