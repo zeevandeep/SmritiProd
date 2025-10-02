@@ -37,6 +37,7 @@ class User(Base):
     memory_anchors = relationship("MemoryAnchor", back_populates="user")
     weekly_insights = relationship("WeeklyInsight", back_populates="user")
     self_care_nudges = relationship("SelfCareNudge", back_populates="user")
+    user_entities = relationship("UserEntity", back_populates="user")
 
 
 class UserProfile(Base):
@@ -305,3 +306,36 @@ class RefreshToken(Base):
         Index('idx_refresh_tokens_expires_at', 'expires_at'),
         {'extend_existing': True},
     )
+
+
+class UserEntity(Base):
+    """Extracted proper nouns (people, places, organizations) from user's journal entries."""
+    __tablename__ = "user_entities"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    entity_name = Column(Text, nullable=False)
+    entity_type = Column(Text, nullable=True)  # NULL when pending_review, filled after categorization
+    first_seen_date = Column(Date, nullable=False)
+    status = Column(Text, nullable=False, default='pending_review')  # 'pending_review' or 'confirmed'
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+    
+    # Constraints
+    __table_args__ = (
+        # Prevent duplicate confirmed entities per user (case-insensitive)
+        Index('idx_user_entities_user_name_confirmed', 
+              'user_id', 
+              func.lower(entity_name),
+              unique=True,
+              postgresql_where=(Column('status') == 'confirmed')),
+        # Fast lookup for pending entities
+        Index('idx_user_entities_pending', 'user_id', 'status',
+              postgresql_where=(Column('status') == 'pending_review')),
+        Index('idx_user_entities_user_id', 'user_id'),
+        Index('idx_user_entities_created_at', 'created_at'),
+        CheckConstraint("status IN ('pending_review', 'confirmed')", name='check_entity_status'),
+    )
+    
+    # Relationships
+    user = relationship("User", back_populates="user_entities")
