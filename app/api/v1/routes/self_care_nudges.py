@@ -165,11 +165,11 @@ def check_nudges_eligibility(
     verify_user_access(str(user_id), current_user_id)
     
     service = SelfCareNudgesService(db)
-    week_start = service.get_week_start_date()
-    eligibility = service.check_memory_anchor_eligibility(user_id, week_start)
+    period_start, period_end = service.get_period_dates()
+    eligibility = service.check_memory_anchor_eligibility(user_id, period_start, period_end)
     
     # Add nudges existence check
-    nudges_exist = service.nudges_exist_for_week(user_id, week_start)
+    nudges_exist = service.nudges_exist_for_period(user_id, period_start)
     
     return {
         **eligibility,
@@ -187,8 +187,8 @@ def batch_generate_self_care_nudges(
     
     This endpoint is designed to be called by cron jobs and doesn't require authentication.
     It processes all users who:
-    1. Had sufficient memory anchor activity this week (2+ memory anchors)
-    2. Don't already have nudges for this week
+    1. Had sufficient memory anchor activity in the last 7 days (2+ memory anchors)
+    2. Don't already have nudges for this period
     
     Returns:
         Statistics about the batch processing run including users processed,
@@ -196,6 +196,7 @@ def batch_generate_self_care_nudges(
     """
     import logging
     import time
+    from datetime import timedelta
     from sqlalchemy import select, distinct
     from app.models.models import MemoryAnchor, User
     
@@ -204,7 +205,7 @@ def batch_generate_self_care_nudges(
     
     start_time = time.time()
     service = SelfCareNudgesService(db)
-    week_start = service.get_week_start_date()
+    period_start, period_end = service.get_period_dates()
     
     stats = {
         'users_processed': 0,
@@ -213,43 +214,40 @@ def batch_generate_self_care_nudges(
         'users_already_have_nudges': 0,
         'processing_time': 0,
         'errors': [],
-        'week_processed': str(week_start)
+        'period_processed': f"{period_start} to {period_end}"
     }
     
     try:
-        # Get all users with memory anchors this week
-        week_end = week_start + timedelta(days=6)
-        from datetime import timedelta
-        
+        # Get all users with memory anchors in the last 7 days
         user_ids = (
             db.query(distinct(MemoryAnchor.user_id))
             .filter(
-                MemoryAnchor.created_at >= week_start,
-                MemoryAnchor.created_at < week_end + timedelta(days=1)
+                MemoryAnchor.created_at >= period_start,
+                MemoryAnchor.created_at <= period_end
             )
             .all()
         )
         
         user_ids = [uid[0] for uid in user_ids]
-        logger.info(f"Found {len(user_ids)} users with memory anchors this week")
+        logger.info(f"Found {len(user_ids)} users with memory anchors in last 7 days")
         
         # Process each user
         for user_id in user_ids:
             try:
                 # Check eligibility
-                eligibility = service.check_memory_anchor_eligibility(user_id, week_start)
+                eligibility = service.check_memory_anchor_eligibility(user_id, period_start, period_end)
                 
                 if not eligibility['eligible']:
                     stats['users_not_eligible'] += 1
                     continue
                 
                 # Check if nudges already exist
-                if service.nudges_exist_for_week(user_id, week_start):
+                if service.nudges_exist_for_period(user_id, period_start):
                     stats['users_already_have_nudges'] += 1
                     continue
                 
                 # Generate nudges
-                result = service.generate_nudges_for_week(user_id, week_start)
+                result = service.generate_nudges_for_period(user_id, period_start, period_end)
                 
                 stats['users_processed'] += 1
                 
