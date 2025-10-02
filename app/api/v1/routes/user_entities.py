@@ -1,0 +1,229 @@
+"""
+User Entities API routes for managing personal context extraction.
+
+These endpoints allow users to:
+- View pending entities extracted from their journal entries
+- Confirm entities with categorization
+- Dismiss unwanted entities
+- Batch process entities via daily cron job
+"""
+import logging
+import time
+from datetime import datetime, timedelta
+from typing import Dict, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from sqlalchemy import distinct
+
+from app.db.database import get_db
+from app.models.models import Session as JournalSession
+from app.services.entity_extraction_service import EntityExtractionService
+from app.services.user_entity_service import UserEntityService
+from app.utils.auth_middleware import get_current_user_id
+
+router = APIRouter()
+logger = logging.getLogger(__name__)
+
+
+# Request/Response models
+class ConfirmEntityRequest(BaseModel):
+    """Request model for confirming an entity."""
+    entity_type: str
+
+
+@router.get("/pending/count")
+def get_pending_count(
+    db: Session = Depends(get_db),
+    current_user_id: str = Depends(get_current_user_id)
+) -> Dict[str, Any]:
+    """
+    Get count of pending entities for the current user.
+    
+    Returns:
+        Dict with count of pending entities
+    """
+    service = UserEntityService(db)
+    count = service.get_pending_count(UUID(current_user_id))
+    
+    return {
+        "count": count,
+        "has_pending": count > 0
+    }
+
+
+@router.get("/pending")
+def get_pending_entities(
+    db: Session = Depends(get_db),
+    current_user_id: str = Depends(get_current_user_id)
+) -> Dict[str, Any]:
+    """
+    Get all pending entities for review.
+    
+    Returns:
+        List of pending entities with id, name, first_seen_date
+    """
+    service = UserEntityService(db)
+    entities = service.get_pending_entities(UUID(current_user_id))
+    
+    return {
+        "entities": entities,
+        "count": len(entities)
+    }
+
+
+@router.post("/{entity_id}/confirm")
+def confirm_entity(
+    entity_id: UUID,
+    request: ConfirmEntityRequest,
+    db: Session = Depends(get_db),
+    current_user_id: str = Depends(get_current_user_id)
+) -> Dict[str, Any]:
+    """
+    Confirm an entity and set its type.
+    
+    Args:
+        entity_id: Entity ID to confirm
+        request: Request body with entity_type
+        
+    Returns:
+        Result of confirmation
+    """
+    service = UserEntityService(db)
+    result = service.confirm_entity(
+        entity_id,
+        UUID(current_user_id),
+        request.entity_type
+    )
+    
+    if not result['success']:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=result.get('error', 'Entity not found')
+        )
+    
+    return result
+
+
+@router.delete("/{entity_id}")
+def dismiss_entity(
+    entity_id: UUID,
+    db: Session = Depends(get_db),
+    current_user_id: str = Depends(get_current_user_id)
+) -> Dict[str, Any]:
+    """
+    Dismiss (delete) an entity.
+    
+    Args:
+        entity_id: Entity ID to dismiss
+        
+    Returns:
+        Result of dismissal
+    """
+    service = UserEntityService(db)
+    result = service.dismiss_entity(entity_id, UUID(current_user_id))
+    
+    if not result['success']:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=result.get('error', 'Entity not found')
+        )
+    
+    return result
+
+
+@router.post("/batch-extract")
+def batch_extract_entities(
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    """
+    Batch extract entities from all users' sessions in the last 24 hours.
+    
+    This endpoint is designed to be called by daily cron jobs and doesn't require authentication.
+    It processes all users who have created journal entries in the last 24 hours.
+    
+    Returns:
+        Statistics about the batch processing run
+    """
+    logger.info("Starting batch entity extraction")
+    
+    start_time = time.time()
+    extraction_service = EntityExtractionService(db)
+    
+    stats = {
+        'users_processed': 0,
+        'total_sessions': 0,
+        'total_entities_extracted': 0,
+        'total_entities_saved': 0,
+        'processing_time': 0,
+        'errors': []
+    }
+    
+    try:
+        # Calculate 24-hour window
+        end_time = datetime.now()
+        start_time_window = end_time - timedelta(days=1)
+        
+        # Get all users with sessions in last 24 hours
+        user_ids = (
+            db.query(distinct(JournalSession.user_id))
+            .filter(
+                JournalSession.is_user_entry == True,
+                JournalSession.created_at >= start_time_window,
+                JournalSession.created_at <= end_time
+            )
+            .all()
+        )
+        
+        user_ids = [uid[0] for uid in user_ids]
+        logger.info(f"Found {len(user_ids)} users with sessions in last 24 hours")
+        
+        # Process each user
+        for user_id in user_ids:
+            try:
+                result = extraction_service.process_user_sessions_last_24h(user_id)
+                
+                if result['status'] == 'success':
+                    stats['users_processed'] += 1
+                    stats['total_sessions'] += result['sessions_processed']
+                    stats['total_entities_extracted'] += result['entities_extracted']
+                    stats['total_entities_saved'] += result['entities_saved']
+                    
+                    logger.info(
+                        f"Processed user {user_id}: "
+                        f"{result['sessions_processed']} sessions, "
+                        f"{result['entities_saved']} new entities"
+                    )
+                    
+            except Exception as e:
+                error_msg = f"Failed to process user {user_id}: {str(e)}"
+                logger.error(error_msg)
+                stats['errors'].append(error_msg)
+        
+        stats['processing_time'] = time.time() - start_time
+        
+        logger.info(
+            f"Batch entity extraction completed: "
+            f"{stats['total_entities_saved']} entities saved for "
+            f"{stats['users_processed']} users in {stats['processing_time']:.2f} seconds"
+        )
+        
+        return {
+            "success": True,
+            "message": "Batch entity extraction completed",
+            "statistics": stats
+        }
+        
+    except Exception as e:
+        logger.error(f"Batch entity extraction failed: {str(e)}")
+        stats['processing_time'] = time.time() - start_time
+        stats['errors'].append(f"Critical error: {str(e)}")
+        
+        return {
+            "success": False,
+            "message": "Batch entity extraction failed",
+            "error": str(e),
+            "statistics": stats
+        }
