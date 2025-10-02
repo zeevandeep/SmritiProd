@@ -625,6 +625,31 @@
                             </a>
                         </div>
                     </div>
+                    
+                    <!-- Guide Smriti Card -->
+                    <div class="weekly-insights-container" id="guide-smriti-card" style="display: none;">
+                        <h3 class="insights-container-title">
+                            <i class="bi bi-person-circle"></i>
+                            Guide Smriti to know you better
+                        </h3>
+                        
+                        <div style="text-align: center; padding: 20px 0;">
+                            <p style="color: #718096; margin-bottom: 25px; line-height: 1.6;">
+                                Help Smriti understand the people, places, and things that matter to you for more personalized insights.
+                            </p>
+                            <p style="color: #667eea; font-weight: 500; font-size: 1.1rem; margin: 0;">
+                                <span id="pending-entity-count">0</span> new <span id="entity-plural">mentions</span> to categorize
+                            </p>
+                        </div>
+                        
+                        <!-- Review Entities Action -->
+                        <div class="insights-action-section">
+                            <a href="/review-entities" class="btn btn-view-insights">
+                                <i class="bi bi-arrow-right me-1"></i>
+                                Review & Categorize
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -870,7 +895,27 @@
         // Initialize fluid scroll when DOM is loaded
         document.addEventListener('DOMContentLoaded', () => {
             new FluidScroll();
+            
+            // Fetch pending entity count
+            fetchPendingEntityCount();
         });
+        
+        // Fetch and display pending entity count
+        async function fetchPendingEntityCount() {
+            try {
+                const response = await fetch('/api/v1/user-entities/pending/count');
+                const data = await response.json();
+                
+                if (data.has_pending && data.count > 0) {
+                    // Update count and show card
+                    document.getElementById('pending-entity-count').textContent = data.count;
+                    document.getElementById('entity-plural').textContent = data.count === 1 ? 'mention' : 'mentions';
+                    document.getElementById('guide-smriti-card').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Failed to fetch pending entity count:', error);
+            }
+        }
         
     </script>
 </body>

@@ -20,6 +20,7 @@ from openai import OpenAI
 
 from app.models.models import SelfCareNudge, MemoryAnchor
 from app.utils.encryption import encrypt_data, decrypt_data
+from app.services.user_entity_service import UserEntityService
 
 logger = logging.getLogger(__name__)
 
@@ -291,9 +292,17 @@ class SelfCareNudgesService:
         if not insights_summary:
             insights_summary = "No specific insights captured"
         
+        # Get entity context for personalization
+        entity_service = UserEntityService(self.db)
+        entity_context = entity_service.format_context_for_ai(user_id)
+        
+        # Prepend entity context if available
+        if entity_context:
+            entity_context += "\n\n"
+        
         # Generate nudges using OpenAI
         try:
-            user_prompt = SELF_CARE_NUDGE_USER_PROMPT.format(
+            user_prompt = entity_context + SELF_CARE_NUDGE_USER_PROMPT.format(
                 emotion_summary=emotion_summary,
                 topics_summary=topics_summary,
                 insights_summary=insights_summary,

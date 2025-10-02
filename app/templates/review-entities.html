@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smriti - Review Personal Context</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="AI-powered emotional intelligence voice journaling app">
+    <meta name="theme-color" content="#4a5d6b">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <!-- Shared CSS -->
+    <link rel="stylesheet" href="/static/css/variables.css?v=7.0">
+    <link rel="stylesheet" href="/static/css/navbar.css?v=7.0">
+    <link rel="stylesheet" href="/static/css/bottom_nav.css?v=8.1">
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e9f1f7 100%);
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 80px auto 40px;
+            padding: 0 20px;
+        }
+        
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+        
+        .page-subtitle {
+            color: #718096;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+        
+        .entity-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+        }
+        
+        .entity-card.removing {
+            opacity: 0;
+            transform: translateX(-100%);
+        }
+        
+        .entity-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 16px;
+        }
+        
+        .form-select {
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 1rem;
+            margin-bottom: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        #custom-type-input {
+            display: none;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 1rem;
+            margin-bottom: 16px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-confirm {
+            flex: 1;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-confirm:hover:not(:disabled) {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        
+        .btn-confirm:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .btn-dismiss {
+            background: #e2e8f0;
+            color: #4a5568;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-dismiss:hover {
+            background: #cbd5e0;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            color: #cbd5e0;
+            margin-bottom: 20px;
+        }
+        
+        .empty-state h3 {
+            color: #4a5568;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .empty-state p {
+            color: #a0aec0;
+            font-size: 1rem;
+        }
+        
+        .loading-spinner {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                margin-top: 70px;
+            }
+            
+            .page-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation bar -->
+    {% include 'partials/navbar_minimal.html' %}
+    
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="bi bi-person-circle"></i>
+                Guide Smriti to know you better
+            </h1>
+            <p class="page-subtitle">
+                Help Smriti understand the people, places, and things that matter to you
+            </p>
+        </div>
+        
+        <!-- Loading State -->
+        <div id="loading-state" class="loading-spinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+        
+        <!-- Entities Container -->
+        <div id="entities-container"></div>
+        
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state" style="display: none;">
+            <i class="bi bi-check-circle"></i>
+            <h3>All caught up!</h3>
+            <p>No new mentions to categorize right now.</p>
+        </div>
+    </div>
+    
+    <!-- Bottom Navigation -->
+    {% include 'partials/bottom_nav.html' %}
+    
+    <script>
+        // Entity type categories
+        const categories = [
+            { value: '', label: '-- Select Category --' },
+            { value: 'spouse', label: 'Spouse' },
+            { value: 'child', label: 'Child' },
+            { value: 'parent', label: 'Parent' },
+            { value: 'sibling', label: 'Sibling' },
+            { value: 'manager', label: 'Manager' },
+            { value: 'colleague', label: 'Colleague' },
+            { value: 'direct_report', label: 'Direct Report' },
+            { value: 'client', label: 'Client' },
+            { value: 'friend', label: 'Friend' },
+            { value: 'neighbor', label: 'Neighbor' },
+            { value: 'acquaintance', label: 'Acquaintance' },
+            { value: 'home', label: 'Home' },
+            { value: 'workplace', label: 'Workplace' },
+            { value: 'city', label: 'City' },
+            { value: 'favorite_place', label: 'Favorite Place' },
+            { value: 'dog', label: 'Dog' },
+            { value: 'cat', label: 'Cat' },
+            { value: 'other_pet', label: 'Other Pet' },
+            { value: 'other', label: 'Other (specify below)' }
+        ];
+        
+        let pendingEntities = [];
+        
+        // Load pending entities
+        async function loadPendingEntities() {
+            try {
+                const response = await fetch('/api/v1/user-entities/pending');
+                const data = await response.json();
+                
+                pendingEntities = data.entities;
+                
+                document.getElementById('loading-state').style.display = 'none';
+                
+                if (pendingEntities.length === 0) {
+                    document.getElementById('empty-state').style.display = 'block';
+                } else {
+                    renderEntities();
+                }
+            } catch (error) {
+                console.error('Failed to load pending entities:', error);
+                document.getElementById('loading-state').innerHTML = 
+                    '<p style="color: #e53e3e;">Failed to load entities. Please try again.</p>';
+            }
+        }
+        
+        // Render entities
+        function renderEntities() {
+            const container = document.getElementById('entities-container');
+            container.innerHTML = '';
+            
+            pendingEntities.forEach(entity => {
+                const card = createEntityCard(entity);
+                container.appendChild(card);
+            });
+        }
+        
+        // Create entity card
+        function createEntityCard(entity) {
+            const card = document.createElement('div');
+            card.className = 'entity-card';
+            card.id = `entity-${entity.id}`;
+            
+            card.innerHTML = `
+                <div class="entity-name">${entity.name}</div>
+                
+                <select class="form-select" id="select-${entity.id}" onchange="handleCategoryChange('${entity.id}')">
+                    ${categories.map(cat => 
+                        `<option value="${cat.value}">${cat.label}</option>`
+                    ).join('')}
+                </select>
+                
+                <input type="text" 
+                       class="form-control" 
+                       id="custom-${entity.id}" 
+                       placeholder="Enter custom category (e.g., mentor, therapist)" 
+                       style="display: none; margin-bottom: 16px;">
+                
+                <div class="action-buttons">
+                    <button class="btn-confirm" id="confirm-${entity.id}" onclick="confirmEntity('${entity.id}')" disabled>
+                        <i class="bi bi-check-lg"></i> Confirm
+                    </button>
+                    <button class="btn-dismiss" onclick="dismissEntity('${entity.id}')">
+                        <i class="bi bi-x-lg"></i> Dismiss
+                    </button>
+                </div>
+            `;
+            
+            return card;
+        }
+        
+        // Handle category change
+        function handleCategoryChange(entityId) {
+            const select = document.getElementById(`select-${entityId}`);
+            const customInput = document.getElementById(`custom-${entityId}`);
+            const confirmBtn = document.getElementById(`confirm-${entityId}`);
+            
+            if (select.value === 'other') {
+                customInput.style.display = 'block';
+                confirmBtn.disabled = !customInput.value.trim();
+                
+                // Enable confirm when custom value is entered
+                customInput.oninput = () => {
+                    confirmBtn.disabled = !customInput.value.trim();
+                };
+            } else {
+                customInput.style.display = 'none';
+                confirmBtn.disabled = !select.value;
+            }
+        }
+        
+        // Confirm entity
+        async function confirmEntity(entityId) {
+            const select = document.getElementById(`select-${entityId}`);
+            const customInput = document.getElementById(`custom-${entityId}`);
+            const confirmBtn = document.getElementById(`confirm-${entityId}`);
+            
+            let entityType = select.value;
+            
+            if (entityType === 'other') {
+                entityType = customInput.value.trim();
+                if (!entityType) return;
+            }
+            
+            if (!entityType) return;
+            
+            // Disable button
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Confirming...';
+            
+            try {
+                const response = await fetch(`/api/v1/user-entities/${entityId}/confirm`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ entity_type: entityType })
+                });
+                
+                if (response.ok) {
+                    removeEntityCard(entityId);
+                } else {
+                    throw new Error('Failed to confirm entity');
+                }
+            } catch (error) {
+                console.error('Error confirming entity:', error);
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = '<i class="bi bi-check-lg"></i> Confirm';
+                alert('Failed to confirm entity. Please try again.');
+            }
+        }
+        
+        // Dismiss entity
+        async function dismissEntity(entityId) {
+            const card = document.getElementById(`entity-${entityId}`);
+            
+            try {
+                const response = await fetch(`/api/v1/user-entities/${entityId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    removeEntityCard(entityId);
+                } else {
+                    throw new Error('Failed to dismiss entity');
+                }
+            } catch (error) {
+                console.error('Error dismissing entity:', error);
+                alert('Failed to dismiss entity. Please try again.');
+            }
+        }
+        
+        // Remove entity card with animation
+        function removeEntityCard(entityId) {
+            const card = document.getElementById(`entity-${entityId}`);
+            card.classList.add('removing');
+            
+            setTimeout(() => {
+                card.remove();
+                pendingEntities = pendingEntities.filter(e => e.id !== entityId);
+                
+                if (pendingEntities.length === 0) {
+                    document.getElementById('empty-state').style.display = 'block';
+                }
+            }, 300);
+        }
+        
+        // Load entities on page load
+        document.addEventListener('DOMContentLoaded', loadPendingEntities);
+    </script>
+</body>
+</html>

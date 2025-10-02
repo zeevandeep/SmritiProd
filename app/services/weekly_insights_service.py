@@ -19,6 +19,7 @@ from openai import OpenAI
 
 from app.models.models import WeeklyInsight, Session as JournalSession, MemoryAnchor, User
 from app.utils.encryption import encrypt_data, decrypt_data
+from app.services.user_entity_service import UserEntityService
 
 logger = logging.getLogger(__name__)
 
@@ -374,8 +375,16 @@ class WeeklyInsightsService:
                 char_limit = MAX_SESSION_TOKENS * 4
                 formatted_sessions = formatted_sessions[:char_limit] + "\n\n[Additional sessions truncated due to length]"
             
+            # Get entity context for personalization
+            entity_service = UserEntityService(self.db)
+            entity_context = entity_service.format_context_for_ai(user_id)
+            
+            # Prepend entity context if available
+            if entity_context:
+                entity_context += "\n\n"
+            
             # Prepare user prompt
-            user_prompt = WEEKLY_INSIGHT_USER_PROMPT.format(
+            user_prompt = entity_context + WEEKLY_INSIGHT_USER_PROMPT.format(
                 formatted_sessions=formatted_sessions
             )
             

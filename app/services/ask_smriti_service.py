@@ -20,6 +20,7 @@ from app.repositories.session_repository import create_session
 from app.schemas.schemas import SessionCreate
 from app.models.models import Session as SessionModel
 from app.services.processing_status_service import ProcessingStatusService
+from app.services.user_entity_service import UserEntityService
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -405,10 +406,21 @@ class AskSmritiService:
     
     def _build_memory_context(self, memory_anchors) -> str:
         """Build context string from user's memory anchors in the new format."""
+        # Get entity context for personalization
+        entity_service = UserEntityService(self.db)
+        entity_context = entity_service.format_context_for_ai(self.user_id)
+        
         if not memory_anchors:
-            return "No patterns available yet. The user is new or hasn't had their journal entries processed into memory anchors."
+            base_msg = "No patterns available yet. The user is new or hasn't had their journal entries processed into memory anchors."
+            return f"{entity_context}\n\n{base_msg}" if entity_context else base_msg
         
         context_parts = []
+        
+        # Add entity context first if available
+        if entity_context:
+            context_parts.append(entity_context)
+        
+        # Add memory anchor patterns
         for anchor in memory_anchors:
             # Get tags and topics
             tags = anchor.tags if anchor.tags and len(anchor.tags) > 0 else []
