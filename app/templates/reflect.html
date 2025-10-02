@@ -987,7 +987,15 @@
                     if (useVoiceResponse) {
                         this.setState('RESPONDING', 'Getting response');
                     }
-                    this.showTypingIndicator();
+                    
+                    // Use progressive typing indicator for first messages in conversation
+                    // (shows memory loading progress)
+                    const messageCount = this.chatMessages.querySelectorAll('.message-bubble').length;
+                    if (messageCount <= 2) {
+                        this.showProgressiveTypingIndicator();
+                    } else {
+                        this.showTypingIndicator();
+                    }
                     
                     const response = await secureFetch('/api/v1/reflect/chat', {
                         method: 'POST',
@@ -1213,7 +1221,7 @@
                 typingDiv.className = 'typing-indicator';
                 typingDiv.id = 'typingIndicator';
                 typingDiv.innerHTML = `
-                    ${message}
+                    <span id="typingMessage">${message}</span>
                     <div class="typing-dots">
                         <span></span>
                         <span></span>
@@ -1225,7 +1233,43 @@
                 this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
             }
             
+            updateTypingMessage(message) {
+                const typingMessage = document.getElementById('typingMessage');
+                if (typingMessage) {
+                    typingMessage.textContent = message;
+                }
+            }
+            
+            showProgressiveTypingIndicator() {
+                const progressMessages = [
+                    'Refreshing my memory...',
+                    'Loading your recent entries...',
+                    'Fetching memory anchors...',
+                    'Almost ready...'
+                ];
+                
+                let currentIndex = 0;
+                this.showTypingIndicator(progressMessages[0]);
+                
+                this.progressiveInterval = setInterval(() => {
+                    currentIndex++;
+                    if (currentIndex < progressMessages.length) {
+                        this.updateTypingMessage(progressMessages[currentIndex]);
+                    } else {
+                        this.updateTypingMessage('Generating response...');
+                    }
+                }, 1800);
+            }
+            
+            stopProgressiveTypingIndicator() {
+                if (this.progressiveInterval) {
+                    clearInterval(this.progressiveInterval);
+                    this.progressiveInterval = null;
+                }
+            }
+            
             hideTypingIndicator() {
+                this.stopProgressiveTypingIndicator();
                 const typingIndicator = document.getElementById('typingIndicator');
                 if (typingIndicator) {
                     typingIndicator.remove();
