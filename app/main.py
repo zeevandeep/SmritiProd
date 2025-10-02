@@ -1039,12 +1039,13 @@ app.include_router(conversation_memory_router, prefix="/api")
 async def startup_event():
     """Initialize application at startup."""
     init_db()
-    # Start the background scheduler for automated tasks
-    start_scheduler()
+    # Note: Internal scheduler disabled - using external cron-job.org for scheduled tasks
+    # start_scheduler()
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Clean up resources at shutdown."""
-    # Stop the background scheduler
-    stop_scheduler()
+    # Note: Internal scheduler disabled - using external cron-job.org for scheduled tasks
+    # stop_scheduler()
+    pass
