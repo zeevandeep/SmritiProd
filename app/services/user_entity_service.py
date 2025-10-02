@@ -85,15 +85,17 @@ class UserEntityService:
         self,
         entity_id: UUID,
         user_id: UUID,
-        entity_type: str
+        entity_type: str,
+        entity_name: Optional[str] = None
     ) -> Dict[str, Any]:
         """
-        Confirm an entity and set its type.
+        Confirm an entity and set its type, optionally updating the entity name.
         
         Args:
             entity_id: Entity ID
             user_id: User ID (for verification)
             entity_type: Category selected by user
+            entity_name: Optional corrected entity name (to fix spelling errors)
             
         Returns:
             Result dict with status and entity info
@@ -123,6 +125,12 @@ class UserEntityService:
             entity.entity_type = entity_type
             entity.status = 'confirmed'
             entity.updated_at = datetime.now()
+            
+            # Update entity name if provided (for spelling corrections)
+            if entity_name and entity_name.strip():
+                old_name = entity.entity_name
+                entity.entity_name = entity_name.strip()
+                logger.info(f"Updated entity name from '{old_name}' to '{entity.entity_name}'")
             
             self.db.commit()
             

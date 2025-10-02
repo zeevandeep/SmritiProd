@@ -10,7 +10,7 @@ These endpoints allow users to:
 import logging
 import time
 from datetime import datetime, timedelta
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 class ConfirmEntityRequest(BaseModel):
     """Request model for confirming an entity."""
     entity_type: str
+    entity_name: Optional[str] = None  # Optional edited name
 
 
 @router.get("/pending/count")
@@ -97,7 +98,8 @@ def confirm_entity(
     result = service.confirm_entity(
         entity_id,
         user_uuid,
-        request.entity_type
+        request.entity_type,
+        entity_name=request.entity_name
     )
     
     if not result['success']:

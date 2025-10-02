@@ -68,6 +68,37 @@
             font-weight: 600;
             color: #2d3748;
             margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .entity-name-input {
+            flex: 1;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2d3748;
+            transition: border-color 0.3s ease;
+        }
+        
+        .entity-name-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .edit-icon {
+            color: #718096;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+        
+        .edit-icon:hover {
+            color: #667eea;
         }
         
         .form-select {
@@ -274,7 +305,14 @@
             card.id = `entity-${entity.id}`;
             
             card.innerHTML = `
-                <div class="entity-name">${entity.name}</div>
+                <div class="entity-name">
+                    <input type="text" 
+                           class="entity-name-input" 
+                           id="name-${entity.id}" 
+                           value="${entity.name.replace(/"/g, '&quot;')}"
+                           placeholder="Entity name">
+                    <i class="bi bi-pencil edit-icon" title="Edit name"></i>
+                </div>
                 
                 <select class="form-select" id="select-${entity.id}" onchange="handleCategoryChange('${entity.id}')">
                     ${categories.map(cat => 
@@ -325,6 +363,7 @@
         async function confirmEntity(entityId) {
             const select = document.getElementById(`select-${entityId}`);
             const customInput = document.getElementById(`custom-${entityId}`);
+            const nameInput = document.getElementById(`name-${entityId}`);
             const confirmBtn = document.getElementById(`confirm-${entityId}`);
             
             let entityType = select.value;
@@ -336,6 +375,13 @@
             
             if (!entityType) return;
             
+            // Get the edited name (or original if not changed)
+            const entityName = nameInput.value.trim();
+            if (!entityName) {
+                alert('Please enter an entity name');
+                return;
+            }
+            
             // Disable button
             confirmBtn.disabled = true;
             confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Confirming...';
@@ -346,7 +392,10 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ entity_type: entityType })
+                    body: JSON.stringify({ 
+                        entity_type: entityType,
+                        entity_name: entityName 
+                    })
                 });
                 
                 if (response.ok) {
