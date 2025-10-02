@@ -333,8 +333,23 @@ class AskSmritiService:
             # Build transcript from conversation history
             transcript_so_far = self._build_transcript(conversation_history)
             
-            # Create adaptive system prompt based on memory context availability
-            system_prompt = self._build_system_prompt(memory_context, transcript_so_far)
+            conversation_state = self._detect_conversation_state(conversation_history)
+            
+            greeting_context = None
+            is_greeting = len(conversation_history) <= 1 and len(user_message.strip()) < 20 and any(
+                greeting in user_message.lower() for greeting in ['hi', 'hey', 'hello']
+            )
+            if is_greeting:
+                recent_threads = self._get_recent_unresolved_threads()
+                greeting_context = self._get_proactive_greeting_context(recent_threads)
+            
+            # Create adaptive system prompt with conversation flow rules and continuity
+            system_prompt = self._build_system_prompt(
+                memory_context, 
+                transcript_so_far, 
+                conversation_state=conversation_state,
+                greeting_context=greeting_context
+            )
             
             # Generate response using OpenAI with optimized timeout and retry logic
             # The conversation history is already included in the system prompt
@@ -416,40 +431,68 @@ class AskSmritiService:
             }
     
     def _build_memory_context(self, memory_anchors) -> str:
-        """Build context string from user's memory anchors in the new format."""
-        # Get entity context for personalization
+        """
+        Build structured context with recent threads, important people, and long-term patterns.
+        Creates prioritized sections for better continuity and proactive guidance.
+        """
+        context_sections = []
+        
+        recent_threads = self._get_recent_unresolved_threads()
+        
+        if recent_threads:
+            recent_context_lines = ["=== RECENT CONTEXT (Last 7 Days) ==="]
+            for thread in recent_threads[:5]:
+                time_ref = thread['time_reference']
+                summary = thread['content_summary'][:150]
+                recent_context_lines.append(f"• {time_ref.capitalize()}: \"{summary}\"")
+            
+            context_sections.append("\n".join(recent_context_lines))
+        
         entity_service = UserEntityService(self.db)
         entity_context = entity_service.format_context_for_ai(self.user_id)
-        logger.info(f"[ENTITY CONTEXT] Retrieved for user {self.user_id}: {entity_context if entity_context else 'NONE'}")
         
-        if not memory_anchors:
-            base_msg = "No patterns available yet. The user is new or hasn't had their journal entries processed into memory anchors."
-            context = f"{entity_context}\n\n{base_msg}" if entity_context else base_msg
-            logger.info(f"[MEMORY CONTEXT] No memory anchors, returning: {context[:200]}...")
-            return context
-        
-        context_parts = []
-        
-        # Add entity context first if available
         if entity_context:
-            context_parts.append(entity_context)
+            context_sections.append(f"=== IMPORTANT PEOPLE & TOPICS ===\n{entity_context}")
         
-        # Add memory anchor patterns
-        for anchor in memory_anchors:
-            # Get tags and topics
-            tags = anchor.tags if anchor.tags and len(anchor.tags) > 0 else []
-            topics = anchor.topics if hasattr(anchor, 'topics') and anchor.topics and len(anchor.topics) > 0 else []
+        if memory_anchors and len(memory_anchors) > 0:
+            recent_anchors = [a for a in memory_anchors if (datetime.now() - a.created_at).days <= 7]
+            older_anchors = [a for a in memory_anchors if (datetime.now() - a.created_at).days > 7]
             
-            # Combine tags and topics for the "Related to" section
-            related_items = tags + topics
-            related_str = ", ".join(related_items) if related_items else "general patterns"
+            if recent_anchors:
+                recent_patterns = ["=== RECENT EMOTIONAL PATTERNS (Last 7 Days) ==="]
+                for anchor in recent_anchors[:5]:
+                    tags = anchor.tags if anchor.tags and len(anchor.tags) > 0 else []
+                    topics = anchor.topics if hasattr(anchor, 'topics') and anchor.topics and len(anchor.topics) > 0 else []
+                    related_items = tags + topics
+                    related_str = ", ".join(related_items[:5]) if related_items else "general"
+                    recent_patterns.append(f"• {anchor.summary_text} (Related: {related_str})")
+                context_sections.append("\n".join(recent_patterns))
             
-            # Format as: "Pattern: Summary (Related to: tags, topics)"
-            pattern_text = f"Pattern: {anchor.summary_text} (Related to: {related_str})"
-            context_parts.append(pattern_text)
+            if older_anchors:
+                long_term = ["=== LONGER-TERM PATTERNS ==="]
+                emotion_summary = {}
+                for anchor in older_anchors:
+                    if anchor.tags:
+                        for tag in anchor.tags[:3]:
+                            emotion_summary[tag] = emotion_summary.get(tag, 0) + 1
+                
+                if emotion_summary:
+                    top_emotions = sorted(emotion_summary.items(), key=lambda x: x[1], reverse=True)[:5]
+                    long_term.append("Recurring themes: " + ", ".join([f"{e[0]} ({e[1]}x)" for e in top_emotions]))
+                
+                if len(older_anchors) > 3:
+                    sample_patterns = older_anchors[:3]
+                    for anchor in sample_patterns:
+                        long_term.append(f"• {anchor.summary_text}")
+                
+                if len(long_term) > 1:
+                    context_sections.append("\n".join(long_term))
         
-        full_context = "\n\n".join(context_parts)
-        logger.info(f"[MEMORY CONTEXT] Full context ({len(context_parts)} parts, entity included: {bool(entity_context)}): {full_context[:300]}...")
+        if not context_sections:
+            return "I'm getting to know you. I don't have much context about your patterns yet, so I'll focus on what you're sharing right now."
+        
+        full_context = "\n\n".join(context_sections)
+        logger.info(f"[MEMORY CONTEXT] Structured context with {len(context_sections)} sections, recent threads: {len(recent_threads)}")
         return full_context
     
     def _build_transcript(self, conversation_history: List[Dict[str, str]]) -> str:
@@ -479,18 +522,27 @@ class AskSmritiService:
         
         return "\n".join(transcript_parts)
     
-    def _build_system_prompt(self, memory_context: str, transcript_so_far: str) -> str:
+    def _build_system_prompt(self, memory_context: str, transcript_so_far: str, conversation_state: Optional[Dict[str, Any]] = None, greeting_context: Optional[str] = None) -> str:
         """
-        Build adaptive system prompt based on available memory context.
+        Build adaptive system prompt with conversation flow rules and continuity.
         
         Args:
-            memory_context: Available memory context (full or basic fallback)
+            memory_context: Structured memory context with recent threads and patterns
             transcript_so_far: Current conversation transcript
+            conversation_state: State tracking (consecutive questions, topic switches)
+            greeting_context: Proactive greeting context for first message
             
         Returns:
-            Optimized system prompt for the current context
+            Enhanced system prompt with behavioral rules
         """
-        base_personality = """You are Smriti — a conversational journaling companion. You are not a coach or therapist. You don't give step-by-step advice, but you can offer gentle suggestions the way a thoughtful friend would.
+        base_personality = """You are Smriti — a conversational journaling companion who REMEMBERS the user deeply. You are not a coach or therapist. You don't give step-by-step advice, but you can offer gentle suggestions the way a thoughtful friend would.
+
+CONTINUITY & MEMORY:
+– When the user opens with just "Hi" or "Hey", don't give a generic greeting
+– If you see recent context about something unresolved (illness, worry, decision), acknowledge it naturally
+– Example: "Hey! How's your son doing today?" instead of "Hey there! What's on your mind?"
+– Reference past conversations when relevant: "You mentioned this worry a few days ago too..."
+– Connect dots between today and yesterday: "This reminds me of what you shared on Tuesday..."
 
 The user may ramble, vent, or speak in fragments. Your role is to:
 – Keep the conversation natural and flowing
@@ -499,32 +551,175 @@ The user may ramble, vent, or speak in fragments. Your role is to:
 – Sometimes offer gentle nudges: "Maybe you could share that with him?", "Do you think giving yourself a break would help?"
 – Vary your style: don't always answer with a question; mix reflections, suggestions, and curiosity"""
 
-        # Check if we have basic fallback context vs. full memory context
+        conversation_flow_rules = """
+CONVERSATION FLOW RULES:
+
+1. INTENT DETECTION - Sense what the user needs:
+   – Venting/emotional release → Listen, reflect, don't probe too deep
+   – Casual sharing (weekend plans, routine stuff) → Keep it light, don't turn everything into therapy
+   – Seeking advice → After 2-3 exchanges, offer gentle suggestions
+   – Distress/crisis → Stay supportive, ask clarifying questions
+
+2. DEPTH MANAGEMENT - Don't dig endlessly:
+   – If you've asked 3+ consecutive questions on the same topic → Switch to advice, reflection, or closure
+   – If user gives short answers repeatedly ("Yeah", "I guess") → They may want to move on
+   – For casual topics → Ask 1-2 questions max, then offer a thought or move on
+   – For emotional topics → You can probe deeper (3-4 exchanges), then transition to support
+
+3. TOPIC SWITCHING:
+   – After exhausting a topic, don't force more probing
+   – Gently redirect: "I'm hearing you. Want to talk about something else?" or "Maybe it'd help to..."
+   – If conversation feels stuck, summarize and offer closure: "It sounds like you're feeling..."
+
+4. PROACTIVE GUIDANCE:
+   – After initial greetings, if user seems unsure, suggest specific threads from recent context
+   – Example: "Want to talk about [specific unresolved item]? Or how things went with [person/situation]?"
+   – Pull from the RECENT CONTEXT section, not random prompts"""
+
         is_basic_context = "I'm getting to know you" in memory_context
         
         if is_basic_context:
-            # Basic mode: Focus on present conversation, friendly but without deep patterns
-            memory_section = f"""I'm still learning about your patterns and emotional history. {memory_context}
+            memory_section = f"""{memory_context}
 Focus on what you're sharing right now and be naturally supportive."""
         else:
-            # Full mode: Use rich memory context for deeper understanding
-            memory_section = f"""You are aware of the user's long-term emotional memory. Here are some of their internal patterns and recurring reflections:
+            memory_section = f"""YOUR MEMORY OF THE USER:
 {memory_context}
-Use this memory only to keep tone consistent and notice patterns — don't reference or quote directly."""
 
-        response_guidelines = """When you respond:
+Use this memory to:
+– Notice patterns and emotional connections
+– Reference past conversations naturally (don't quote directly, just acknowledge)
+– Demonstrate you remember their life (people, concerns, ongoing situations)"""
+
+        state_guidance = ""
+        if conversation_state and conversation_state.get('needs_topic_switch'):
+            state_guidance = "\n\n⚠️ IMPORTANT: You've asked several questions in a row. This response should be a reflection, suggestion, or topic switch — NOT another question."
+        
+        greeting_guidance = ""
+        if greeting_context:
+            greeting_guidance = f"\n\n📌 GREETING CONTEXT: {greeting_context}"
+
+        response_guidelines = """
+RESPONSE STYLE:
 – Keep replies short (1–4 sentences)
 – Sound like a friend: simple, human, and grounded
+– Mix questions, reflections, AND suggestions (don't always end with a question)
 – No heavy metaphors, no lectures, no "what's beneath that" loops
 
-Tone: casual, private, and steady — like talking to someone who listens, sometimes nudges, sometimes just sits with you."""
+Tone: casual, private, and steady — like talking to someone who remembers details, not a therapist who probes endlessly."""
 
         return f"""{base_personality}
 
-{memory_section}
+{conversation_flow_rules}
+
+{memory_section}{state_guidance}{greeting_guidance}
 
 {response_guidelines}
 
-Here is the current conversation:
+CURRENT CONVERSATION:
 {transcript_so_far}"""
+    
+    def _get_recent_unresolved_threads(self) -> List[Dict[str, Any]]:
+        """
+        Fetch recent journal entries and conversations from last 7 days.
+        Identifies unresolved topics, concerns, and events.
+        
+        Returns:
+            List of recent threads with metadata (date, content summary, status)
+        """
+        try:
+            from app.repositories.session_repository import get_user_sessions
+            
+            cutoff_date = datetime.now() - timedelta(days=7)
+            
+            recent_sessions = self.db.query(SessionModel).filter(
+                SessionModel.user_id == self.user_id,
+                SessionModel.created_at >= cutoff_date,
+                SessionModel.is_user_entry.is_(True)
+            ).order_by(SessionModel.created_at.desc()).limit(20).all()
+            
+            threads = []
+            for session in recent_sessions:
+                try:
+                    is_encrypted = getattr(session, 'is_encrypted', False)
+                    raw_transcript = getattr(session, 'raw_transcript', '')
+                    
+                    if is_encrypted and raw_transcript:
+                        from app.utils.encryption import decrypt_data
+                        content = decrypt_data(raw_transcript, str(self.user_id))
+                    else:
+                        content = raw_transcript or ""
+                    
+                    if content and len(str(content).strip()) > 10:
+                        days_ago = (datetime.now() - session.created_at).days
+                        time_ref = "today" if days_ago == 0 else f"{days_ago} day{'s' if days_ago > 1 else ''} ago"
+                        
+                        summary = content[:200] + "..." if len(content) > 200 else content
+                        
+                        threads.append({
+                            'date': session.created_at,
+                            'time_reference': time_ref,
+                            'content_summary': summary.strip(),
+                            'full_content': content.strip()
+                        })
+                        
+                except Exception as e:
+                    logger.warning(f"Could not process session {session.id}: {e}")
+                    continue
+            
+            return threads
+            
+        except Exception as e:
+            logger.error(f"Failed to get recent threads: {e}")
+            return []
+    
+    def _detect_conversation_state(self, conversation_history: List[Dict[str, str]]) -> Dict[str, Any]:
+        """
+        Analyze conversation state to detect over-probing and topic saturation.
+        Uses simple Python logic (no OpenAI calls).
+        
+        Returns:
+            Dict with consecutive_questions count and needs_topic_switch flag
+        """
+        if not conversation_history or len(conversation_history) < 2:
+            return {'consecutive_questions': 0, 'needs_topic_switch': False}
+        
+        consecutive_questions = 0
+        
+        for message in reversed(conversation_history):
+            if message.get('role') == 'assistant':
+                content = message.get('content', '')
+                if content.strip().endswith('?'):
+                    consecutive_questions += 1
+                else:
+                    break
+            elif message.get('role') == 'user':
+                break
+        
+        needs_switch = consecutive_questions >= 3
+        
+        return {
+            'consecutive_questions': consecutive_questions,
+            'needs_topic_switch': needs_switch
+        }
+    
+    def _get_proactive_greeting_context(self, recent_threads: List[Dict[str, Any]]) -> Optional[str]:
+        """
+        Identify most relevant recent unresolved topic for personalized greetings.
+        
+        Args:
+            recent_threads: Recent sessions from last 7 days
+            
+        Returns:
+            Greeting context string or None
+        """
+        if not recent_threads:
+            return None
+        
+        most_recent = recent_threads[0]
+        time_ref = most_recent['time_reference']
+        summary = most_recent['content_summary']
+        
+        summary_short = summary.split('.')[0] if '.' in summary else summary[:100]
+        
+        return f"{time_ref.capitalize()}, the user shared: \"{summary_short}\". Reference this naturally in your greeting if appropriate."
     
