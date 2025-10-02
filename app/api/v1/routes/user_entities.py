@@ -22,7 +22,7 @@ from app.db.database import get_db
 from app.models.models import Session as JournalSession
 from app.services.entity_extraction_service import EntityExtractionService
 from app.services.user_entity_service import UserEntityService
-from app.utils.auth_middleware import get_current_user_id
+from app.utils.api_auth import get_current_user_from_jwt
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ class ConfirmEntityRequest(BaseModel):
 @router.get("/pending/count")
 def get_pending_count(
     db: Session = Depends(get_db),
-    current_user_id: str = Depends(get_current_user_id)
+    current_user_id: str = Depends(get_current_user_from_jwt)
 ) -> Dict[str, Any]:
     """
     Get count of pending entities for the current user.
@@ -57,7 +57,7 @@ def get_pending_count(
 @router.get("/pending")
 def get_pending_entities(
     db: Session = Depends(get_db),
-    current_user_id: str = Depends(get_current_user_id)
+    current_user_id: str = Depends(get_current_user_from_jwt)
 ) -> Dict[str, Any]:
     """
     Get all pending entities for review.
@@ -79,7 +79,7 @@ def confirm_entity(
     entity_id: UUID,
     request: ConfirmEntityRequest,
     db: Session = Depends(get_db),
-    current_user_id: str = Depends(get_current_user_id)
+    current_user_id: str = Depends(get_current_user_from_jwt)
 ) -> Dict[str, Any]:
     """
     Confirm an entity and set its type.
@@ -111,7 +111,7 @@ def confirm_entity(
 def dismiss_entity(
     entity_id: UUID,
     db: Session = Depends(get_db),
-    current_user_id: str = Depends(get_current_user_id)
+    current_user_id: str = Depends(get_current_user_from_jwt)
 ) -> Dict[str, Any]:
     """
     Dismiss (delete) an entity.
