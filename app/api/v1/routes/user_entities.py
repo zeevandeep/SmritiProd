@@ -110,6 +110,18 @@ def confirm_entity(
     ProcessingStatusService.invalidate_user_cache(user_uuid)
     logger.info(f"Invalidated memory cache for user {user_uuid} after confirming entity {entity_id}")
     
+    # Trigger immediate memory context rebuild for active conversations
+    from app.services.ask_smriti_service import AskSmritiService
+    ask_smriti_service = AskSmritiService(db, user_uuid)
+    conversation_id = ask_smriti_service.get_or_create_conversation_id()
+    
+    # Rebuild and cache memory context with updated entities
+    from app.repositories.memory_anchor_repository import get_memory_anchors_by_user
+    memory_anchors = get_memory_anchors_by_user(db, user_uuid)
+    new_memory_context = ask_smriti_service._build_memory_context(memory_anchors)
+    ask_smriti_service._cache_memory_context(conversation_id, new_memory_context)
+    logger.info(f"Rebuilt and cached memory context for conversation {conversation_id} with updated entities")
+    
     return result
 
 
@@ -141,6 +153,18 @@ def dismiss_entity(
     # Invalidate memory context cache so dismissed entities are immediately removed
     ProcessingStatusService.invalidate_user_cache(user_uuid)
     logger.info(f"Invalidated memory cache for user {user_uuid} after dismissing entity {entity_id}")
+    
+    # Trigger immediate memory context rebuild for active conversations
+    from app.services.ask_smriti_service import AskSmritiService
+    ask_smriti_service = AskSmritiService(db, user_uuid)
+    conversation_id = ask_smriti_service.get_or_create_conversation_id()
+    
+    # Rebuild and cache memory context with updated entities
+    from app.repositories.memory_anchor_repository import get_memory_anchors_by_user
+    memory_anchors = get_memory_anchors_by_user(db, user_uuid)
+    new_memory_context = ask_smriti_service._build_memory_context(memory_anchors)
+    ask_smriti_service._cache_memory_context(conversation_id, new_memory_context)
+    logger.info(f"Rebuilt and cached memory context for conversation {conversation_id} after dismissing entity")
     
     return result
 
