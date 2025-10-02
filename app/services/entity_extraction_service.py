@@ -93,7 +93,7 @@ class EntityExtractionService:
             # Decrypt if needed
             if session.is_encrypted and transcript:
                 try:
-                    transcript = decrypt_data(transcript)
+                    transcript = decrypt_data(transcript, user_id)
                 except Exception as e:
                     logger.error(f"Failed to decrypt session {session.id}: {e}")
                     continue
