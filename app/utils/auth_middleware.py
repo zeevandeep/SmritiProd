@@ -7,6 +7,7 @@ with JWT authentication and handling token validation.
 
 from functools import wraps
 from flask import request, jsonify, redirect, url_for, make_response
+from fastapi import HTTPException, status, Request as FastAPIRequest
 from typing import Optional, Callable, Any
 from .jwt_utils import verify_access_token, verify_refresh_token, generate_access_token
 import requests
