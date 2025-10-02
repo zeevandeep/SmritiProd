@@ -264,3 +264,63 @@ def batch_extract_entities(
             "error": str(e),
             "statistics": stats
         }
+
+
+@router.get("/trigger-external", response_model=Dict[str, Any])
+def trigger_entity_extraction_external():
+    """
+    Ultra-fast trigger endpoint for external cron services.
+    
+    This endpoint responds immediately and triggers batch processing in the background.
+    Perfect for external cron services with short timeout limits.
+    
+    Returns:
+        Immediate success response while processing happens in background
+    """
+    import threading
+    
+    logger.info("External trigger received for entity extraction")
+    
+    def background_extraction():
+        """Run extraction in background thread."""
+        try:
+            from app.db.database import SessionLocal
+            db = SessionLocal()
+            try:
+                # Run the batch extraction
+                extraction_service = EntityExtractionService(db)
+                user_ids = (
+                    db.query(distinct(JournalSession.user_id))
+                    .filter(
+                        JournalSession.is_user_entry == True,
+                        JournalSession.created_at >= datetime.now() - timedelta(days=1)
+                    )
+                    .all()
+                )
+                
+                user_ids = [uid[0] for uid in user_ids]
+                logger.info(f"Background extraction: Processing {len(user_ids)} users")
+                
+                for user_id in user_ids:
+                    try:
+                        result = extraction_service.process_user_sessions_last_24h(user_id)
+                        logger.info(f"Processed user {user_id}: {result['entities_saved']} entities")
+                    except Exception as e:
+                        logger.error(f"Error processing user {user_id}: {e}")
+                        
+            finally:
+                db.close()
+                
+        except Exception as e:
+            logger.error(f"Background extraction error: {e}")
+    
+    # Start background thread
+    thread = threading.Thread(target=background_extraction, daemon=True)
+    thread.start()
+    
+    # Return immediately
+    return {
+        "success": True,
+        "message": "Entity extraction triggered successfully",
+        "status": "processing_in_background"
+    }
