@@ -191,6 +191,31 @@
             padding: 40px;
         }
         
+        .back-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            color: #4a5568;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            text-decoration: none;
+            transition: all 0.2s;
+            backdrop-filter: blur(10px);
+        }
+        
+        .back-button:hover {
+            background: rgba(255, 255, 255, 1);
+            color: #2d3748;
+            transform: translateX(-2px);
+        }
+        
         @media (max-width: 768px) {
             .container {
                 margin-top: 70px;
@@ -199,12 +224,23 @@
             .page-title {
                 font-size: 1.5rem;
             }
+            
+            .back-button {
+                left: 15px;
+                width: 40px;
+                height: 40px;
+            }
         }
     </style>
 </head>
 <body>
     <!-- Navigation bar -->
     {% include 'partials/navbar_minimal.html' %}
+    
+    <!-- Back button -->
+    <a href="/discover" class="back-button" title="Back to Discover">
+        <i class="bi bi-arrow-left"></i>
+    </a>
     
     <div class="container">
         <div class="page-header">
@@ -234,9 +270,6 @@
             <p>No new mentions to categorize right now.</p>
         </div>
     </div>
-    
-    <!-- Bottom Navigation -->
-    {% include 'partials/bottom_nav.html' %}
     
     <script>
         // Entity type categories
