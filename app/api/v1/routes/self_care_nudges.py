@@ -38,7 +38,7 @@ def get_current_week_nudges(
     verify_user_access(str(user_id), current_user_id)
     
     service = SelfCareNudgesService(db)
-    nudges = service.get_current_week_nudges(user_id)
+    nudges = service.get_current_period_nudges(user_id)
     
     return nudges
 
@@ -81,7 +81,7 @@ def generate_nudges(
     current_user_id: str = Depends(get_current_user_from_jwt)
 ):
     """
-    Manually generate self-care nudges for the current week.
+    Manually generate self-care nudges for the last 7 days.
     
     This endpoint is primarily for testing and manual generation.
     In production, nudges are generated automatically via cron job.
@@ -101,14 +101,14 @@ def generate_nudges(
     verify_user_access(str(user_id), current_user_id)
     
     service = SelfCareNudgesService(db)
-    week_start = service.get_week_start_date()
+    period_start, period_end = service.get_period_dates()
     
-    # Attempt to generate nudges for current week
-    result = service.generate_nudges_for_week(user_id, week_start)
+    # Attempt to generate nudges for the last 7 days
+    result = service.generate_nudges_for_period(user_id, period_start, period_end)
     
     if result is None:
         # Check why generation failed
-        eligibility = service.check_memory_anchor_eligibility(user_id, week_start)
+        eligibility = service.check_memory_anchor_eligibility(user_id, period_start, period_end)
         
         if not eligibility['eligible']:
             raise HTTPException(
@@ -121,10 +121,10 @@ def generate_nudges(
             )
         
         # Check if nudges already exist
-        if service.nudges_exist_for_week(user_id, week_start):
+        if service.nudges_exist_for_period(user_id, period_start):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="Self-care nudges already exist for current week"
+                detail="Self-care nudges already exist for this period"
             )
         
         # Generic error

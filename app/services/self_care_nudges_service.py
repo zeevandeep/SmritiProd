@@ -374,9 +374,9 @@ class SelfCareNudgesService:
             self.db.rollback()
             raise
     
-    def get_current_week_nudges(self, user_id: UUID) -> Optional[Dict[str, Any]]:
+    def get_current_period_nudges(self, user_id: UUID) -> Optional[Dict[str, Any]]:
         """
-        Get self-care nudges for the current week.
+        Get self-care nudges for the current 7-day period.
         
         Args:
             user_id: User UUID
@@ -384,14 +384,14 @@ class SelfCareNudgesService:
         Returns:
             Dict with nudges and weekly_theme, or None if no nudges exist
         """
-        week_start = self.get_week_start_date()
+        period_start, period_end = self.get_period_dates()
         
         nudge_record = (
             self.db.query(SelfCareNudge)
             .filter(
                 and_(
                     SelfCareNudge.user_id == user_id,
-                    SelfCareNudge.week_start_date == week_start
+                    SelfCareNudge.week_start_date == period_start
                 )
             )
             .first()
