@@ -409,10 +409,13 @@ class AskSmritiService:
         # Get entity context for personalization
         entity_service = UserEntityService(self.db)
         entity_context = entity_service.format_context_for_ai(self.user_id)
+        logger.info(f"[ENTITY CONTEXT] Retrieved for user {self.user_id}: {entity_context if entity_context else 'NONE'}")
         
         if not memory_anchors:
             base_msg = "No patterns available yet. The user is new or hasn't had their journal entries processed into memory anchors."
-            return f"{entity_context}\n\n{base_msg}" if entity_context else base_msg
+            context = f"{entity_context}\n\n{base_msg}" if entity_context else base_msg
+            logger.info(f"[MEMORY CONTEXT] No memory anchors, returning: {context[:200]}...")
+            return context
         
         context_parts = []
         
@@ -434,7 +437,9 @@ class AskSmritiService:
             pattern_text = f"Pattern: {anchor.summary_text} (Related to: {related_str})"
             context_parts.append(pattern_text)
         
-        return "\n\n".join(context_parts)
+        full_context = "\n\n".join(context_parts)
+        logger.info(f"[MEMORY CONTEXT] Full context ({len(context_parts)} parts, entity included: {bool(entity_context)}): {full_context[:300]}...")
+        return full_context
     
     def _build_transcript(self, conversation_history: List[Dict[str, str]]) -> str:
         """Build transcript from conversation history, limited for performance."""
