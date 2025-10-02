@@ -580,22 +580,23 @@
             <div class="scroll-dot" data-section="1"></div>
             <div class="scroll-dot" data-section="2"></div>
             <div class="scroll-dot" data-section="3"></div>
+            <div class="scroll-dot" data-section="4"></div>
         </div>
         
-        <!-- Section 1: Main Content -->
-        <div class="scroll-section active" id="main-section">
+        <!-- Section 1: Getting to Know You -->
+        <div class="scroll-section active" id="getting-to-know-you-section">
             <div class="discover-container">
                 <div class="section-content">
-                    <!-- Guide Smriti Card -->
+                    <!-- Getting to Know You Card -->
                     <div class="weekly-insights-container" id="guide-smriti-card" style="display: none;">
                         <h3 class="insights-container-title">
                             <i class="bi bi-person-circle"></i>
-                            Guide Smriti to know you better
+                            Getting to know you
                         </h3>
                         
                         <div style="text-align: center; padding: 20px 0;">
                             <p style="color: #718096; margin-bottom: 25px; line-height: 1.6;">
-                                Help Smriti understand the people, places, and things that matter to you for more personalized insights.
+                                Help us understand the people, places, and things that matter to you for more personalized insights.
                             </p>
                             <p style="color: #667eea; font-weight: 500; font-size: 1.1rem; margin: 0;">
                                 <span id="pending-entity-count">0</span> new <span id="entity-plural">mentions</span> to categorize
@@ -610,7 +611,14 @@
                             </a>
                         </div>
                     </div>
-                    
+                </div>
+            </div>
+        </div>
+        
+        <!-- Section 2: Weekly Insights -->
+        <div class="scroll-section" id="weekly-insights-section">
+            <div class="discover-container">
+                <div class="section-content">
                     <!-- Weekly Insights Container -->
                     <div class="weekly-insights-container">
                         <h3 class="insights-container-title">
@@ -654,7 +662,7 @@
             </div>
         </div>
         
-        <!-- Section 2: Self-Care Nudges -->
+        <!-- Section 3: Self-Care Nudges -->
         <div class="scroll-section" id="self-care-nudges-section">
             <div class="discover-container">
                 <div class="section-content">
@@ -703,7 +711,7 @@
             </div>
         </div>
         
-        <!-- Section 3: Emotional Momentum -->
+        <!-- Section 4: Emotional Momentum -->
         <div class="scroll-section" id="emotional-momentum-section">
             <div class="discover-container">
                 <div class="section-content">
@@ -732,7 +740,7 @@
             </div>
         </div>
         
-        <!-- Section 4: More Features -->
+        <!-- Section 5: More Features -->
         <div class="scroll-section" id="more-features-section">
             <div class="discover-container">
                 <div class="section-content">
@@ -906,14 +914,29 @@
                 const response = await fetch('/api/v1/user-entities/pending/count');
                 const data = await response.json();
                 
+                const gettingToKnowYouSection = document.getElementById('getting-to-know-you-section');
+                const weeklyInsightsSection = document.getElementById('weekly-insights-section');
+                
                 if (data.has_pending && data.count > 0) {
                     // Update count and show card
                     document.getElementById('pending-entity-count').textContent = data.count;
                     document.getElementById('entity-plural').textContent = data.count === 1 ? 'mention' : 'mentions';
                     document.getElementById('guide-smriti-card').style.display = 'block';
+                    // Section is already visible by default
+                } else {
+                    // No pending entities - hide the section and start with Weekly Insights
+                    gettingToKnowYouSection.style.display = 'none';
+                    gettingToKnowYouSection.classList.remove('active');
+                    weeklyInsightsSection.classList.add('active');
                 }
             } catch (error) {
                 console.error('Failed to fetch pending entity count:', error);
+                // On error, default to hiding the Getting to Know You section
+                const gettingToKnowYouSection = document.getElementById('getting-to-know-you-section');
+                const weeklyInsightsSection = document.getElementById('weekly-insights-section');
+                gettingToKnowYouSection.style.display = 'none';
+                gettingToKnowYouSection.classList.remove('active');
+                weeklyInsightsSection.classList.add('active');
             }
         }
         
