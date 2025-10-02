@@ -85,52 +85,64 @@ class SelfCareNudgesService:
     def __init__(self, db: Session):
         self.db = db
     
-    def get_week_start_date(self, target_date: Optional[date] = None) -> date:
-        """Get the Monday (start) of the week for a given date."""
+    def get_period_dates(self, target_date: Optional[date] = None, days: int = 7) -> tuple[date, date]:
+        """
+        Get period start and end dates for a rolling window.
+        
+        Args:
+            target_date: Reference date (defaults to today)
+            days: Number of days to look back (default 7)
+            
+        Returns:
+            Tuple of (period_start, period_end)
+        """
         if target_date is None:
             target_date = date.today()
         
-        # Calculate days since Monday (0=Monday, 6=Sunday in Python's weekday())
-        days_since_monday = target_date.weekday()
-        week_start = target_date - timedelta(days=days_since_monday)
-        return week_start
+        period_end = target_date
+        period_start = target_date - timedelta(days=days - 1)  # -6 days for 7-day window
+        
+        return period_start, period_end
     
-    def check_memory_anchor_eligibility(self, user_id: UUID, week_start: date) -> Dict[str, Any]:
+    def check_memory_anchor_eligibility(self, user_id: UUID, period_start: date, period_end: date) -> Dict[str, Any]:
         """
-        Check if user has sufficient memory anchors for the week.
+        Check if user has sufficient memory anchors for the period.
         
-        Eligibility criteria: 2+ memory anchors from the week
+        Eligibility criteria: 2+ memory anchors from the last 7 days
         
+        Args:
+            user_id: User UUID
+            period_start: Start date of period
+            period_end: End date of period
+            
         Returns:
             Dict with 'eligible' bool and 'memory_anchor_count' int
         """
-        week_end = week_start + timedelta(days=6)  # Sunday
-        
-        # Count memory anchors for the week
+        # Count memory anchors for the period
         memory_anchor_count = (
             self.db.query(func.count(MemoryAnchor.id))
             .filter(
                 and_(
                     MemoryAnchor.user_id == user_id,
-                    MemoryAnchor.created_at >= week_start,
-                    MemoryAnchor.created_at < week_end + timedelta(days=1)
+                    MemoryAnchor.created_at >= period_start,
+                    MemoryAnchor.created_at <= period_end
                 )
             )
             .scalar() or 0
         )
         
-        # Minimum threshold: 2 memory anchors per week
+        # Minimum threshold: 2 memory anchors per 7-day period
         minimum_anchors = 2
         eligible = memory_anchor_count >= minimum_anchors
         
-        logger.info(f"User {user_id} self-care eligibility check: {memory_anchor_count} memory anchors for week {week_start}, eligible: {eligible}")
+        logger.info(f"User {user_id} self-care eligibility check: {memory_anchor_count} memory anchors for period {period_start} to {period_end}, eligible: {eligible}")
         
         return {
             'eligible': eligible,
             'memory_anchor_count': memory_anchor_count,
             'minimum_required': minimum_anchors,
-            'week_start': week_start,
-            'week_end': week_end
+            'period_start': period_start,
+            'period_end': period_end
         }
     
     def nudges_exist_for_week(self, user_id: UUID, week_start: date) -> bool:
