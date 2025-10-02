@@ -911,7 +911,7 @@
         // Fetch and display pending entity count
         async function fetchPendingEntityCount() {
             try {
-                const response = await fetch('/api/v1/user-entities/pending/count');
+                const response = await secureFetch('/api/v1/user-entities/pending/count');
                 const data = await response.json();
                 
                 const gettingToKnowYouSection = document.getElementById('getting-to-know-you-section');
