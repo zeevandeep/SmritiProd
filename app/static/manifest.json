@@ -4,8 +4,8 @@
   "description": "AI-powered emotional intelligence voice journaling app",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#4a5d6b",
+  "background_color": "#21a9ab",
+  "theme_color": "#21a9ab",
   "orientation": "portrait",
   "scope": "/",
   "icons": [
