@@ -40,17 +40,6 @@
             padding: 2rem 0;
         }
         
-        .logo-section {
-            text-align: center;
-            margin-bottom: 2rem;
-        }
-        
-        .logo-section img {
-            width: 80px;
-            height: 80px;
-            opacity: 0.9;
-        }
-        
         .cards-container {
             flex: 1;
             display: flex;
@@ -121,6 +110,10 @@
         
         .card-4 {
             background: linear-gradient(135deg, #708090 0%, #5F9EA0 100%);
+        }
+        
+        .card-5 {
+            background: linear-gradient(135deg, #87CEEB 0%, #5F9EA0 100%);
         }
         
         .value-card-icon {
@@ -220,11 +213,6 @@
                 padding: 1rem 0;
             }
             
-            .logo-section img {
-                width: 64px;
-                height: 64px;
-            }
-            
             .value-card {
                 padding: 2.5rem 1.5rem;
             }
@@ -312,10 +300,6 @@
 </head>
 <body>
     <div class="onboarding-container">
-        <div class="logo-section">
-            <img src="/static/icon-192.png" alt="Smriti">
-        </div>
-        
         <div class="cards-container">
             <div class="cards-scroll-wrapper">
                 <div class="cards-scroll">
@@ -329,13 +313,21 @@
                     
                     <div class="value-card card-2">
                         <div class="value-card-content">
+                            <div class="value-card-icon">💬</div>
+                            <h2 class="value-card-title">A Companion Who Remembers</h2>
+                            <p class="value-card-description">Have meaningful conversations that flow naturally. Talk to Smriti anytime. She remembers your journey, understands your context, and offers thoughtful reflections tailored to you.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="value-card card-3">
+                        <div class="value-card-content">
                             <div class="value-card-icon">✨</div>
                             <h2 class="value-card-title">Turn Thoughts Into Insights</h2>
                             <p class="value-card-description">See connections in your emotional journey. Your daily reflections become weekly insights. Discover what truly matters to you.</p>
                         </div>
                     </div>
                     
-                    <div class="value-card card-3">
+                    <div class="value-card card-4">
                         <div class="value-card-content">
                             <div class="value-card-icon">📈</div>
                             <h2 class="value-card-title">Grow With Awareness</h2>
@@ -343,7 +335,7 @@
                         </div>
                     </div>
                     
-                    <div class="value-card card-4">
+                    <div class="value-card card-5">
                         <div class="value-card-content">
                             <div class="value-card-icon">💝</div>
                             <h2 class="value-card-title">Personalized Self-Care</h2>
@@ -354,6 +346,7 @@
                 
                 <div class="progress-dots">
                     <div class="dot active"></div>
+                    <div class="dot"></div>
                     <div class="dot"></div>
                     <div class="dot"></div>
                     <div class="dot"></div>
