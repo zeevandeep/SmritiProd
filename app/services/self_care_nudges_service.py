@@ -388,6 +388,15 @@ class SelfCareNudgesService:
         """
         Get self-care nudges for the current 7-day period.
         
+        Uses a flexible matching strategy:
+        1. First tries exact match on week_start_date
+        2. Falls back to finding the most recent nudge within a 10-day window
+        
+        This handles cases where:
+        - Nudges were generated on different days
+        - Rolling 7-day windows create overlapping periods
+        - Cron jobs may have been missed or delayed
+        
         Args:
             user_id: User UUID
             
@@ -396,6 +405,7 @@ class SelfCareNudgesService:
         """
         period_start, period_end = self.get_period_dates()
         
+        # Try exact match first (ideal case)
         nudge_record = (
             self.db.query(SelfCareNudge)
             .filter(
@@ -406,6 +416,31 @@ class SelfCareNudgesService:
             )
             .first()
         )
+        
+        # If no exact match, find the most recent nudge within a reasonable window
+        # (within 10 days of current period_start to handle overlapping periods)
+        if not nudge_record:
+            lookback_start = period_start - timedelta(days=10)
+            lookahead_end = period_start + timedelta(days=10)
+            
+            nudge_record = (
+                self.db.query(SelfCareNudge)
+                .filter(
+                    and_(
+                        SelfCareNudge.user_id == user_id,
+                        SelfCareNudge.week_start_date >= lookback_start,
+                        SelfCareNudge.week_start_date <= lookahead_end
+                    )
+                )
+                .order_by(SelfCareNudge.week_start_date.desc())
+                .first()
+            )
+            
+            if nudge_record:
+                logger.info(
+                    f"No exact match for period {period_start}, using nudge from {nudge_record.week_start_date} "
+                    f"(fallback within 10-day window)"
+                )
         
         if not nudge_record:
             return None
