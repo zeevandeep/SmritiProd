@@ -14,7 +14,8 @@ Preferred communication style: Simple, everyday language.
 - **Typography**: Clean, professional typography with optimized line spacing and text justification for readability.
 - **Interactive Elements**: Professional Tailwind CSS buttons with subtle active states, floating voice/text entry buttons, streamlined navigation.
 - **Mobile Responsiveness**: Designed for optimal mobile user experience with touch-friendly interactions and consistent layout across devices.
-- **Authentication Flow**: Single, clean Google-only entry point with optimized vertical positioning and enhanced logo prominence for zero cognitive load and maximum emotional comfort.
+- **Onboarding Experience**: UPDATED (October 2025) - Value-focused landing page with 5 horizontally scrollable cards communicating user benefits instead of features. Cards flow: (1) Your Emotional Sanctuary, (2) A Companion Who Remembers, (3) Turn Thoughts Into Insights, (4) Grow With Awareness, (5) Personalized Self-Care. Features calm sky gradients, progress dot indicators, and Google sign-in anchored at bottom. Designed for mobile-first swipe interactions.
+- **Authentication Flow**: Single, clean Google-only entry point anchored at bottom of onboarding flow for zero cognitive load and maximum emotional comfort.
 
 ### Technical Implementations
 - **Journal Entry**: Dual-mode functionality allowing seamless switching between voice recording and text typing.
