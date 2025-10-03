@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Smriti</title>
+    <title>Welcome - Smriti</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         :root {
@@ -16,99 +16,164 @@
             --text-color: #3b4b5a;
             --text-muted: #5c6e76;
             --border-color: #d0d7dd;
+            
+            --sky-blue: #87CEEB;
+            --cloud-blue: #B0C4DE;
+            --slate-blue: #708090;
+            --misty-teal: #5F9EA0;
         }
         
         body {
-            background: radial-gradient(ellipse at center, #f7fafd, #f4f8fc);
+            background: linear-gradient(135deg, #f7fafd 0%, #e8f4f8 100%);
             color: var(--text-color);
             font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
             min-height: 100vh;
             display: flex;
-            align-items: flex-start;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+        
+        .onboarding-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 0;
+        }
+        
+        .logo-section {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .logo-section img {
+            width: 80px;
+            height: 80px;
+            opacity: 0.9;
+        }
+        
+        .cards-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
             justify-content: center;
-            padding-top: 5vh;
+            padding: 0;
         }
         
-        .form-container {
-            max-width: 420px;
+        .cards-scroll-wrapper {
+            width: 100%;
+            max-width: 500px;
             margin: 0 auto;
-            padding: 0 15px;
         }
         
-
-        
-        .card {
-            border-radius: 16px;
-            border: none;
-            box-shadow: 0 10px 15px -3px rgba(104, 104, 230, 0.07), 0 4px 6px -2px rgba(104, 104, 230, 0.05);
-            background-color: var(--background-card);
+        .cards-scroll {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            gap: 1rem;
+            padding: 0 1.5rem;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
         }
         
-        /* Button styles */
-        .btn-primary {
-            background: var(--primary-gradient);
-            border: none;
-            box-shadow: 0 4px 6px rgba(74, 93, 107, 0.2);
-            transition: all 0.3s ease;
-            font-weight: 500;
+        .cards-scroll::-webkit-scrollbar {
+            display: none;
         }
         
-        .btn-primary:hover, .btn-primary:focus {
-            background: linear-gradient(45deg, #3b4b5a, #4a5d6b);
-            box-shadow: 0 6px 8px rgba(74, 93, 107, 0.3);
-            transform: translateY(-1px);
+        .value-card {
+            min-width: calc(100% - 3rem);
+            scroll-snap-align: center;
+            border-radius: 24px;
+            padding: 3rem 2rem;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
         }
         
-        .btn-outline-secondary {
+        .value-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7));
+            z-index: 1;
+        }
+        
+        .value-card-content {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .card-1 {
+            background: linear-gradient(135deg, #87CEEB 0%, #B0C4DE 100%);
+        }
+        
+        .card-2 {
+            background: linear-gradient(135deg, #B0C4DE 0%, #708090 100%);
+        }
+        
+        .card-3 {
+            background: linear-gradient(135deg, #5F9EA0 0%, #87CEEB 100%);
+        }
+        
+        .card-4 {
+            background: linear-gradient(135deg, #708090 0%, #5F9EA0 100%);
+        }
+        
+        .value-card-icon {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            opacity: 0.8;
+        }
+        
+        .value-card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 1rem;
+        }
+        
+        .value-card-description {
+            font-size: 1rem;
             color: var(--text-muted);
-            border-color: var(--border-color);
-            background-color: transparent;
+            line-height: 1.6;
+            font-weight: 400;
+        }
+        
+        .progress-dots {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin: 1.5rem 0;
+        }
+        
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #d1d5db;
             transition: all 0.3s ease;
         }
         
-        .btn-outline-secondary:hover, .btn-outline-secondary:focus {
-            background-color: #f1f5f9;
-            color: var(--text-color);
-            border-color: var(--border-color);
+        .dot.active {
+            background-color: var(--primary-color);
+            width: 24px;
+            border-radius: 4px;
         }
         
-        /* Form styles */
-        .form-control {
-            border-color: var(--border-color);
-            padding: 0.65rem 1rem;
-            border-radius: 8px;
-            transition: all 0.2s ease;
+        .cta-section {
+            padding: 1.5rem;
+            background: linear-gradient(to top, #f7fafd, transparent);
         }
         
-        .form-control:focus {
-            border-color: var(--primary-light);
-            box-shadow: 0 0 0 3px rgba(74, 93, 107, 0.15);
-        }
-        
-        .form-label {
-            color: var(--text-color);
-            font-weight: 500;
-            margin-bottom: 0.5rem;
-        }
-        
-        /* Link styles */
-        a {
-            color: var(--primary-color);
-            text-decoration: none;
-            transition: all 0.2s ease;
-        }
-        
-        a:hover, a:focus {
-            color: var(--primary-light);
-            text-decoration: underline;
-        }
-        
-        /* Google Sign-In Button Styles */
         .btn-google {
             background-color: #ffffff;
             border: 1px solid #dadce0;
             color: #3c4043;
-            padding: 0.75rem 1.5rem;
+            padding: 0.875rem 1.5rem;
             border-radius: 12px;
             transition: all 0.2s ease;
             font-weight: 500;
@@ -119,85 +184,71 @@
             text-decoration: none;
             white-space: nowrap;
             width: 100%;
-            max-width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
         
         .btn-google:hover {
             background-color: #f8f9fa;
             border-color: #c1c7cd;
             color: #3c4043;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateY(-1px);
         }
         
-        .btn-google:focus {
-            background-color: #f8f9fa;
-            border-color: var(--primary-light);
-            color: #3c4043;
-            box-shadow: 0 0 0 3px rgba(104, 104, 230, 0.15);
+        .btn-google:active {
+            transform: translateY(0);
         }
         
         .google-icon {
-            width: 18px;
-            height: 18px;
+            width: 20px;
+            height: 20px;
             flex-shrink: 0;
         }
         
-        .divider {
-            display: flex;
-            align-items: center;
-            margin: 1.5rem 0;
+        .privacy-text {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.75rem;
+            color: #9ca3af;
+            line-height: 1.4;
         }
         
-        .divider::before,
-        .divider::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--border-color);
-        }
-        
-        .divider span {
-            padding: 0 1rem;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-
-        /* Mobile optimizations */
         @media (max-width: 768px) {
-            .container {
-                padding: 0 10px;
-                margin-top: 1rem !important;
+            .onboarding-container {
+                padding: 1rem 0;
             }
             
-            h1 {
-                font-size: 1.8rem;
+            .logo-section img {
+                width: 64px;
+                height: 64px;
             }
             
-            .form-container {
-                width: 90%;
+            .value-card {
+                padding: 2.5rem 1.5rem;
             }
             
-            .card-body {
-                padding: 1.25rem;
+            .value-card-title {
+                font-size: 1.3rem;
             }
             
-            .btn-lg {
-                padding: 0.5rem 1rem;
-                font-size: 1rem;
+            .value-card-description {
+                font-size: 0.95rem;
+            }
+            
+            .value-card-icon {
+                font-size: 2.5rem;
             }
         }
     </style>
     
     <script>
-        // Listen for OAuth success messages from popup
         window.addEventListener('message', function(event) {
             if (event.data && event.data.type === 'GOOGLE_OAUTH_SUCCESS') {
-                // Check if this is a new user who needs language selection
                 if (event.data.isNewUser) {
-                    // New user: redirect to language selection
                     window.location.href = '/select-language';
                 } else {
-                    // Existing user: redirect to journal with welcome parameter for potential tour
                     window.location.href = '/reflect?welcome=true';
                 }
             }
@@ -206,107 +257,138 @@
         function handleGoogleLogin() {
             try {
                 var url = '/api/v1/auth/google/login';
-                
-                // Always use popup for OAuth to handle cookies properly
                 var popup = window.open(url, 'google_oauth', 'width=500,height=600,scrollbars=yes,resizable=yes');
                 
                 if (popup) {
-                    // Monitor popup for manual closure (in case postMessage fails)
                     var checkClosed = setInterval(() => {
                         if (popup.closed) {
                             clearInterval(checkClosed);
-                            // Give a small delay for cookies to be set, then redirect to journal
                             setTimeout(() => {
                                 window.location.href = '/reflect';
                             }, 500);
                         }
                     }, 1000);
                 } else {
-                    // Popup blocked, try direct navigation
                     window.location.href = url;
                 }
             } catch (error) {
                 console.error('Google login error:', error);
-                // Fallback: direct navigation
                 window.location.href = '/api/v1/auth/google/login';
             }
         }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const cardsScroll = document.querySelector('.cards-scroll');
+            const dots = document.querySelectorAll('.dot');
+            
+            function updateActiveDot() {
+                const scrollLeft = cardsScroll.scrollLeft;
+                const cardWidth = cardsScroll.querySelector('.value-card').offsetWidth + 16;
+                const activeIndex = Math.round(scrollLeft / cardWidth);
+                
+                dots.forEach((dot, index) => {
+                    if (index === activeIndex) {
+                        dot.classList.add('active');
+                    } else {
+                        dot.classList.remove('active');
+                    }
+                });
+            }
+            
+            cardsScroll.addEventListener('scroll', updateActiveDot);
+            updateActiveDot();
+            
+            dots.forEach((dot, index) => {
+                dot.addEventListener('click', () => {
+                    const cardWidth = cardsScroll.querySelector('.value-card').offsetWidth + 16;
+                    cardsScroll.scrollTo({
+                        left: index * cardWidth,
+                        behavior: 'smooth'
+                    });
+                });
+            });
+        });
     </script>
 </head>
 <body>
-    <div class="container">
-        <div class="row">
-            <div class="col-12">
-                <!-- Gentle Smriti Logo -->
-                <div class="text-center" style="margin-bottom: 3rem;">
-                    <img src="/static/icon-192.png" alt="Smriti" style="width: 96px; height: 96px; opacity: 0.8;">
-                </div>
-                
-                <div class="text-center" style="margin-bottom: 6rem;">
-                    <h1 class="mb-2" style="color: var(--text-color); font-weight: 400; font-size: 1.5rem;">A quiet space to understand yourself</h1>
-                </div>
-                
-                <div class="form-container">
-                    {% if error %}
-                    <div class="alert alert-danger">{{ error }}</div>
-                    {% endif %}
-                    
-                    <!-- FastAPI Flash Messages -->
-                    {% if flashes %}
-                        {% for category, message in flashes %}
-                            {% if category == 'error' %}
-                            <div class="alert alert-danger">{{ message }}</div>
-                            {% elif category == 'success' %}
-                            <div class="alert alert-success">{{ message }}</div>
-                            {% elif category == 'info' %}
-                            <div class="alert alert-info">{{ message }}</div>
-                            {% elif category == 'warning' %}
-                            <div class="alert alert-warning">{{ message }}</div>
-                            {% endif %}
-                        {% endfor %}
-                    {% endif %}
-                    
-                    <!-- Floating Soft Card -->
-                    <div class="card" style="border: none; box-shadow: 0 20px 40px rgba(0,0,0,0.08); border-radius: 20px; backdrop-filter: blur(10px); background: white;">
-                        <div class="card-body text-center" style="padding: 3rem 2.5rem;">
-                            
-                            <!-- Google Button - Primary Focus -->
-                            <div class="d-grid mb-4">
-                                <button onclick="handleGoogleLogin()" class="btn btn-google btn-lg">
-                                    <svg class="google-icon" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
-                                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                                    </svg>
-                                    Continue with Google
-                                </button>
-                            </div>
-                            
-                            <!-- Soft Emotional Reassurance -->
-                            <p class="text-muted mb-1" style="font-size: 0.875rem; font-weight: 300; line-height: 1.4; text-align: center;">
-                                No passwords. Just your voice.
-                            </p>
-                            
-                            <p class="text-muted small mb-0" style="font-size: 0.75rem; font-weight: 300; line-height: 1.4; color: #9ca3af; text-align: center;">
-                                Everything you say stays with you. Fully encrypted, fully yours.
-                            </p>
+    <div class="onboarding-container">
+        <div class="logo-section">
+            <img src="/static/icon-192.png" alt="Smriti">
+        </div>
+        
+        <div class="cards-container">
+            <div class="cards-scroll-wrapper">
+                <div class="cards-scroll">
+                    <div class="value-card card-1">
+                        <div class="value-card-content">
+                            <div class="value-card-icon">🌿</div>
+                            <h2 class="value-card-title">Your Emotional Sanctuary</h2>
+                            <p class="value-card-description">A safe space to understand yourself better. Express your thoughts freely. Smriti listens, remembers, and helps you see patterns you might miss.</p>
                         </div>
                     </div>
                     
-                    <!-- Version tag -->
-                    <div class="text-center mt-8">
-                        <small style="color: #d1d5db; font-size: 0.75rem; transition: opacity 0.2s ease;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">v0.1 – Early Access</small>
+                    <div class="value-card card-2">
+                        <div class="value-card-content">
+                            <div class="value-card-icon">✨</div>
+                            <h2 class="value-card-title">Turn Thoughts Into Insights</h2>
+                            <p class="value-card-description">See connections in your emotional journey. Your daily reflections become weekly insights. Discover what truly matters to you.</p>
+                        </div>
                     </div>
+                    
+                    <div class="value-card card-3">
+                        <div class="value-card-content">
+                            <div class="value-card-icon">📈</div>
+                            <h2 class="value-card-title">Grow With Awareness</h2>
+                            <p class="value-card-description">Track your emotional momentum. Visualize your emotional patterns over time. Understand what lifts you up and what brings you down.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="value-card card-4">
+                        <div class="value-card-content">
+                            <div class="value-card-icon">💝</div>
+                            <h2 class="value-card-title">Personalized Self-Care</h2>
+                            <p class="value-card-description">Get guidance tailored to you. Receive weekly self-care nudges based on your unique emotional landscape.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="progress-dots">
+                    <div class="dot active"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
                 </div>
             </div>
         </div>
+        
+        <div class="cta-section">
+            {% if error %}
+            <div class="alert alert-danger" style="max-width: 400px; margin: 0 auto 1rem;">{{ error }}</div>
+            {% endif %}
+            
+            {% if flashes %}
+                {% for category, message in flashes %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }}" style="max-width: 400px; margin: 0 auto 1rem;">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+            
+            <button onclick="handleGoogleLogin()" class="btn-google">
+                <svg class="google-icon" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                Continue with Google
+            </button>
+            
+            <p class="privacy-text">
+                Everything you say stays with you.<br>Fully encrypted, fully yours.
+            </p>
+        </div>
     </div>
     
-    <!-- PWA Install Prompt -->
     <script src="/static/install-prompt.js"></script>
-    
-    <!-- Add Bootstrap JavaScript Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
