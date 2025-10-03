@@ -277,50 +277,49 @@ def trigger_entity_extraction_external():
     Returns:
         Immediate success response while processing happens in background
     """
-    import threading
-    
-    logger.info("External trigger received for entity extraction")
-    
-    def background_extraction():
-        """Run extraction in background thread."""
-        try:
-            from app.db.database import SessionLocal
-            db = SessionLocal()
+    try:
+        import threading
+        import requests
+        import os
+        
+        logger.info("External trigger received for entity extraction")
+        
+        def background_batch_extraction():
+            """Run batch extraction in background thread."""
             try:
-                # Run the batch extraction
-                extraction_service = EntityExtractionService(db)
-                user_ids = (
-                    db.query(distinct(JournalSession.user_id))
-                    .filter(
-                        JournalSession.is_user_entry == True,
-                        JournalSession.created_at >= datetime.now() - timedelta(days=1)
-                    )
-                    .all()
+                domain = os.environ.get('REPLIT_DEPLOYMENT_URL', 'http://localhost:5000')
+                logger.info("Starting background entity extraction batch processing...")
+                
+                response = requests.post(
+                    f"{domain}/api/v1/user-entities/batch-extract",
+                    headers={"Content-Type": "application/json"},
+                    timeout=300
                 )
                 
-                user_ids = [uid[0] for uid in user_ids]
-                logger.info(f"Background extraction: Processing {len(user_ids)} users")
-                
-                for user_id in user_ids:
-                    try:
-                        result = extraction_service.process_user_sessions_last_24h(user_id)
-                        logger.info(f"Processed user {user_id}: {result['entities_saved']} entities")
-                    except Exception as e:
-                        logger.error(f"Error processing user {user_id}: {e}")
-                        
-            finally:
-                db.close()
-                
-        except Exception as e:
-            logger.error(f"Background extraction error: {e}")
-    
-    # Start background thread
-    thread = threading.Thread(target=background_extraction, daemon=True)
-    thread.start()
-    
-    # Return immediately
-    return {
-        "success": True,
-        "message": "Entity extraction triggered successfully",
-        "status": "processing_in_background"
-    }
+                if response.ok:
+                    result = response.json()
+                    logger.info(f"Background batch extraction completed: {result.get('message', 'Success')}")
+                else:
+                    logger.error(f"Background batch extraction failed: {response.status_code}")
+                    
+            except Exception as e:
+                logger.error(f"Background batch extraction error: {e}")
+        
+        # Start background thread
+        thread = threading.Thread(target=background_batch_extraction, daemon=True)
+        thread.start()
+        
+        # Return immediately
+        return {
+            "success": True,
+            "message": "Entity extraction triggered successfully",
+            "status": "processing_in_background"
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to trigger entity extraction: {e}")
+        return {
+            "success": False,
+            "message": "Failed to trigger entity extraction",
+            "error": str(e)
+        }
