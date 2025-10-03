@@ -692,7 +692,7 @@ async def signup_post(
         refresh_token = generate_refresh_token(str(user.id))
         
         # Create response and set secure cookies using centralized utility
-        response = RedirectResponse(url="/reflect?welcome=true", status_code=303)
+        response = RedirectResponse(url="/reflect", status_code=303)
         
         # Use centralized cookie utility
         set_auth_cookies(response, access_token, refresh_token)
@@ -1006,8 +1006,8 @@ async def select_language_post(
         language_name = language_names.get(language, language)
         flash(request, 'success', f'Language preference set to {language_name}!')
         
-        # Redirect to journal page with tour parameter for new users
-        return RedirectResponse(url="/reflect?welcome=true", status_code=303)
+        # Redirect to journal page
+        return RedirectResponse(url="/reflect", status_code=303)
         
     except Exception as e:
         logger.error(f"Failed to update language preference: {e}")
