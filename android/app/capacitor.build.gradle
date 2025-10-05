@@ -13,7 +13,8 @@ dependencies {
     implementation project(':capacitor-keyboard')
     implementation project(':capacitor-preferences')
     implementation project(':capacitor-status-bar')
-    implementation project(':capacitor-voice-recorder')
+    // Voice recorder removed - using web MediaRecorder API instead
+    // implementation project(':capacitor-voice-recorder')
 
 }
 
