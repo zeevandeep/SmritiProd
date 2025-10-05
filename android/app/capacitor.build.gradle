@@ -9,11 +9,12 @@ android {
 
 apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
 dependencies {
-    implementation project(':capacitor-filesystem')
-    implementation project(':capacitor-keyboard')
-    implementation project(':capacitor-preferences')
-    implementation project(':capacitor-status-bar')
-    // Voice recorder removed - using web MediaRecorder API instead
+    // All plugins removed - using web API fallbacks instead
+    // This makes the Android project fully standalone and buildable from git clone
+    // implementation project(':capacitor-filesystem')
+    // implementation project(':capacitor-keyboard')
+    // implementation project(':capacitor-preferences')
+    // implementation project(':capacitor-status-bar')
     // implementation project(':capacitor-voice-recorder')
 
 }
