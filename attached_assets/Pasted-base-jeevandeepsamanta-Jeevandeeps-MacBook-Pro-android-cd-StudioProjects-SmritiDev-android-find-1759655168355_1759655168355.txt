@@ -1,0 +1,32 @@
+base) jeevandeepsamanta@Jeevandeeps-MacBook-Pro android % cd ~/StudioProjects/SmritiDev/android
+find app/build -name "MainActivity.class" -type f
+app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/smriti/app/MainActivity.class
+(base) jeevandeepsamanta@Jeevandeeps-MacBook-Pro android % unzip -l app/build/outputs/apk/debug/app-debug.apk | grep MainActivity
+(base) jeevandeepsamanta@Jeevandeeps-MacBook-Pro android % cd ~/StudioProjects/SmritiDev/android
+unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "\.dex"
+  8429828  01-01-1981 01:01   classes.dex
+   297988  01-01-1981 01:01   classes2.dex
+   162228  01-01-1981 01:01   classes3.dex
+      636  01-01-1981 01:01   classes4.dex
+(base) jeevandeepsamanta@Jeevandeeps-MacBook-Pro android % cd app/build/intermediates/dex/debug/mergeDexDebug
+ls -la
+cd: no such file or directory: app/build/intermediates/dex/debug/mergeDexDebug
+total 88
+drwxr-xr-x@ 17 jeevandeepsamanta  staff   544 Oct  5 14:33 .
+drwxr-xr-x@ 51 jeevandeepsamanta  staff  1632 Oct  5 13:47 ..
+-rw-r--r--@  1 jeevandeepsamanta  staff  2007 Oct  5 13:18 .gitignore
+drwxr-xr-x@  9 jeevandeepsamanta  staff   288 Oct  5 14:32 .gradle
+drwxr-xr-x@ 14 jeevandeepsamanta  staff   448 Oct  5 14:30 .idea
+drwxr-xr-x@  8 jeevandeepsamanta  staff   256 Oct  5 14:33 app
+drwxr-xr-x@  3 jeevandeepsamanta  staff    96 Oct  5 14:33 build
+-rw-r--r--@  1 jeevandeepsamanta  staff   637 Oct  5 13:22 build.gradle
+drwxr-xr-x@  6 jeevandeepsamanta  staff   192 Oct  5 14:33 capacitor-cordova-android-plugins
+-rw-r--r--@  1 jeevandeepsamanta  staff   900 Oct  5 14:29 capacitor.settings.gradle
+drwxr-xr-x@  3 jeevandeepsamanta  staff    96 Oct  2 18:44 gradle
+-rw-r--r--@  1 jeevandeepsamanta  staff   987 Oct  2 18:44 gradle.properties
+-rwxr-xr-x@  1 jeevandeepsamanta  staff  8762 Oct  2 18:44 gradlew
+-rw-r--r--@  1 jeevandeepsamanta  staff  2966 Oct  2 18:44 gradlew.bat
+-rw-r--r--@  1 jeevandeepsamanta  staff   357 Oct  5 13:08 local.properties
+-rw-r--r--@  1 jeevandeepsamanta  staff   208 Oct  2 18:44 settings.gradle
+-rw-r--r--@  1 jeevandeepsamanta  staff   497 Oct  2 18:44 variables.gradle
+(base) jeevandeepsamanta@Jeevandeeps-MacBook-Pro android % 
