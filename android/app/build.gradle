@@ -24,7 +24,8 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix ".debug"
+            // Removed applicationIdSuffix to prevent package mismatch with MainActivity
+            // applicationIdSuffix ".debug"
             debuggable true
         }
         release {
