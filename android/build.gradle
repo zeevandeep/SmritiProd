@@ -24,6 +24,33 @@ allprojects {
     }
 }
 
+task checkCapacitorDependencies {
+    doLast {
+        def nodeModulesDir = file("${rootDir}/../node_modules/@capacitor/android")
+        if (!nodeModulesDir.exists()) {
+            throw new GradleException("""
+                ❌ ERROR: Capacitor Android dependencies missing!
+                
+                The node_modules/@capacitor/android directory is required to build this app.
+                
+                📋 Required steps before opening in Android Studio:
+                1. Navigate to project root directory
+                2. Run: npm install
+                3. Run: npx cap sync android
+                4. Then open android/ folder in Android Studio
+                
+                Missing directory: ${nodeModulesDir.absolutePath}
+            """.stripIndent())
+        }
+    }
+}
+
+tasks.whenTaskAdded { task ->
+    if (task.name == 'preBuild') {
+        task.dependsOn checkCapacitorDependencies
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }
