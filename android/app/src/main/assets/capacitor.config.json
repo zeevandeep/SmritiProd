@@ -1,0 +1,39 @@
+{
+	"appId": "com.smriti.app",
+	"appName": "Smriti",
+	"webDir": "build",
+	"server": {
+		"url": "https://c0b86e17-1172-4de1-a193-54903cb9232b-00-38l38up21zoc4.spock.replit.dev",
+		"cleartext": false,
+		"androidScheme": "https"
+	},
+	"ios": {
+		"scheme": "Smriti",
+		"path": "ios"
+	},
+	"android": {
+		"scheme": "https",
+		"path": "android"
+	},
+	"plugins": {
+		"StatusBar": {
+			"style": "DARK",
+			"backgroundColor": "#4a5d6b",
+			"overlaysWebView": false
+		},
+		"Keyboard": {
+			"resize": "body",
+			"style": "dark",
+			"resizeOnFullScreen": true
+		},
+		"Preferences": {
+			"group": "SmritiPreferences"
+		},
+		"VoiceRecorder": {
+			"requestPermissions": true,
+			"audioSource": "MIC",
+			"audioEncoder": "AAC",
+			"outputFormat": "MPEG_4"
+		}
+	}
+}

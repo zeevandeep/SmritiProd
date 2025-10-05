@@ -90,12 +90,12 @@ lint/tmp/
 *.hprof
 
 # Cordova plugins for Capacitor
-capacitor-cordova-android-plugins
+# capacitor-cordova-android-plugins  <- Commented out so it's committed to git
 
 # Copied web assets
-app/src/main/assets/public
+# app/src/main/assets/public  <- Commented out so build assets are committed
 
 # Generated Config files
-app/src/main/assets/capacitor.config.json
-app/src/main/assets/capacitor.plugins.json
+# app/src/main/assets/capacitor.config.json  <- Commented out so config is committed
+# app/src/main/assets/capacitor.plugins.json  <- Commented out so plugins are committed
 app/src/main/res/xml/config.xml
