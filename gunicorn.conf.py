@@ -6,7 +6,7 @@ Gunicorn configuration optimized for audio transcription processing.
 bind = "0.0.0.0:5000"
 
 # Worker processes
-workers = 1
+workers = 3  # Multiple workers to prevent deadlock with background threads
 worker_class = "sync"
 
 # Timeout settings for batch processing and audio transcription
