@@ -309,7 +309,7 @@ def trigger_nudges_external():
         def background_batch_generation():
             """Run batch generation in background thread."""
             try:
-                domain = os.environ.get('REPLIT_DEPLOYMENT_URL', 'http://localhost:5000')
+                domain = 'http://localhost:5000'
                 logger.info("Starting background self-care nudges batch generation...")
                 
                 response = requests.post(

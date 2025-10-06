@@ -287,7 +287,7 @@ def trigger_entity_extraction_external():
         def background_batch_extraction():
             """Run batch extraction in background thread."""
             try:
-                domain = os.environ.get('REPLIT_DEPLOYMENT_URL', 'http://localhost:5000')
+                domain = 'http://localhost:5000'
                 logger.info("Starting background entity extraction batch processing...")
                 
                 response = requests.post(
