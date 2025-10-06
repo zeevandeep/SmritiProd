@@ -20,3 +20,20 @@ def health_check():
         "status": "healthy",
         "version": "1.0.0"
     }
+
+
+@router.get("/wake-up")
+def wake_up():
+    """
+    Lightweight endpoint to wake up sleeping Replit deployment.
+    
+    Used by keep-alive cron jobs to prevent cold starts before actual batch processing.
+    Responds immediately with minimal processing.
+    
+    Returns:
+        Simple success message
+    """
+    return {
+        "status": "awake",
+        "message": "Deployment is ready"
+    }
