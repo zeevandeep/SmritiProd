@@ -407,12 +407,27 @@
             bottom: 30px;
             left: 50%;
             transform: translateX(-50%);
-            color: rgba(255, 255, 255, 0.7);
+            color: #4a5568;
             font-size: 0.9rem;
             display: flex;
             align-items: center;
             gap: 8px;
             animation: bounce 2s infinite;
+            font-weight: 500;
+        }
+        
+        .scroll-hint-down {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #4a5568;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: bounce-down 2s infinite;
+            font-weight: 500;
         }
         
         @keyframes bounce {
@@ -424,6 +439,18 @@
             }
             60% {
                 transform: translateX(-50%) translateY(-5px);
+            }
+        }
+        
+        @keyframes bounce-down {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            40% {
+                transform: translateX(-50%) translateY(10px);
+            }
+            60% {
+                transform: translateX(-50%) translateY(5px);
             }
         }
         
@@ -611,6 +638,11 @@
                                 Review & Categorize
                             </a>
                         </div>
+                    </div>
+                    
+                    <div class="scroll-hint-down">
+                        <i class="bi bi-arrow-down"></i>
+                        Scroll down to explore
                     </div>
                 </div>
             </div>
