@@ -315,7 +315,7 @@ def trigger_nudges_external():
                 response = requests.post(
                     f"{domain}/api/v1/self-care-nudges/batch-generate",
                     headers={"Content-Type": "application/json"},
-                    timeout=300
+                    timeout=600  # 10 minutes for batch processing
                 )
                 
                 if response.status_code == 200:

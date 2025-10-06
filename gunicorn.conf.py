@@ -9,8 +9,8 @@ bind = "0.0.0.0:5000"
 workers = 1
 worker_class = "sync"
 
-# Timeout settings for 5+ minute audio processing
-timeout = 480  # 8 minutes for audio transcription (5 min audio + processing overhead)
+# Timeout settings for batch processing and audio transcription
+timeout = 720  # 12 minutes for batch processing and audio transcription
 keepalive = 60
 graceful_timeout = 60
 
