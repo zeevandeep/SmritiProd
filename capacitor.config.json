@@ -37,7 +37,7 @@
     },
     "GoogleAuth": {
       "scopes": ["profile", "email"],
-      "serverClientId": "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
+      "serverClientId": "708760257251-e22v81dc8rf615q1gescbkv85odto0vk.apps.googleusercontent.com",
       "forceCodeForRefreshToken": true
     }
   }
