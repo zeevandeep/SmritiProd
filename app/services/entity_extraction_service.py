@@ -132,8 +132,21 @@ class EntityExtractionService:
             result = json.loads(response.choices[0].message.content)
             entities = result.get("entities", [])
             
-            logger.info(f"Extracted {len(entities)} entities for user {user_id}")
-            return entities
+            # Server-side validation: only allow 'person' and 'pet' categories
+            allowed_categories = {'person', 'pet'}
+            validated_entities = [
+                entity for entity in entities 
+                if entity.get('category', '').lower() in allowed_categories
+            ]
+            
+            if len(validated_entities) < len(entities):
+                filtered_count = len(entities) - len(validated_entities)
+                logger.warning(
+                    f"Filtered out {filtered_count} entities with invalid categories for user {user_id}"
+                )
+            
+            logger.info(f"Extracted {len(validated_entities)} entities for user {user_id}")
+            return validated_entities
             
         except Exception as e:
             logger.error(f"OpenAI entity extraction failed for user {user_id}: {e}")
