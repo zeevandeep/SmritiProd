@@ -1,9 +1,9 @@
 """
 Entity Extraction Service
 
-Handles business logic for extracting proper nouns from journal entries:
+Handles business logic for extracting people and pet names from journal entries:
 - Fetching sessions from the last 24 hours
-- Using OpenAI to extract proper nouns (people, places, organizations)
+- Using OpenAI to extract people and pet names only
 - Deduplicating against existing confirmed entities
 - Storing new entities with pending_review status
 """
