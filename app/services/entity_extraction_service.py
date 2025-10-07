@@ -29,35 +29,45 @@ OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 openai_client = OpenAI(api_key=OPENAI_API_KEY)
 
 # Entity extraction prompts
-ENTITY_EXTRACTION_SYSTEM_PROMPT = """You are an expert at extracting proper nouns from personal journal entries.
+ENTITY_EXTRACTION_SYSTEM_PROMPT = """You are an expert at extracting ONLY people and pet names from personal journal entries.
 
-Extract ALL proper nouns mentioned in the text, including:
-- People's names (first names, full names, nicknames, familial terms like "Mom", "Dad")
-- Places (cities, neighborhoods, buildings, parks, specific locations)
-- Organizations (companies, schools, clubs, teams)
+Extract:
+- People's names (first names, full names, nicknames)
+- Familial terms that refer to specific people ("Mom", "Dad", "Grandma", "Uncle John", etc.)
 - Pets' names
+
+DO NOT extract:
+- Days of the week (Sunday, Monday, Tuesday, etc.)
+- Months (January, February, March, etc.)
+- Festivals or holidays (Christmas, Diwali, Thanksgiving, Easter, etc.)
+- Places (cities, neighborhoods, buildings, parks, countries, etc.)
+- Organizations (companies, schools, clubs, teams, etc.)
+- Generic time periods or events
+- Pronouns or generic terms
 
 IMPORTANT GUIDELINES:
 1. Extract entities even if they appear only once
-2. Include informal names like "Mom", "Dad", "Grandma", etc.
-3. Standardize capitalization (e.g., "sarah" becomes "Sarah")
-4. Avoid generic words like "work", "home" unless they're specific names
-5. Only extract nouns that refer to specific entities
+2. Standardize capitalization (e.g., "sarah" becomes "Sarah")
+3. Only extract names that refer to specific people or pets
+4. When in doubt, skip it - only extract clear person/pet names
 
 OUTPUT FORMAT (JSON):
 {
   "entities": [
-    {"name": "Proper Name", "category": "person|place|organization|pet"}
+    {"name": "Proper Name", "category": "person|pet"}
   ]
 }
 
-Return an empty entities array if no proper nouns are found."""
+Examples of what TO extract: "Sarah", "Mom", "Dr. Smith", "Buddy" (pet)
+Examples of what NOT to extract: "Sunday", "Christmas", "New York", "Google", "January"
 
-ENTITY_EXTRACTION_USER_PROMPT = """Extract all proper nouns from this journal entry:
+Return an empty entities array if no people or pet names are found."""
+
+ENTITY_EXTRACTION_USER_PROMPT = """Extract ONLY people and pet names from this journal entry:
 
 {transcript}
 
-Return JSON with all identified entities."""
+Return JSON with identified people and pets only. DO NOT include days, months, festivals, or places."""
 
 
 class EntityExtractionService:
