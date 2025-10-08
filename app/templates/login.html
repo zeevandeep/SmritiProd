@@ -284,10 +284,7 @@
                     
                     // Use SocialLogin plugin for native
                     const result = await SocialLogin.login({
-                        provider: 'google',
-                        options: {
-                            scopes: ['profile', 'email']
-                        }
+                        provider: 'google'
                     });
                     
                     console.log('Native login result:', result);
