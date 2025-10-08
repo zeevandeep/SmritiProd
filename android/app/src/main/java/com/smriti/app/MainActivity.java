@@ -3,8 +3,8 @@ package com.smriti.app;
 import android.content.Intent;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.PluginHandle;
-import com.capgo.capacitor.social.login.SocialLoginPlugin;
-import com.capgo.capacitor.social.login.google.GoogleProvider;
+import ee.forgr.capacitor.social.login.SocialLoginPlugin;
+import ee.forgr.capacitor.social.login.google.GoogleProvider;
 
 public class MainActivity extends BridgeActivity {
     @Override
