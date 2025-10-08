@@ -235,18 +235,15 @@
         }
     </style>
     
-    <script type="module">
-        import { Capacitor } from 'https://cdn.jsdelivr.net/npm/@capacitor/core@latest/dist/index.js';
-        import { SocialLogin } from 'https://cdn.jsdelivr.net/npm/@capgo/capacitor-social-login@latest/dist/esm/index.js';
-
-        // Initialize SocialLogin for native platforms
-        if (Capacitor.isNativePlatform()) {
-            SocialLogin.initialize({
-                google: {
-                    webClientId: '708760257251-e22v81dc8rf615q1gescbkv85odto0vk.apps.googleusercontent.com'
-                }
-            });
-        }
+    <script>
+        // Check if we're in a native Capacitor app or web
+        const isNativeApp = window.Capacitor !== undefined;
+        
+        console.log('Platform check:', { 
+            isNativeApp, 
+            hasCapacitor: !!window.Capacitor,
+            hasSocialLogin: !!window.Capacitor?.Plugins?.SocialLogin
+        });
 
         window.addEventListener('message', function(event) {
             if (event.data && event.data.type === 'GOOGLE_OAUTH_SUCCESS') {
@@ -261,8 +258,15 @@
         async function handleGoogleLogin() {
             try {
                 // Check if running on native platform (Android/iOS)
-                if (Capacitor.isNativePlatform()) {
+                if (isNativeApp) {
                     console.log('Using native Google Auth with SocialLogin');
+                    
+                    // Access the native SocialLogin plugin
+                    const { SocialLogin } = window.Capacitor.Plugins;
+                    
+                    if (!SocialLogin) {
+                        throw new Error('SocialLogin plugin not found');
+                    }
                     
                     // Use SocialLogin plugin for native
                     const result = await SocialLogin.login({
