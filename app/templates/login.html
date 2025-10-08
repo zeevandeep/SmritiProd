@@ -237,14 +237,14 @@
     
     <script type="module">
         import { Capacitor } from 'https://cdn.jsdelivr.net/npm/@capacitor/core@latest/dist/index.js';
-        import { GoogleAuth } from 'https://cdn.jsdelivr.net/npm/@codetrix-studio/capacitor-google-auth@latest/dist/esm/index.js';
+        import { SocialLogin } from 'https://cdn.jsdelivr.net/npm/@capgo/capacitor-social-login@latest/dist/esm/index.js';
 
-        // Initialize GoogleAuth for web
-        if (!Capacitor.isNativePlatform()) {
-            GoogleAuth.initialize({
-                clientId: '708760257251-e22v81dc8rf615q1gescbkv85odto0vk.apps.googleusercontent.com',
-                scopes: ['profile', 'email'],
-                grantOfflineAccess: true
+        // Initialize SocialLogin for native platforms
+        if (Capacitor.isNativePlatform()) {
+            SocialLogin.initialize({
+                google: {
+                    webClientId: '708760257251-e22v81dc8rf615q1gescbkv85odto0vk.apps.googleusercontent.com'
+                }
             });
         }
 
@@ -262,18 +262,24 @@
             try {
                 // Check if running on native platform (Android/iOS)
                 if (Capacitor.isNativePlatform()) {
-                    console.log('Using native Google Auth');
+                    console.log('Using native Google Auth with SocialLogin');
                     
-                    // Use Capacitor GoogleAuth plugin for native
-                    const googleUser = await GoogleAuth.signIn();
-                    const idToken = googleUser.authentication?.idToken;
+                    // Use SocialLogin plugin for native
+                    const result = await SocialLogin.login({
+                        provider: 'google',
+                        options: {
+                            scopes: ['profile', 'email']
+                        }
+                    });
                     
-                    if (idToken) {
+                    console.log('Native login result:', result);
+                    
+                    if (result.idToken) {
                         // Send token to backend
                         const response = await fetch('/api/v1/auth/google/verify-token', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ token: idToken })
+                            body: JSON.stringify({ token: result.idToken })
                         });
                         
                         if (response.ok) {
