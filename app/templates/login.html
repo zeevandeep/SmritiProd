@@ -245,6 +245,20 @@
             hasSocialLogin: !!window.Capacitor?.Plugins?.SocialLogin
         });
 
+        // Initialize SocialLogin plugin for native apps
+        if (isNativeApp && window.Capacitor?.Plugins?.SocialLogin) {
+            const { SocialLogin } = window.Capacitor.Plugins;
+            SocialLogin.initialize({
+                google: {
+                    webClientId: '708760257251-e22v81dc8rf615q1gescbkv85odto0vk.apps.googleusercontent.com'
+                }
+            }).then(() => {
+                console.log('SocialLogin initialized successfully');
+            }).catch(err => {
+                console.error('SocialLogin initialization error:', err);
+            });
+        }
+
         window.addEventListener('message', function(event) {
             if (event.data && event.data.type === 'GOOGLE_OAUTH_SUCCESS') {
                 if (event.data.isNewUser) {
