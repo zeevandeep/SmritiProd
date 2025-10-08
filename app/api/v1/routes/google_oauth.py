@@ -4,10 +4,13 @@ Implements secure OAuth 2.0 flow with proper state management and token validati
 """
 import logging
 from typing import Dict, Any, Optional
+from pydantic import BaseModel
 
 from fastapi import APIRouter, Request, Response, Depends, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
 from sqlalchemy.orm import Session
+from google.oauth2 import id_token
+from google.auth.transport import requests as google_requests
 
 from app.db.database import get_db
 from app.utils.google_oauth import GoogleOAuthHandler
@@ -19,6 +22,10 @@ logger = logging.getLogger(__name__)
 # Initialize router and OAuth handler
 router = APIRouter(prefix="/auth/google", tags=["Google OAuth"])
 oauth_handler = GoogleOAuthHandler()
+
+
+class TokenVerifyRequest(BaseModel):
+    token: str
 
 
 @router.get("/login")
@@ -186,6 +193,85 @@ async def google_oauth_status():
             "configuration_status": "error", 
             "message": f"Error checking configuration: {str(e)}"
         }
+
+
+@router.post("/verify-token")
+async def verify_google_token(
+    token_data: TokenVerifyRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db)
+):
+    """
+    Verify Google ID token from native app (Android/iOS).
+    Used by Capacitor GoogleAuth plugin.
+    """
+    try:
+        # Verify the ID token with Google
+        idinfo = id_token.verify_oauth2_token(
+            token_data.token, 
+            google_requests.Request(), 
+            oauth_handler.client_id
+        )
+        
+        # Extract user information
+        google_user_info = {
+            'email': idinfo.get('email'),
+            'given_name': idinfo.get('given_name'),
+            'family_name': idinfo.get('family_name'),
+            'picture': idinfo.get('picture'),
+            'sub': idinfo.get('sub')  # Google user ID
+        }
+        
+        logger.info(f"Native Google Sign-In token verified for: {google_user_info['email']}")
+        
+        # Find or create user account
+        user, is_new_user = await find_or_create_google_user(google_user_info, db, request)
+        
+        # Generate JWT tokens
+        access_token = generate_access_token(str(user.id), str(user.email))
+        refresh_token_value = generate_refresh_token(str(user.id))
+        
+        # Set HTTP-only cookies for security
+        response.set_cookie(
+            key="access_token",
+            value=access_token,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+            max_age=3600  # 1 hour
+        )
+        
+        response.set_cookie(
+            key="refresh_token",
+            value=refresh_token_value,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+            max_age=604800  # 7 days
+        )
+        
+        logger.info(f"Native auth completed for user: {user.email}, new_user: {is_new_user}")
+        
+        return JSONResponse(
+            content={
+                "success": True,
+                "isNewUser": is_new_user,
+                "user": {
+                    "id": str(user.id),
+                    "email": user.email
+                }
+            },
+            status_code=200
+        )
+        
+    except ValueError as e:
+        # Invalid token
+        logger.error(f"Invalid Google ID token: {e}")
+        raise HTTPException(status_code=401, detail="Invalid token")
+    except Exception as e:
+        logger.error(f"Error verifying Google token: {e}")
+        raise HTTPException(status_code=500, detail="Token verification failed")
 
 
 @router.get("/stats")

@@ -235,7 +235,19 @@
         }
     </style>
     
-    <script>
+    <script type="module">
+        import { Capacitor } from 'https://cdn.jsdelivr.net/npm/@capacitor/core@latest/dist/index.js';
+        import { GoogleAuth } from 'https://cdn.jsdelivr.net/npm/@codetrix-studio/capacitor-google-auth@latest/dist/esm/index.js';
+
+        // Initialize GoogleAuth for web
+        if (!Capacitor.isNativePlatform()) {
+            GoogleAuth.initialize({
+                clientId: '708760257251-e22v81dc8rf615q1gescbkv85odto0vk.apps.googleusercontent.com',
+                scopes: ['profile', 'email'],
+                grantOfflineAccess: true
+            });
+        }
+
         window.addEventListener('message', function(event) {
             if (event.data && event.data.type === 'GOOGLE_OAUTH_SUCCESS') {
                 if (event.data.isNewUser) {
@@ -246,28 +258,63 @@
             }
         });
 
-        function handleGoogleLogin() {
+        async function handleGoogleLogin() {
             try {
-                var url = '/api/v1/auth/google/login';
-                var popup = window.open(url, 'google_oauth', 'width=500,height=600,scrollbars=yes,resizable=yes');
-                
-                if (popup) {
-                    var checkClosed = setInterval(() => {
-                        if (popup.closed) {
-                            clearInterval(checkClosed);
-                            setTimeout(() => {
+                // Check if running on native platform (Android/iOS)
+                if (Capacitor.isNativePlatform()) {
+                    console.log('Using native Google Auth');
+                    
+                    // Use Capacitor GoogleAuth plugin for native
+                    const googleUser = await GoogleAuth.signIn();
+                    const idToken = googleUser.authentication?.idToken;
+                    
+                    if (idToken) {
+                        // Send token to backend
+                        const response = await fetch('/api/v1/auth/google/verify-token', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ token: idToken })
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.isNewUser) {
+                                window.location.href = '/select-language';
+                            } else {
                                 window.location.href = '/reflect';
-                            }, 500);
+                            }
+                        } else {
+                            alert('Login failed. Please try again.');
                         }
-                    }, 1000);
+                    }
                 } else {
-                    window.location.href = url;
+                    console.log('Using web Google Auth');
+                    
+                    // Use web OAuth flow for PWA/browser
+                    var url = '/api/v1/auth/google/login';
+                    var popup = window.open(url, 'google_oauth', 'width=500,height=600,scrollbars=yes,resizable=yes');
+                    
+                    if (popup) {
+                        var checkClosed = setInterval(() => {
+                            if (popup.closed) {
+                                clearInterval(checkClosed);
+                                setTimeout(() => {
+                                    window.location.href = '/reflect';
+                                }, 500);
+                            }
+                        }, 1000);
+                    } else {
+                        window.location.href = url;
+                    }
                 }
             } catch (error) {
                 console.error('Google login error:', error);
-                window.location.href = '/api/v1/auth/google/login';
+                alert('Login failed: ' + error.message);
             }
         }
+
+        // Make function globally available
+        window.handleGoogleLogin = handleGoogleLogin;
         
         document.addEventListener('DOMContentLoaded', function() {
             const cardsScroll = document.querySelector('.cards-scroll');
