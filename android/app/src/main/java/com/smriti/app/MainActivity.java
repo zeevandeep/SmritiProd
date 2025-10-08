@@ -4,7 +4,7 @@ import android.content.Intent;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.PluginHandle;
 import ee.forgr.capacitor.social.login.SocialLoginPlugin;
-import ee.forgr.capacitor.social.login.google.GoogleProvider;
+import ee.forgr.capacitor.social.login.GoogleProvider;
 
 public class MainActivity extends BridgeActivity {
     @Override
