@@ -15,6 +15,7 @@
         android:requestLegacyExternalStorage="false"
         android:hardwareAccelerated="true"
         android:largeHeap="false"
+        android:appCategory="productivity"
         tools:targetApi="31">
 
         <activity
@@ -72,7 +73,4 @@
     <uses-feature
         android:name="android.hardware.audio.output"
         android:required="false" />
-        
-    <!-- App category for Play Store -->
-    <application android:appCategory="productivity" />
 </manifest>
