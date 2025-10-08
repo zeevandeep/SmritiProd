@@ -1,0 +1,21 @@
+diff --git a/node_modules/@capgo/capacitor-social-login/android/build.gradle b/node_modules/@capgo/capacitor-social-login/android/build.gradle
+index 5da765a..1d0ace6 100644
+--- a/node_modules/@capgo/capacitor-social-login/android/build.gradle
++++ b/node_modules/@capgo/capacitor-social-login/android/build.gradle
+@@ -5,16 +5,6 @@ ext {
+     androidxEspressoCoreVersion = project.hasProperty('androidxEspressoCoreVersion') ? rootProject.ext.androidxEspressoCoreVersion : '3.6.1'
+ }
+ 
+-buildscript {
+-    repositories {
+-        google()
+-        mavenCentral()
+-    }
+-    dependencies {
+-        classpath 'com.android.tools.build:gradle:8.7.2'
+-    }
+-}
+-
+ apply plugin: 'com.android.library'
+ 
+ android {

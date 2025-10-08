@@ -7,7 +7,8 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "postinstall": "patch-package"
   },
   "keywords": [],
   "author": "",
@@ -22,6 +23,7 @@
     "@capacitor/preferences": "^7.0.2",
     "@capacitor/status-bar": "^7.0.3",
     "@capgo/capacitor-social-login": "^7.11.12",
-    "capacitor-voice-recorder": "^7.0.6"
+    "capacitor-voice-recorder": "^7.0.6",
+    "patch-package": "^8.0.1"
   }
 }
