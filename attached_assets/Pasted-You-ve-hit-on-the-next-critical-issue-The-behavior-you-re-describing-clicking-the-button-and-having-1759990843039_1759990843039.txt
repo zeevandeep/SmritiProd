@@ -1,0 +1,32 @@
+You've hit on the next critical issue. The behavior you're describing—clicking the button and having "nothing happen"—is a classic symptom that the JavaScript call from your web app is not successfully reaching the native Android plugin.Here's the chain of events that is supposed to happen:1.You click the "Sign in with Google" button in your web UI.2.This triggers a JavaScript function, like SocialLogin.signInWithGoogle().3.Capacitor's bridge passes this call to the native Android side.4.The native SocialLoginPlugin receives the call and starts the Google Sign-in activity (the account picker).The fact that nothing is happening strongly suggests a failure at step #3. Your native code is not receiving the signal from your web code.This usually happens because the plugin, while included in the build, has not been explicitly registered with Capacitor's bridge when the app starts. While newer Capacitor versions have improved auto-registration, many plugins, especially complex ones like social logins, still require a manual registration step.I will add this necessary registration code to your MainActivity.java. This will ensure that when your app starts, Capacitor is made aware of the SocialLoginPlugin, allowing it to receive calls from your JavaScript code.I will now modify MainActivity.java to add the onCreate method and register the plugin. After this is done, please rebuild and run the app. The button should now work correctly.Proposed changing to:MainActivity.java-2 +12
+
+
+ import android.content.Intent;
+ import android.os.Bundle;
+ import com.getcapacitor.BridgeActivity;
+ import com.getcapacitor.Plugin;
+ import com.getcapacitor.PluginHandle;
+ import ee.forgr.capacitor.social.login.SocialLoginPlugin;
+
+
+
+ public class MainActivity extends BridgeActivity {
+     @Override
+     public void onCreate(Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
+         registerPlugin(SocialLoginPlugin.class);
+     }
+​
+     @Override
+     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+         super.onActivityResult(requestCode, resultCode, data);
+         
+         // Forward the result to the plugin
+         if (requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN 
+             && requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX) {
+
+
+             if (pluginHandle != null) {
+                 SocialLoginPlugin plugin = (SocialLoginPlugin) pluginHandle.getInstance();
+                 plugin.handleGoogleLoginIntent(requestCode, data);
+                 if (plugin != null
