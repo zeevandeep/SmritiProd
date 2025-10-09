@@ -250,10 +250,10 @@
             const { SocialLogin } = window.Capacitor.Plugins;
             SocialLogin.initialize({
                 google: {
-                    webClientId: '708760257251-e22v81dc8rf615q1gescbkv85odto0vk.apps.googleusercontent.com'
+                    webClientId: '708760257251-1m0k9fcscsb2d86o8ofatjrqdm8v3u09.apps.googleusercontent.com'
                 }
             }).then(() => {
-                console.log('SocialLogin initialized successfully');
+                console.log('SocialLogin initialized successfully with Android Client ID');
             }).catch(err => {
                 console.error('SocialLogin initialization error:', err);
             });
