@@ -351,12 +351,16 @@ class WeeklyInsightsService:
         Returns:
             Generated insight content as string
         """
+        logger.info(f"[GENERATE_INSIGHT] Starting for user {user_id}, week {week_start}")
+        
         try:
             # Get sessions for the week
+            logger.info(f"[GENERATE_INSIGHT] Fetching weekly sessions...")
             sessions = self.get_weekly_sessions(user_id, week_start)
+            logger.info(f"[GENERATE_INSIGHT] Found {len(sessions)} sessions")
             
             if not sessions:
-                logger.warning(f"No sessions found for user {user_id}, week {week_start}")
+                logger.warning(f"[GENERATE_INSIGHT] ⚠️ No sessions found for user {user_id}, week {week_start}")
                 week_end = week_start + timedelta(days=6)
                 return (
                     f"This week ({week_start.strftime('%B %d')} - {week_end.strftime('%B %d, %Y')}), "
@@ -365,30 +369,40 @@ class WeeklyInsightsService:
                 )
             
             # Format sessions for the prompt (decrypts internally)
+            logger.info(f"[GENERATE_INSIGHT] Formatting sessions for OpenAI prompt...")
             formatted_sessions = self.format_sessions_for_prompt(sessions, user_id)
+            logger.info(f"[GENERATE_INSIGHT] Formatted content length: {len(formatted_sessions)} chars")
             
             # Check token limit (rough estimate: 1 token ≈ 4 characters)
             estimated_tokens = len(formatted_sessions) // 4
+            logger.info(f"[GENERATE_INSIGHT] Estimated tokens: {estimated_tokens}")
+            
             if estimated_tokens > MAX_SESSION_TOKENS:
-                logger.warning(f"Sessions exceed token limit ({estimated_tokens} tokens), truncating...")
+                logger.warning(f"[GENERATE_INSIGHT] ⚠️ Sessions exceed token limit ({estimated_tokens} > {MAX_SESSION_TOKENS}), truncating...")
                 # Truncate to fit within limits
                 char_limit = MAX_SESSION_TOKENS * 4
                 formatted_sessions = formatted_sessions[:char_limit] + "\n\n[Additional sessions truncated due to length]"
             
             # Get entity context for personalization
+            logger.info(f"[GENERATE_INSIGHT] Fetching user entity context...")
             entity_service = UserEntityService(self.db)
             entity_context = entity_service.format_context_for_ai(user_id)
             
             # Prepend entity context if available
             if entity_context:
+                logger.info(f"[GENERATE_INSIGHT] Entity context found, length: {len(entity_context)} chars")
                 entity_context += "\n\n"
+            else:
+                logger.info(f"[GENERATE_INSIGHT] No entity context available")
             
             # Prepare user prompt
             user_prompt = entity_context + WEEKLY_INSIGHT_USER_PROMPT.format(
                 formatted_sessions=formatted_sessions
             )
+            logger.info(f"[GENERATE_INSIGHT] Total prompt length: {len(user_prompt)} chars")
             
             # Call OpenAI API
+            logger.info(f"[GENERATE_INSIGHT] 🤖 Calling OpenAI API (model: gpt-4o)...")
             response = openai_client.chat.completions.create(
                 model="gpt-4o",
                 messages=[
@@ -398,11 +412,14 @@ class WeeklyInsightsService:
                 response_format={"type": "json_object"},
                 max_completion_tokens=1000
             )
+            logger.info(f"[GENERATE_INSIGHT] ✅ OpenAI API call successful")
             
             content = response.choices[0].message.content
             if not content:
-                logger.error("OpenAI returned empty content")
+                logger.error("[GENERATE_INSIGHT] ❌ OpenAI returned empty content")
                 return "Unable to generate insight at this time. Please try again later."
+            
+            logger.info(f"[GENERATE_INSIGHT] OpenAI response length: {len(content)} chars")
             
             # Parse JSON response
             try:
@@ -410,18 +427,21 @@ class WeeklyInsightsService:
                 insight_content = result.get("insight", "")
                 
                 if not insight_content:
-                    logger.error("OpenAI response missing 'insight' field")
+                    logger.error("[GENERATE_INSIGHT] ❌ OpenAI response missing 'insight' field")
                     return "Unable to generate insight at this time. Please try again later."
                 
-                logger.info(f"Successfully generated weekly insight for user {user_id}, week {week_start}")
+                logger.info(f"[GENERATE_INSIGHT] ✅ Successfully generated insight, length: {len(insight_content)} chars")
                 return insight_content
                 
             except json.JSONDecodeError as e:
-                logger.error(f"Failed to parse OpenAI JSON response: {e}, content: {content}")
+                logger.error(f"[GENERATE_INSIGHT] ❌ Failed to parse OpenAI JSON: {e}")
+                logger.error(f"[GENERATE_INSIGHT] Content: {content[:500]}")
                 return "Unable to generate insight at this time. Please try again later."
             
         except Exception as e:
-            logger.error(f"Failed to generate insight content for user {user_id}: {e}")
+            logger.error(f"[GENERATE_INSIGHT] ❌ Unexpected error: {type(e).__name__}: {e}")
+            import traceback
+            logger.error(f"[GENERATE_INSIGHT] Traceback:\n{traceback.format_exc()}")
             return "Unable to generate insight at this time. Please try again later."
     
     def create_insight(self, user_id: UUID, week_start: Optional[date] = None) -> Optional[Dict[str, Any]]:
@@ -435,28 +455,39 @@ class WeeklyInsightsService:
         Returns:
             Dict with insight data if created successfully, None if not eligible
         """
+        logger.info(f"[CREATE_INSIGHT] Starting for user {user_id}, week {week_start}")
+        
         if week_start is None:
             week_start = self.get_week_start_date()
+            logger.info(f"[CREATE_INSIGHT] Using default week start: {week_start}")
         
         # Check if insight already exists
+        logger.info(f"[CREATE_INSIGHT] Checking if insight already exists...")
         if self.insight_exists_for_week(user_id, week_start):
-            logger.info(f"Insight already exists for user {user_id}, week {week_start}")
+            logger.info(f"[CREATE_INSIGHT] ⏭️ Insight already exists for user {user_id}, week {week_start}")
             return None
         
         # Check memory anchor activity (eligibility check)
+        logger.info(f"[CREATE_INSIGHT] Checking memory anchor activity...")
         activity_check = self.check_memory_anchor_activity(user_id, week_start)
+        logger.info(f"[CREATE_INSIGHT] Activity check result: {activity_check}")
+        
         if not activity_check['eligible']:
-            logger.info(f"User {user_id} not eligible for insight: {activity_check['memory_anchor_count']} memory anchors < {activity_check['minimum_required']} required")
+            logger.info(f"[CREATE_INSIGHT] ❌ User {user_id} not eligible: {activity_check['memory_anchor_count']} memory anchors < {activity_check['minimum_required']} required")
             return None
         
         # Generate insight content
         try:
+            logger.info(f"[CREATE_INSIGHT] Generating insight content via OpenAI...")
             content = self.generate_insight_content(user_id, week_start)
+            logger.info(f"[CREATE_INSIGHT] OpenAI content generated, length: {len(content)} chars")
             
             # Encrypt content
+            logger.info(f"[CREATE_INSIGHT] Encrypting content...")
             encrypted_content = encrypt_data(content, str(user_id))
             
             # Create database record
+            logger.info(f"[CREATE_INSIGHT] Creating database record...")
             db_insight = WeeklyInsight(
                 user_id=user_id,
                 week_start_date=week_start,
@@ -468,7 +499,7 @@ class WeeklyInsightsService:
             self.db.commit()
             self.db.refresh(db_insight)
             
-            logger.info(f"Created weekly insight for user {user_id}, week {week_start}")
+            logger.info(f"[CREATE_INSIGHT] ✅ Successfully created weekly insight for user {user_id}, week {week_start}, ID: {db_insight.id}")
             
             # Return response with decrypted content
             return {
@@ -480,7 +511,9 @@ class WeeklyInsightsService:
             }
             
         except Exception as e:
-            logger.error(f"Failed to create insight for user {user_id}: {e}")
+            logger.error(f"[CREATE_INSIGHT] ❌ Failed to create insight for user {user_id}: {type(e).__name__}: {e}")
+            import traceback
+            logger.error(f"[CREATE_INSIGHT] Traceback:\n{traceback.format_exc()}")
             self.db.rollback()
             return None
     

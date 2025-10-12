@@ -165,10 +165,13 @@ def batch_generate_weekly_insights(
     """
     import logging
     import time
-    from datetime import timedelta
+    from datetime import datetime, timedelta
     
     logger = logging.getLogger(__name__)
-    logger.info("Starting batch weekly insights generation")
+    
+    logger.info("=" * 80)
+    logger.info(f"[BATCH-GENERATE] Weekly insights batch endpoint called at {datetime.utcnow().isoformat()}")
+    logger.info("=" * 80)
     
     start_time = time.time()
     service = WeeklyInsightsService(db)
@@ -183,39 +186,52 @@ def batch_generate_weekly_insights(
         'week_processed': str(service.get_week_start_date() - timedelta(days=7))  # Last week
     }
     
+    logger.info(f"[BATCH-GENERATE] Target week: {stats['week_processed']}")
+    
     try:
         # Get users needing insights (for last week)
+        logger.info("[BATCH-GENERATE] Querying database for users needing insights...")
         users_needing_insights = service.get_users_needing_insights()
-        logger.info(f"Found {len(users_needing_insights)} users needing weekly insights")
+        logger.info(f"[BATCH-GENERATE] Found {len(users_needing_insights)} users needing weekly insights")
+        logger.info(f"[BATCH-GENERATE] User IDs: {[str(uid) for uid in users_needing_insights]}")
         
         # Process each user
-        for user_id in users_needing_insights:
+        for idx, user_id in enumerate(users_needing_insights, 1):
+            logger.info(f"[BATCH-GENERATE] Processing user {idx}/{len(users_needing_insights)}: {user_id}")
             try:
                 # Generate insight for last week
                 last_week_start = service.get_week_start_date() - timedelta(days=7)
+                logger.info(f"[BATCH-GENERATE] Calling create_insight for user {user_id}, week {last_week_start}")
+                
                 insight = service.create_insight(user_id, week_start=last_week_start)
                 
                 stats['users_processed'] += 1
                 
                 if insight:
                     stats['insights_generated'] += 1
-                    logger.info(f"Generated weekly insight for user {user_id}")
+                    logger.info(f"[BATCH-GENERATE] ✅ Generated weekly insight for user {user_id}")
                 else:
                     stats['users_already_have_insights'] += 1
-                    logger.info(f"User {user_id} already has insight for week {last_week_start}")
+                    logger.info(f"[BATCH-GENERATE] ⏭️ User {user_id} already has insight for week {last_week_start}")
                     
             except Exception as e:
                 error_msg = f"Failed to process user {user_id}: {str(e)}"
-                logger.error(error_msg)
+                logger.error(f"[BATCH-GENERATE] ❌ {error_msg}")
+                import traceback
+                logger.error(f"[BATCH-GENERATE] Traceback:\n{traceback.format_exc()}")
                 stats['errors'].append(error_msg)
                 
         stats['processing_time'] = time.time() - start_time
         
+        logger.info("=" * 80)
         logger.info(
-            f"Batch weekly insights generation completed: "
+            f"[BATCH-GENERATE] ✅ COMPLETED: "
             f"{stats['insights_generated']} insights generated for "
             f"{stats['users_processed']} users in {stats['processing_time']:.2f} seconds"
         )
+        logger.info(f"[BATCH-GENERATE] Already had insights: {stats['users_already_have_insights']}")
+        logger.info(f"[BATCH-GENERATE] Errors: {len(stats['errors'])}")
+        logger.info("=" * 80)
         
         return {
             "success": True,
