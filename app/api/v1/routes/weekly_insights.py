@@ -247,50 +247,85 @@ def trigger_weekly_insights_external():
     Returns:
         Immediate success response while processing happens in background
     """
+    import threading
+    import requests
+    import os
+    import logging
+    from datetime import datetime
+    
+    logger = logging.getLogger(__name__)
+    
+    logger.info("=" * 80)
+    logger.info(f"[WEEKLY INSIGHTS] External trigger endpoint called at {datetime.utcnow().isoformat()}")
+    logger.info("=" * 80)
+    
     try:
-        import threading
-        import requests
-        import os
-        import logging
-        
-        logger = logging.getLogger(__name__)
-        
         def background_batch_generation():
             """Run batch generation in background thread."""
+            thread_id = threading.current_thread().ident
+            logger.info(f"[WEEKLY INSIGHTS] Background thread {thread_id} started")
+            
             try:
                 domain = 'http://localhost:5000'
-                logger.info("Starting background weekly insights batch generation...")
+                url = f"{domain}/api/v1/weekly-insights/batch-generate"
+                
+                logger.info(f"[WEEKLY INSIGHTS] Preparing POST request to {url}")
+                logger.info(f"[WEEKLY INSIGHTS] Thread {thread_id} about to make HTTP call")
                 
                 response = requests.post(
-                    f"{domain}/api/v1/weekly-insights/batch-generate",
+                    url,
                     headers={"Content-Type": "application/json"},
                     timeout=600  # 10 minutes for batch processing
                 )
                 
+                logger.info(f"[WEEKLY INSIGHTS] Thread {thread_id} received HTTP response: {response.status_code}")
+                
                 if response.status_code == 200:
                     result = response.json()
-                    logger.info(f"Background batch generation completed: {result.get('statistics', {}).get('insights_generated', 0)} insights generated")
+                    insights_generated = result.get('statistics', {}).get('insights_generated', 0)
+                    users_processed = result.get('statistics', {}).get('users_processed', 0)
+                    logger.info(f"[WEEKLY INSIGHTS] ✅ SUCCESS: Generated {insights_generated} insights for {users_processed} users")
+                    logger.info(f"[WEEKLY INSIGHTS] Full response: {result}")
                 else:
-                    logger.error(f"Background batch generation failed with status {response.status_code}")
+                    response_text = response.text[:500]  # First 500 chars
+                    logger.error(f"[WEEKLY INSIGHTS] ❌ FAILED: Status {response.status_code}")
+                    logger.error(f"[WEEKLY INSIGHTS] Response body: {response_text}")
                     
+            except requests.exceptions.Timeout as e:
+                logger.error(f"[WEEKLY INSIGHTS] ⏱️ TIMEOUT: Request took longer than 600 seconds: {str(e)}")
+            except requests.exceptions.ConnectionError as e:
+                logger.error(f"[WEEKLY INSIGHTS] 🔌 CONNECTION ERROR: Could not connect to {url}: {str(e)}")
             except Exception as e:
-                logger.error(f"Background batch generation error: {str(e)}")
+                logger.error(f"[WEEKLY INSIGHTS] ⚠️ UNEXPECTED ERROR in background thread: {type(e).__name__}: {str(e)}")
+                import traceback
+                logger.error(f"[WEEKLY INSIGHTS] Traceback:\n{traceback.format_exc()}")
+            finally:
+                logger.info(f"[WEEKLY INSIGHTS] Background thread {thread_id} finished")
         
         # Start background processing
+        logger.info("[WEEKLY INSIGHTS] Creating background thread...")
         thread = threading.Thread(target=background_batch_generation, daemon=True)
         thread.start()
+        logger.info(f"[WEEKLY INSIGHTS] Background thread started with ID: {thread.ident}")
         
         # Return immediate response
-        return {
+        response_data = {
             "success": True,
             "message": "Weekly insights batch generation triggered successfully",
             "status": "processing_in_background",
-            "triggered_at": "Sunday 4:00 AM GMT"
+            "triggered_at": f"{datetime.utcnow().isoformat()}Z",
+            "thread_id": thread.ident
         }
+        logger.info(f"[WEEKLY INSIGHTS] Returning immediate response: {response_data}")
+        return response_data
         
     except Exception as e:
+        logger.error(f"[WEEKLY INSIGHTS] ❌ CRITICAL ERROR in trigger endpoint: {type(e).__name__}: {str(e)}")
+        import traceback
+        logger.error(f"[WEEKLY INSIGHTS] Traceback:\n{traceback.format_exc()}")
         return {
             "success": False,
             "message": "Failed to trigger weekly insights generation",
-            "error": str(e)
+            "error": str(e),
+            "error_type": type(e).__name__
         }
