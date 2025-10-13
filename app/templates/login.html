@@ -334,28 +334,31 @@
                                     return;
                                 }
                                 
-                                // Store tokens using Capacitor Preferences for native app
+                                // Store tokens in cookies for native app
                                 try {
                                     if (data && data.tokens) {
-                                        console.log('Step 5a: Tokens found in response, storing...');
-                                        const { Preferences } = window.Capacitor.Plugins;
+                                        console.log('Step 5a: Tokens found in response, setting cookies...');
                                         
                                         if (data.tokens.accessToken) {
-                                            await Preferences.set({ key: 'smriti_access_token', value: data.tokens.accessToken });
-                                            console.log('Step 5b: Access token stored');
+                                            // Set cookie with 1 hour expiry
+                                            const accessExpiry = new Date(Date.now() + 3600000).toUTCString();
+                                            document.cookie = `smriti_access_token=${data.tokens.accessToken}; path=/; expires=${accessExpiry}; SameSite=Lax`;
+                                            console.log('Step 5b: Access token cookie set');
                                         }
                                         
                                         if (data.tokens.refreshToken) {
-                                            await Preferences.set({ key: 'smriti_refresh_token', value: data.tokens.refreshToken });
-                                            console.log('Step 5c: Refresh token stored');
+                                            // Set cookie with 90 days expiry
+                                            const refreshExpiry = new Date(Date.now() + 7776000000).toUTCString();
+                                            document.cookie = `smriti_refresh_token=${data.tokens.refreshToken}; path=/; expires=${refreshExpiry}; SameSite=Lax`;
+                                            console.log('Step 5c: Refresh token cookie set');
                                         }
                                         
-                                        console.log('Step 6: All tokens stored successfully!');
+                                        console.log('Step 6: All cookies set successfully!');
                                     } else {
                                         console.error('Step 5ERROR: No tokens in response!', data);
                                     }
                                 } catch (e) {
-                                    console.error('Step 5ERROR: Failed to store tokens:', e.message);
+                                    console.error('Step 5ERROR: Failed to set cookies:', e.message);
                                 }
                                 
                                 // Redirect based on user status
