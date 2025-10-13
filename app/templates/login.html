@@ -321,16 +321,34 @@
                             
                             if (response.ok) {
                                 const data = await response.json();
-                                console.log('Step 5: Login successful, storing tokens...');
+                                console.log('Step 5: Backend response data:', data);
                                 
                                 // Store tokens using Capacitor Preferences for native app
-                                if (data.tokens) {
-                                    const { Preferences } = window.Capacitor.Plugins;
-                                    await Preferences.set({ key: 'smriti_access_token', value: data.tokens.accessToken });
-                                    await Preferences.set({ key: 'smriti_refresh_token', value: data.tokens.refreshToken });
-                                    console.log('Step 6: Tokens stored, redirecting...');
+                                try {
+                                    if (data && data.tokens) {
+                                        console.log('Step 5a: Tokens found in response, storing...');
+                                        const { Preferences } = window.Capacitor.Plugins;
+                                        
+                                        if (data.tokens.accessToken) {
+                                            await Preferences.set({ key: 'smriti_access_token', value: data.tokens.accessToken });
+                                            console.log('Step 5b: Access token stored');
+                                        }
+                                        
+                                        if (data.tokens.refreshToken) {
+                                            await Preferences.set({ key: 'smriti_refresh_token', value: data.tokens.refreshToken });
+                                            console.log('Step 5c: Refresh token stored');
+                                        }
+                                        
+                                        console.log('Step 6: All tokens stored successfully!');
+                                    } else {
+                                        console.error('Step 5ERROR: No tokens in response!', data);
+                                    }
+                                } catch (e) {
+                                    console.error('Step 5ERROR: Failed to store tokens:', e.message);
                                 }
                                 
+                                // Redirect based on user status
+                                console.log('Step 7: Redirecting...', data.isNewUser ? 'new user' : 'existing user');
                                 if (data.isNewUser) {
                                     window.location.href = '/select-language';
                                 } else {
