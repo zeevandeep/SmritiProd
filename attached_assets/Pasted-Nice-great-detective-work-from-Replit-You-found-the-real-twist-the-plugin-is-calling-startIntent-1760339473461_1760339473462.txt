@@ -1,0 +1,102 @@
+Nice — great detective work from Replit. You found the real twist: the plugin is calling startIntentSenderForResult(...), not startActivityForResult(...), so the previously-added ActivityResultLauncher<Intent> won't catch it. That explains the silent handoff.
+
+Good news: we can fix this locally in MainActivity by registering an ActivityResultLauncher that handles IntentSender results (the modern contract), and routing its result into the same shared handler you already have. That will intercept the plugin's startIntentSenderForResult(...) result and pass it to SocialLoginPlugin — no plugin code change required.
+
+Below I give:
+
+a compact, future-safe MainActivity.java patch that handles IntentSender results and preserves legacy onActivityResult() behavior, plus
+
+a short checklist of other things to verify (Credential Manager availability, emulator vs real device, JS detection), and
+
+quick debugging tips / log lines to look for.
+Patch — MainActivity.java (handles IntentSender + legacy callbacks)
+
+Replace your MainActivity.java content with this (or patch in the relevant sections):
+package com.smriti.app;
+
+import android.content.Intent;
+import android.content.IntentSender;
+import android.os.Bundle;
+
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+
+import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.PluginHandle;
+
+import ee.forgr.capacitor.social.login.GoogleProvider;
+import ee.forgr.capacitor.social.login.SocialLoginPlugin;
+import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
+
+public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
+
+    @Override
+    public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {
+        // marker method
+    }
+
+    // Launcher that handles IntentSender results (used when plugin calls startIntentSenderForResult)
+    private final ActivityResultLauncher<IntentSenderRequest> intentSenderLauncher =
+        registerForActivityResult(
+            new ActivityResultContracts.StartIntentSenderForResult(),
+            (ActivityResult result) -> {
+                // result.getData() can be null for some flows; handle gracefully
+                Intent data = result.getData();
+                // Use the plugin handler; map to Google's request code range
+                // We forward the base request code so plugin can route by its fututeIndex logic.
+                handleGoogleIntent(GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN, data);
+            }
+        );
+
+    // Legacy onActivityResult (kept for backward compatibility)
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (data != null &&
+            requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN &&
+            requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX) {
+            handleGoogleIntent(requestCode, data);
+        }
+    }
+
+    // Shared handler that calls the plugin instance
+    private void handleGoogleIntent(int requestCode, Intent data) {
+        PluginHandle pluginHandle = getBridge().getPlugin("SocialLogin");
+        if (pluginHandle != null) {
+            SocialLoginPlugin plugin = (SocialLoginPlugin) pluginHandle.getInstance();
+            if (plugin != null) {
+                // Some plugin variants expect the Activity as an extra param; try both if available
+                try {
+                    plugin.handleGoogleLoginIntent(requestCode, data, this);
+                } catch (NoSuchMethodError e) {
+                    // fallback to older signature without Activity
+                    plugin.handleGoogleLoginIntent(requestCode, data);
+                } catch (Throwable t) {
+                    // defensive logging
+                    android.util.Log.e("SmritiLogin", "handleGoogleIntent error: " + t.getMessage(), t);
+                }
+            } else {
+                android.util.Log.w("SmritiLogin", "SocialLoginPlugin instance is null");
+            }
+        } else {
+            android.util.Log.w("SmritiLogin", "SocialLogin plugin handle not found");
+        }
+    }
+
+    // Optional: If you want to forward an IntentSender from plugin to our launcher manually,
+    // (not required if plugin itself calls startIntentSenderForResult), you can expose a static setter:
+    public static ActivityResultLauncher<IntentSenderRequest> getIntentSenderLauncher() {
+        // WARNING: keep static accessor only if you control plugin or will patch plugin to use it.
+        return null;
+    }
+}
+Notes about the patch:
+
+IntentSenderRequest + StartIntentSenderForResult() is the modern equivalent for startIntentSenderForResult(...).
+
+The launcher callback calls handleGoogleIntent(...) using GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN so the plugin's fututeIndex arithmetic (it was using REQUEST_AUTHORIZE_GOOGLE_MIN + fututeIndex) can still be interpreted by the plugin when it checks the request range.
+
+handleGoogleIntent calls plugin.handleGoogleLoginIntent(...). I included a defensive try/catch so both older and newer plugin method signatures are supported.
