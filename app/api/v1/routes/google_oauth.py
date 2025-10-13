@@ -232,23 +232,23 @@ async def verify_google_token(
         access_token = generate_access_token(str(user.id), str(user.email))
         refresh_token_value = generate_refresh_token(str(user.id))
         
-        # Set HTTP-only cookies for security
+        # Set HTTP-only cookies for security (matching web OAuth cookie names)
         response.set_cookie(
-            key="access_token",
+            key="smriti_access_token",
             value=access_token,
             httponly=True,
-            secure=True,
+            secure=False,  # Set to True in production with HTTPS
             samesite="lax",
             max_age=3600  # 1 hour
         )
         
         response.set_cookie(
-            key="refresh_token",
+            key="smriti_refresh_token",
             value=refresh_token_value,
             httponly=True,
-            secure=True,
+            secure=False,  # Set to True in production with HTTPS
             samesite="lax",
-            max_age=604800  # 7 days
+            max_age=7776000  # 90 days
         )
         
         logger.info(f"Native auth completed for user: {user.email}, new_user: {is_new_user}")
