@@ -13,6 +13,14 @@ import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
 public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
     
     @Override
+    public void onCreate(Bundle savedInstanceState) {
+        // CRITICAL: Register plugin BEFORE super.onCreate() for Capacitor 5
+        registerPlugin(SocialLoginPlugin.class);
+        
+        super.onCreate(savedInstanceState);
+    }
+    
+    @Override
     public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {
         // This method is a marker to indicate MainActivity has been properly configured
     }
