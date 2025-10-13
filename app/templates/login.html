@@ -291,11 +291,17 @@
                     
                     console.log('Native login result (full):', JSON.stringify(result, null, 2));
                     
-                    // Extract idToken from the nested result object
-                    let idToken = result.result?.idToken || 
-                                 result.idToken || 
-                                 result.credential?.data?.idToken || 
-                                 result.data?.idToken;
+                    // Extract idToken from the nested result object (without optional chaining for compatibility)
+                    let idToken = null;
+                    if (result.result && result.result.idToken) {
+                        idToken = result.result.idToken;
+                    } else if (result.idToken) {
+                        idToken = result.idToken;
+                    } else if (result.credential && result.credential.data && result.credential.data.idToken) {
+                        idToken = result.credential.data.idToken;
+                    } else if (result.data && result.data.idToken) {
+                        idToken = result.data.idToken;
+                    }
                     
                     console.log('Extracted idToken:', idToken ? 'Present (length: ' + idToken.length + ')' : 'Missing');
                     
