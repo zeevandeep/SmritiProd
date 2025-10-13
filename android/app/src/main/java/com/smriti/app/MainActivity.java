@@ -1,9 +1,7 @@
 package com.smriti.app;
 
 import android.content.Intent;
-import android.content.IntentSender;
 import android.os.Bundle;
-
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
@@ -20,31 +18,28 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // CRITICAL: Register plugin BEFORE super.onCreate() for Capacitor 5
         registerPlugin(SocialLoginPlugin.class);
-        
         super.onCreate(savedInstanceState);
     }
 
     @Override
     public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {
-        // marker method
+        // Marker method - confirms MainActivity modification
     }
 
-    // Launcher that handles IntentSender results (used when plugin calls startIntentSenderForResult)
+    // Launcher to handle IntentSender results (Android 12+)
     private final ActivityResultLauncher<IntentSenderRequest> intentSenderLauncher =
         registerForActivityResult(
             new ActivityResultContracts.StartIntentSenderForResult(),
             (ActivityResult result) -> {
-                // result.getData() can be null for some flows; handle gracefully
                 Intent data = result.getData();
-                // Use the plugin handler; map to Google's request code range
-                // We forward the base request code so plugin can route by its fututeIndex logic.
-                handleGoogleIntent(GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN, data);
+                if (data != null) {
+                    handleGoogleIntent(GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN, data);
+                }
             }
         );
 
-    // Legacy onActivityResult (kept for backward compatibility)
+    // Legacy support for older startActivityForResult() flows
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -56,21 +51,16 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         }
     }
 
-    // Shared handler that calls the plugin instance
+    // Shared handler to route data back to the SocialLoginPlugin
     private void handleGoogleIntent(int requestCode, Intent data) {
         PluginHandle pluginHandle = getBridge().getPlugin("SocialLogin");
         if (pluginHandle != null) {
             SocialLoginPlugin plugin = (SocialLoginPlugin) pluginHandle.getInstance();
             if (plugin != null) {
-                // Some plugin variants expect the Activity as an extra param; try both if available
                 try {
-                    plugin.handleGoogleLoginIntent(requestCode, data, this);
-                } catch (NoSuchMethodError e) {
-                    // fallback to older signature without Activity
                     plugin.handleGoogleLoginIntent(requestCode, data);
                 } catch (Throwable t) {
-                    // defensive logging
-                    android.util.Log.e("SmritiLogin", "handleGoogleIntent error: " + t.getMessage(), t);
+                    android.util.Log.e("SmritiLogin", "Error in handleGoogleIntent: " + t.getMessage(), t);
                 }
             } else {
                 android.util.Log.w("SmritiLogin", "SocialLoginPlugin instance is null");

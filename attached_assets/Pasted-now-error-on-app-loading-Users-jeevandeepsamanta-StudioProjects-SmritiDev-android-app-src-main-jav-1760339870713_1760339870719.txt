@@ -1,0 +1,77 @@
+now error on app loading: /Users/jeevandeepsamanta/StudioProjects/SmritiDev/android/app/src/main/java/com/smriti/app/MainActivity.java:67: error: method handleGoogleLoginIntent in class SocialLoginPlugin cannot be applied to given types; plugin.handleGoogleLoginIntent(requestCode, data, this); ^ required: int,Intent found: int,Intent,MainActivity reason: actual and formal argument lists differ in length
+Perfect — this error confirms what we suspected: your plugin (ee.forgr.capacitor.social.login) defines only
+
+handleGoogleLoginIntent(int requestCode, Intent data)
+
+
+and not the newer 3-argument variant.
+
+So we’ll simplify the patch accordingly — remove the fallback call with this, and just use the 2-arg version.
+
+Here’s the corrected and final MainActivity.java:
+package com.smriti.app;
+
+import android.content.Intent;
+import android.os.Bundle;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+
+import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.PluginHandle;
+
+import ee.forgr.capacitor.social.login.GoogleProvider;
+import ee.forgr.capacitor.social.login.SocialLoginPlugin;
+import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
+
+public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
+
+    @Override
+    public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {
+        // Marker method - confirms MainActivity modification
+    }
+
+    // Launcher to handle IntentSender results (Android 12+)
+    private final ActivityResultLauncher<IntentSenderRequest> intentSenderLauncher =
+        registerForActivityResult(
+            new ActivityResultContracts.StartIntentSenderForResult(),
+            (ActivityResult result) -> {
+                Intent data = result.getData();
+                if (data != null) {
+                    handleGoogleIntent(GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN, data);
+                }
+            }
+        );
+
+    // Legacy support for older startActivityForResult() flows
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (data != null &&
+            requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN &&
+            requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX) {
+            handleGoogleIntent(requestCode, data);
+        }
+    }
+
+    // Shared handler to route data back to the SocialLoginPlugin
+    private void handleGoogleIntent(int requestCode, Intent data) {
+        PluginHandle pluginHandle = getBridge().getPlugin("SocialLogin");
+        if (pluginHandle != null) {
+            SocialLoginPlugin plugin = (SocialLoginPlugin) pluginHandle.getInstance();
+            if (plugin != null) {
+                try {
+                    plugin.handleGoogleLoginIntent(requestCode, data);
+                } catch (Throwable t) {
+                    android.util.Log.e("SmritiLogin", "Error in handleGoogleIntent: " + t.getMessage(), t);
+                }
+            } else {
+                android.util.Log.w("SmritiLogin", "SocialLoginPlugin instance is null");
+            }
+        } else {
+            android.util.Log.w("SmritiLogin", "SocialLogin plugin handle not found");
+        }
+    }
+}
