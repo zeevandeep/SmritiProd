@@ -289,80 +289,39 @@
                         scopes: ['profile', 'email']
                     });
                     
-                    console.log('Native login SUCCESS - processing token...');
-                    
                     // Extract idToken from the nested result object
                     let idToken = null;
-                    try {
-                        console.log('Step 1: Checking result.result.idToken');
-                        if (result.result && result.result.idToken) {
-                            idToken = result.result.idToken;
-                            console.log('Step 1: Found token in result.result.idToken');
-                        } else if (result.idToken) {
-                            idToken = result.idToken;
-                            console.log('Step 1: Found token in result.idToken');
-                        }
-                    } catch (e) {
-                        console.error('Error extracting token:', e.message);
+                    if (result.result && result.result.idToken) {
+                        idToken = result.result.idToken;
+                    } else if (result.idToken) {
+                        idToken = result.idToken;
                     }
-                    
-                    console.log('Step 2: Token status:', idToken ? 'FOUND' : 'NOT FOUND');
                     
                     if (idToken) {
                         try {
-                            console.log('Step 3: Sending token to backend...');
                             const response = await fetch('/api/v1/auth/google/verify-token', {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ token: idToken })
                             });
                             
-                            console.log('Step 4: Backend response status:', response.status);
-                            
                             if (response.ok) {
-                                let data;
-                                try {
-                                    console.log('Step 4a: Parsing JSON response...');
-                                    data = await response.json();
-                                    console.log('Step 4b: JSON parsed successfully');
-                                    console.log('Step 5: Backend response data:', data);
-                                } catch (jsonError) {
-                                    console.error('Step 4ERROR: JSON parsing failed:', jsonError.message);
-                                    const text = await response.text();
-                                    console.error('Step 4ERROR: Response text:', text);
-                                    alert('Login failed: Invalid server response');
-                                    return;
-                                }
+                                const data = await response.json();
                                 
                                 // Store tokens in cookies for native app
-                                try {
-                                    if (data && data.tokens) {
-                                        console.log('Step 5a: Tokens found in response, setting cookies...');
-                                        
-                                        if (data.tokens.accessToken) {
-                                            // Set cookie with 1 hour expiry
-                                            const accessExpiry = new Date(Date.now() + 3600000).toUTCString();
-                                            document.cookie = `smriti_access_token=${data.tokens.accessToken}; path=/; expires=${accessExpiry}; SameSite=Lax`;
-                                            console.log('Step 5b: Access token cookie set');
-                                        }
-                                        
-                                        if (data.tokens.refreshToken) {
-                                            // Set cookie with 90 days expiry
-                                            const refreshExpiry = new Date(Date.now() + 7776000000).toUTCString();
-                                            document.cookie = `smriti_refresh_token=${data.tokens.refreshToken}; path=/; expires=${refreshExpiry}; SameSite=Lax`;
-                                            console.log('Step 5c: Refresh token cookie set');
-                                        }
-                                        
-                                        console.log('Step 6: All cookies set successfully!');
-                                    } else {
-                                        console.error('Step 5ERROR: No tokens in response!', data);
+                                if (data && data.tokens) {
+                                    if (data.tokens.accessToken) {
+                                        const accessExpiry = new Date(Date.now() + 3600000).toUTCString();
+                                        document.cookie = `smriti_access_token=${data.tokens.accessToken}; path=/; expires=${accessExpiry}; SameSite=Lax`;
                                     }
-                                } catch (e) {
-                                    console.error('Step 5ERROR: Failed to set cookies:', e.message);
+                                    
+                                    if (data.tokens.refreshToken) {
+                                        const refreshExpiry = new Date(Date.now() + 7776000000).toUTCString();
+                                        document.cookie = `smriti_refresh_token=${data.tokens.refreshToken}; path=/; expires=${refreshExpiry}; SameSite=Lax`;
+                                    }
                                 }
                                 
                                 // Redirect based on user status
-                                console.log('Step 7: Redirecting...', data.isNewUser ? 'new user' : 'existing user');
                                 if (data.isNewUser) {
                                     window.location.href = '/select-language';
                                 } else {
@@ -377,7 +336,7 @@
                             alert('Login failed: ' + e.message);
                         }
                     } else {
-                        console.error('ERROR: No idToken found in result');
+                        console.error('No idToken found in result');
                         alert('Login failed: No ID token received');
                     }
                 } else {
