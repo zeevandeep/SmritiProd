@@ -14,6 +14,14 @@
 
     // Override fetch to include tokens as cookies
     window.fetch = async function(...args) {
+        const url = args[0];
+        
+        // Skip interceptor for auth endpoints (they create the tokens)
+        if (typeof url === 'string' && url.includes('/api/v1/auth/')) {
+            console.log('🔓 Auth endpoint detected, skipping interceptor:', url);
+            return originalFetch.apply(this, args);
+        }
+        
         try {
             const { Preferences } = window.Capacitor.Plugins;
             
