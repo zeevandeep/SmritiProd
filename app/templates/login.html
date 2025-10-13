@@ -291,13 +291,13 @@
                     
                     console.log('Native login result (full):', JSON.stringify(result, null, 2));
                     
-                    // Extract idToken from various possible locations in the response
-                    let idToken = result.idToken || 
+                    // Extract idToken from the nested result object
+                    let idToken = result.result?.idToken || 
+                                 result.idToken || 
                                  result.credential?.data?.idToken || 
-                                 result.data?.idToken ||
-                                 result.idToken;
+                                 result.data?.idToken;
                     
-                    console.log('Extracted idToken:', idToken ? 'Present' : 'Missing');
+                    console.log('Extracted idToken:', idToken ? 'Present (length: ' + idToken.length + ')' : 'Missing');
                     
                     if (idToken) {
                         console.log('Sending token to backend...');
