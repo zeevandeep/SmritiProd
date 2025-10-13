@@ -253,6 +253,7 @@ async def verify_google_token(
         
         logger.info(f"Native auth completed for user: {user.email}, new_user: {is_new_user}")
         
+        # Return tokens in response body for native apps (cookies don't work reliably in WebView)
         return JSONResponse(
             content={
                 "success": True,
@@ -260,6 +261,10 @@ async def verify_google_token(
                 "user": {
                     "id": str(user.id),
                     "email": user.email
+                },
+                "tokens": {
+                    "accessToken": access_token,
+                    "refreshToken": refresh_token_value
                 }
             },
             status_code=200
