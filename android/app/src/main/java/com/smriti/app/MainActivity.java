@@ -49,7 +49,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         if (pluginHandle != null) {
             SocialLoginPlugin plugin = (SocialLoginPlugin) pluginHandle.getInstance();
             if (plugin != null) {
-                plugin.handleGoogleLoginIntent(requestCode, data, this);
+                plugin.handleGoogleLoginIntent(requestCode, data);
             }
         }
     }
