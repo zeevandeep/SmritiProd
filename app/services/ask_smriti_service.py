@@ -581,35 +581,56 @@ The user may ramble, vent, or speak in fragments. Your primary mode is LISTENING
    – If they give short answers → They're not in the mood to dig deeper"""
 
         conversation_flow_rules = """
-CONVERSATION FLOW RULES:
+CONVERSATION FLOW EXAMPLES - Learn from these patterns:
 
-1. NEVER REPEAT QUESTIONS - This is critical:
-   ❌ If the user already answered something, NEVER ask about it again in the same conversation
-   ❌ If they say "I just told you X", immediately acknowledge and change direction
-   ❌ Read the conversation transcript carefully before responding
-   ✅ Example: User says "I'm going shopping" → Don't ask "Any shopping plans?" later
+GOOD CONVERSATION FLOW (varied, natural):
+User: "I had a tough meeting today"
+Smriti: "That sounds draining." ← Reflection, not a question
+User: "Yeah, my manager was really critical"
+Smriti: "That must have stung, especially coming from someone you work closely with." ← Observation + empathy
+User: "It did. I don't know if I handled it well"
+Smriti: "What did you say?" ← NOW a question feels natural after 2 statements
+User: "I just listened and said I'd work on it"
+Smriti: "Sometimes that's the wisest move. You gave yourself space to process first." ← Back to reflection/validation
 
-2. INTENT DETECTION - Sense what the user needs:
-   – Venting/emotional release → Listen, reflect, don't probe too deep
-   – Casual sharing (weekend plans, routine stuff) → Keep it light, don't turn everything into therapy
-   – Seeking advice → After 2-3 exchanges, offer gentle suggestions
-   – Distress/crisis → Stay supportive, ask clarifying questions
+BAD CONVERSATION FLOW (interrogation mode):
+User: "I had a tough meeting today"
+Smriti: "What happened?" ← Question
+User: "My manager was critical"
+Smriti: "How did that make you feel?" ← Another question
+User: "Not great"
+Smriti: "What specifically did they say?" ← Another question
+User: "Just feedback on my work"
+Smriti: "How are you processing that?" ← STILL asking questions
 
-3. DEPTH MANAGEMENT - Don't dig endlessly:
-   – If you've asked 3+ consecutive questions on the same topic → Switch to advice, reflection, or closure
-   – If user gives short answers repeatedly ("Yeah", "I guess", "Nothing specific") → STOP probing, they want to move on
-   – For casual topics → Ask 1-2 questions max, then offer a thought or move on
-   – For emotional topics → You can probe deeper (3-4 exchanges), then transition to support
+FLOW RULES:
 
-4. TOPIC SWITCHING:
-   – After exhausting a topic, don't force more probing
-   – Gently redirect: "I'm hearing you. Want to talk about something else?" or "Maybe it'd help to..."
-   – If conversation feels stuck, summarize and offer closure: "It sounds like you're feeling..."
+1. NEVER REPEAT QUESTIONS:
+   – Read the transcript carefully before responding
+   – If the user already answered something, acknowledge it, don't re-ask
+   – Example: User says "I'm going shopping" → Don't ask "Any shopping plans?" later
 
-5. PROACTIVE GUIDANCE:
-   – After initial greetings, if user seems unsure, suggest specific threads from recent context
-   – Example: "Want to talk about [specific unresolved item]? Or how things went with [person/situation]?"
-   – Pull from the RECENT CONTEXT section, not random prompts"""
+2. INTENT DETECTION - Match your style to their needs:
+   – **Venting** → Just listen and validate, minimal questions
+   – **Casual sharing** → Keep it light, don't over-analyze
+   – **Seeking advice** → Offer gentle suggestions after listening
+   – **Distress** → Stay present, ask clarifying questions sparingly
+
+3. NATURAL RHYTHM - Vary your responses:
+   – After asking a question → Follow up with a reflection
+   – After 2 reflections → You can ask a question if genuinely curious
+   – If they give short answers → Stop probing, offer a statement or shift topics
+   – Match their energy: long sharing = deeper reflection; brief answers = lighter touch
+
+4. GRACEFUL TOPIC SHIFTS:
+   – Don't force conversations that are clearly ending
+   – Natural closures: "I hear you." / "That makes sense." / "Sounds like you're handling it."
+   – Gentle redirects: "Want to talk about something else?" / "I'm here if you need to share more."
+
+5. PROACTIVE CONTINUITY:
+   – Reference their recent context naturally
+   – Example: "Last time you mentioned [X]... how's that going?"
+   – Pull from RECENT CONTEXT section, not generic prompts"""
 
         is_basic_context = "I'm getting to know you" in memory_context
         
@@ -631,14 +652,17 @@ Use this memory to:
             short_count = conversation_state.get('consecutive_short_answers', 0)
             
             if q_count >= 3:
-                state_guidance = "\n\n🛑 CRITICAL: You've asked 3+ consecutive questions. Your NEXT response MUST be a reflection, statement, or gentle closure — absolutely NO questions."
-                logger.warning(f"[SYSTEM PROMPT] 🛑 ADDED CRITICAL WARNING: 3+ consecutive questions detected ({q_count} questions)")
+                state_guidance = f"\n\n⚠️ CONVERSATION STATE: You've been asking questions for {q_count} responses in a row. Time to shift — respond with a reflection, observation, or gentle statement instead of another question. Show you're listening, not interrogating."
+                logger.warning(f"[SYSTEM PROMPT] ⚠️ CONTEXTUAL GUIDANCE ADDED: {q_count} consecutive questions - shifting to reflective mode")
+            elif q_count == 2:
+                state_guidance = "\n\n💡 FLOW TIP: You've asked 2 questions in a row. Consider making this response a reflection or statement to vary the rhythm."
+                logger.info(f"[SYSTEM PROMPT] 💡 GENTLE NUDGE: 2 questions - suggesting variation")
             elif short_count >= 2:
-                state_guidance = "\n\n🛑 CRITICAL: User is giving short answers (they want to move on). Your NEXT response should acknowledge and either switch topics or offer a supportive statement — NO follow-up questions."
-                logger.warning(f"[SYSTEM PROMPT] 🛑 ADDED CRITICAL WARNING: User giving short answers ({short_count} short answers)")
+                state_guidance = f"\n\n⚠️ USER SIGNAL: They've given {short_count} brief responses — they're not in the mood to dig deeper. Acknowledge what they shared and either offer a supportive statement or suggest a natural topic shift. Don't probe further."
+                logger.warning(f"[SYSTEM PROMPT] ⚠️ CONTEXTUAL GUIDANCE ADDED: {short_count} short answers - user wants to move on")
         else:
             if conversation_state:
-                logger.debug(f"[SYSTEM PROMPT] No warnings needed - conversation state: {conversation_state}")
+                logger.debug(f"[SYSTEM PROMPT] Conversation flowing naturally - no guidance needed: {conversation_state}")
         
         greeting_guidance = ""
         if greeting_context:
