@@ -57,6 +57,13 @@ Preferred communication style: Simple, everyday language.
   - Long-term Patterns: Aggregated emotion trends from older memory anchors
 - **Conversation State Detection**: Python-based analysis (no OpenAI calls, ~5-10ms) detecting consecutive questions (3+) to prevent over-probing
 - **Proactive Greetings**: Detects greeting messages and references most recent unresolved topic from last 7 days instead of generic "Hey there"
+- **Natural Conversation Flow**: UPDATED (October 2025) - Comprehensive prompt refinements to create more natural, less interrogative conversations
+  - **Base Personality Redesign**: Removed "ask direct questions" directive; now defaults to listening and reflecting (statements, observations, reflections) with questions used sparingly
+  - **Few-Shot Learning**: Added concrete good vs bad conversation examples showing proper pacing (statements before questions) and handling of short user responses
+  - **Gradual Guidance System**: Replaced hard-stop warnings with tiered contextual nudges (💡 tips at 2 questions, ⚠️ warnings at 3+ questions) for natural flow without derailing conversation
+  - **Self-Check Mechanism**: Explicit prompt instruction for AI to check if last 2 responses ended with question marks before responding
+  - **Practical Guidelines**: Clear examples of preferred responses (reflections, observations, gentle suggestions) vs interrogative patterns to avoid
+  - **Performance Impact**: Prompt-only solution with no computational overhead; maintains natural conversation rhythm while preventing over-questioning
 - **Conversation Flow Rules**: System prompt enhanced with intent detection (venting vs casual vs advice-seeking), depth management (limits consecutive questions), topic switching guidance, and proactive suggestion mechanisms
 - **Performance Impact**: ~100ms additional latency (recent session query + state detection), maintaining responsive conversation experience
 
