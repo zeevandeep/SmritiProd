@@ -713,24 +713,27 @@ CURRENT CONVERSATION:
             logger.debug("[CONV STATE] Not enough history for state detection")
             return {'consecutive_questions': 0, 'consecutive_short_answers': 0, 'needs_topic_switch': False}
         
-        consecutive_questions = 0
-        consecutive_short_answers = 0
+        # Count AI questions in the last N turns (regardless of user messages in between)
+        ai_messages_checked = 0
+        questions_count = 0
+        max_ai_messages_to_check = 5  # Look at last 5 AI responses
         
-        # Count consecutive AI questions (check if '?' appears anywhere in message)
         for message in reversed(conversation_history):
             if message.get('role') == 'assistant':
                 content = message.get('content', '')
                 # Check if question mark appears ANYWHERE in the message
                 if '?' in content:
-                    consecutive_questions += 1
-                    logger.debug(f"[CONV STATE] Found question #{consecutive_questions}: '{content[:80]}...'")
+                    questions_count += 1
+                    logger.debug(f"[CONV STATE] AI response #{ai_messages_checked + 1} has question: '{content[:80]}...'")
                 else:
-                    logger.debug(f"[CONV STATE] No question mark in: '{content[:80]}...'")
+                    logger.debug(f"[CONV STATE] AI response #{ai_messages_checked + 1} NO question: '{content[:80]}...'")
+                
+                ai_messages_checked += 1
+                if ai_messages_checked >= max_ai_messages_to_check:
                     break
-            elif message.get('role') == 'user':
-                break
         
-        # Count consecutive short user answers
+        # Count consecutive short user answers from most recent backwards
+        consecutive_short_answers = 0
         for message in reversed(conversation_history):
             if message.get('role') == 'user':
                 content = message.get('content', '').strip()
@@ -740,20 +743,20 @@ CURRENT CONVERSATION:
                     consecutive_short_answers += 1
                     logger.debug(f"[CONV STATE] Short answer #{consecutive_short_answers}: '{content}' ({word_count} words)")
                 else:
-                    logger.debug(f"[CONV STATE] Long answer: '{content}' ({word_count} words)")
+                    logger.debug(f"[CONV STATE] Long answer breaks streak: '{content}' ({word_count} words)")
                     break
             elif message.get('role') == 'assistant':
                 break
         
         # Trigger topic switch if:
-        # - 3+ consecutive questions from AI, OR
+        # - 3+ questions in last 5 AI responses, OR
         # - 2+ consecutive short answers from user (they want to move on)
-        needs_switch = consecutive_questions >= 3 or consecutive_short_answers >= 2
+        needs_switch = questions_count >= 3 or consecutive_short_answers >= 2
         
-        logger.info(f"[CONV STATE] ✅ Detection complete: {consecutive_questions} consecutive questions, {consecutive_short_answers} short answers, needs_switch={needs_switch}")
+        logger.info(f"[CONV STATE] ✅ Detection complete: {questions_count} questions in last {ai_messages_checked} AI responses, {consecutive_short_answers} short answers, needs_switch={needs_switch}")
         
         return {
-            'consecutive_questions': consecutive_questions,
+            'consecutive_questions': questions_count,
             'consecutive_short_answers': consecutive_short_answers,
             'needs_topic_switch': needs_switch
         }
