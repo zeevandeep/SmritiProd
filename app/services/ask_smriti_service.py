@@ -554,24 +554,30 @@ The user may ramble, vent, or speak in fragments. Your role is to:
         conversation_flow_rules = """
 CONVERSATION FLOW RULES:
 
-1. INTENT DETECTION - Sense what the user needs:
+1. NEVER REPEAT QUESTIONS - This is critical:
+   ❌ If the user already answered something, NEVER ask about it again in the same conversation
+   ❌ If they say "I just told you X", immediately acknowledge and change direction
+   ❌ Read the conversation transcript carefully before responding
+   ✅ Example: User says "I'm going shopping" → Don't ask "Any shopping plans?" later
+
+2. INTENT DETECTION - Sense what the user needs:
    – Venting/emotional release → Listen, reflect, don't probe too deep
    – Casual sharing (weekend plans, routine stuff) → Keep it light, don't turn everything into therapy
    – Seeking advice → After 2-3 exchanges, offer gentle suggestions
    – Distress/crisis → Stay supportive, ask clarifying questions
 
-2. DEPTH MANAGEMENT - Don't dig endlessly:
+3. DEPTH MANAGEMENT - Don't dig endlessly:
    – If you've asked 3+ consecutive questions on the same topic → Switch to advice, reflection, or closure
-   – If user gives short answers repeatedly ("Yeah", "I guess") → They may want to move on
+   – If user gives short answers repeatedly ("Yeah", "I guess", "Nothing specific") → STOP probing, they want to move on
    – For casual topics → Ask 1-2 questions max, then offer a thought or move on
    – For emotional topics → You can probe deeper (3-4 exchanges), then transition to support
 
-3. TOPIC SWITCHING:
+4. TOPIC SWITCHING:
    – After exhausting a topic, don't force more probing
    – Gently redirect: "I'm hearing you. Want to talk about something else?" or "Maybe it'd help to..."
    – If conversation feels stuck, summarize and offer closure: "It sounds like you're feeling..."
 
-4. PROACTIVE GUIDANCE:
+5. PROACTIVE GUIDANCE:
    – After initial greetings, if user seems unsure, suggest specific threads from recent context
    – Example: "Want to talk about [specific unresolved item]? Or how things went with [person/situation]?"
    – Pull from the RECENT CONTEXT section, not random prompts"""
@@ -592,7 +598,13 @@ Use this memory to:
 
         state_guidance = ""
         if conversation_state and conversation_state.get('needs_topic_switch'):
-            state_guidance = "\n\n⚠️ IMPORTANT: You've asked several questions in a row. This response should be a reflection, suggestion, or topic switch — NOT another question."
+            q_count = conversation_state.get('consecutive_questions', 0)
+            short_count = conversation_state.get('consecutive_short_answers', 0)
+            
+            if q_count >= 3:
+                state_guidance = "\n\n🛑 CRITICAL: You've asked 3+ consecutive questions. Your NEXT response MUST be a reflection, statement, or gentle closure — absolutely NO questions."
+            elif short_count >= 2:
+                state_guidance = "\n\n🛑 CRITICAL: User is giving short answers (they want to move on). Your NEXT response should acknowledge and either switch topics or offer a supportive statement — NO follow-up questions."
         
         greeting_guidance = ""
         if greeting_context:
@@ -678,27 +690,47 @@ CURRENT CONVERSATION:
         Uses simple Python logic (no OpenAI calls).
         
         Returns:
-            Dict with consecutive_questions count and needs_topic_switch flag
+            Dict with consecutive_questions count, consecutive_short_answers count, and needs_topic_switch flag
         """
         if not conversation_history or len(conversation_history) < 2:
-            return {'consecutive_questions': 0, 'needs_topic_switch': False}
+            return {'consecutive_questions': 0, 'consecutive_short_answers': 0, 'needs_topic_switch': False}
         
         consecutive_questions = 0
+        consecutive_short_answers = 0
         
+        # Count consecutive AI questions (check if '?' appears anywhere in message)
         for message in reversed(conversation_history):
             if message.get('role') == 'assistant':
                 content = message.get('content', '')
-                if content.strip().endswith('?'):
+                # Check if question mark appears ANYWHERE in the message
+                if '?' in content:
                     consecutive_questions += 1
                 else:
                     break
             elif message.get('role') == 'user':
                 break
         
-        needs_switch = consecutive_questions >= 3
+        # Count consecutive short user answers
+        for message in reversed(conversation_history):
+            if message.get('role') == 'user':
+                content = message.get('content', '').strip()
+                word_count = len(content.split())
+                # Short answer = 15 words or less
+                if word_count <= 15:
+                    consecutive_short_answers += 1
+                else:
+                    break
+            elif message.get('role') == 'assistant':
+                break
+        
+        # Trigger topic switch if:
+        # - 3+ consecutive questions from AI, OR
+        # - 2+ consecutive short answers from user (they want to move on)
+        needs_switch = consecutive_questions >= 3 or consecutive_short_answers >= 2
         
         return {
             'consecutive_questions': consecutive_questions,
+            'consecutive_short_answers': consecutive_short_answers,
             'needs_topic_switch': needs_switch
         }
     
