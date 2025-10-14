@@ -140,8 +140,9 @@ async def google_callback(
             value=access_token,
             max_age=3600,  # 1 hour
             httponly=True,
-            secure=False,  # Set to True in production with HTTPS
-            samesite="lax"
+            secure=request.url.scheme == "https",  # True for HTTPS, False for HTTP
+            samesite="lax",  # Lax is required for OAuth redirects to work
+            path="/"
         )
         
         # Refresh token (longer expiry)
@@ -150,8 +151,9 @@ async def google_callback(
             value=refresh_token,
             max_age=7776000,  # 90 days
             httponly=True,
-            secure=False,  # Set to True in production with HTTPS
-            samesite="lax"
+            secure=request.url.scheme == "https",  # True for HTTPS, False for HTTP
+            samesite="lax",  # Lax is required for OAuth redirects to work
+            path="/"
         )
         
         logger.info(f"Successfully authenticated user via Google OAuth: {user.email}")
