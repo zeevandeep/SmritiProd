@@ -603,8 +603,13 @@ Use this memory to:
             
             if q_count >= 3:
                 state_guidance = "\n\n🛑 CRITICAL: You've asked 3+ consecutive questions. Your NEXT response MUST be a reflection, statement, or gentle closure — absolutely NO questions."
+                logger.warning(f"[SYSTEM PROMPT] 🛑 ADDED CRITICAL WARNING: 3+ consecutive questions detected ({q_count} questions)")
             elif short_count >= 2:
                 state_guidance = "\n\n🛑 CRITICAL: User is giving short answers (they want to move on). Your NEXT response should acknowledge and either switch topics or offer a supportive statement — NO follow-up questions."
+                logger.warning(f"[SYSTEM PROMPT] 🛑 ADDED CRITICAL WARNING: User giving short answers ({short_count} short answers)")
+        else:
+            if conversation_state:
+                logger.debug(f"[SYSTEM PROMPT] No warnings needed - conversation state: {conversation_state}")
         
         greeting_guidance = ""
         if greeting_context:
