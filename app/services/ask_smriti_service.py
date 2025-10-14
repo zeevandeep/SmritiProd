@@ -351,6 +351,18 @@ class AskSmritiService:
                 greeting_context=greeting_context
             )
             
+            # Log what we're sending to OpenAI
+            logger.info(f"[OPENAI REQUEST] Conversation state: {conversation_state}")
+            logger.info(f"[OPENAI REQUEST] User message: '{user_message}'")
+            logger.debug(f"[OPENAI REQUEST] System prompt preview (first 500 chars): {system_prompt[:500]}...")
+            if "🛑 CRITICAL" in system_prompt:
+                # Extract and log the critical warning
+                warning_start = system_prompt.find("🛑 CRITICAL")
+                warning_section = system_prompt[warning_start:warning_start+200]
+                logger.warning(f"[OPENAI REQUEST] ⚠️ CRITICAL WARNING IN PROMPT: {warning_section}")
+            else:
+                logger.debug("[OPENAI REQUEST] No critical warnings in system prompt")
+            
             # Generate response using OpenAI with optimized timeout and retry logic
             # The conversation history is already included in the system prompt
             start_time = time.time()
