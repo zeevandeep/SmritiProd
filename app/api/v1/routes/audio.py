@@ -214,7 +214,8 @@ async def text_to_speech(
         current_user_id = get_current_user_id_from_audio_request(request)
         logger.info(f"TTS request from user {current_user_id}: '{tts_request.text[:100]}...'")
         
-        response = client.audio.speech.create(
+        # Create streaming response - context stays open for generator
+        streaming_response = client.audio.speech.with_streaming_response.create(
             model="tts-1",
             voice=tts_request.voice,
             input=tts_request.text,
@@ -222,8 +223,9 @@ async def text_to_speech(
         )
         
         def generate():
-            for chunk in response.iter_bytes(chunk_size=4096):
-                yield chunk
+            with streaming_response as response:
+                for chunk in response.iter_bytes(chunk_size=4096):
+                    yield chunk
         
         return StreamingResponse(
             generate(),

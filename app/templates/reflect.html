@@ -1012,13 +1012,20 @@
                         this.conversationId = data.conversation_id;
                         
                         this.hideTypingIndicator();
-                        this.addMessage(data.response, 'assistant');
                         
-                        // Only play TTS if input was via voice
+                        // Parallel processing: Display text AND start audio generation simultaneously
                         if (useVoiceResponse) {
-                            await this.playTTS(data.response);
+                            // Start TTS generation immediately (don't await yet)
+                            const ttsPromise = this.playTTS(data.response);
+                            
+                            // Display text at the same time
+                            this.addMessage(data.response, 'assistant');
+                            
+                            // Now wait for TTS to complete
+                            await ttsPromise;
                         } else {
-                            // For text input, just return to IDLE state
+                            // For text input, just display and return to IDLE
+                            this.addMessage(data.response, 'assistant');
                             this.setState('IDLE', 'Text response complete');
                         }
                         
@@ -1086,8 +1093,10 @@
             
             async playOpenAITTS(text) {
                 try {
-                    // Split text into sentences for chunked processing
-                    const response = await fetch('/api/v1/audio/text-to-speech/chunked/', {
+                    console.log('TTS: Starting audio generation...');
+                    
+                    // Use streaming endpoint for lower latency
+                    const response = await fetch('/api/v1/audio/text-to-speech/', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1102,60 +1111,37 @@
                         throw new Error(`TTS request failed: ${response.status}`);
                     }
                     
-                    const data = await response.json();
-                    console.log(`TTS: Playing ${data.total_sentences} audio chunks`);
+                    // Get audio blob from streaming response
+                    const audioBlob = await response.blob();
+                    console.log(`TTS: Audio ready (${(audioBlob.size / 1024).toFixed(1)}KB)`);
                     
-                    // Play each chunk sequentially
-                    for (const chunk of data.chunks) {
-                        await this.playAudioChunk(chunk.audio);
-                        
-                        // Check if we should stop (user might have interrupted)
-                        if (this.state !== 'RESPONDING') {
-                            console.log('TTS interrupted by state change');
-                            break;
-                        }
-                    }
+                    // Create URL and play
+                    const audioUrl = URL.createObjectURL(audioBlob);
                     
-                    console.log('TTS playback completed');
-                } catch (error) {
-                    console.error('OpenAI TTS error:', error);
-                    throw error;
-                }
-            }
-            
-            playAudioChunk(base64Audio) {
-                return new Promise((resolve, reject) => {
-                    try {
-                        // Convert base64 to blob
-                        const binaryString = atob(base64Audio);
-                        const bytes = new Uint8Array(binaryString.length);
-                        for (let i = 0; i < binaryString.length; i++) {
-                            bytes[i] = binaryString.charCodeAt(i);
-                        }
-                        const blob = new Blob([bytes], { type: 'audio/mpeg' });
-                        const url = URL.createObjectURL(blob);
-                        
-                        // Create and play audio
-                        const audio = new Audio(url);
+                    await new Promise((resolve, reject) => {
+                        const audio = new Audio(audioUrl);
                         this.currentAudio = audio;
                         
                         audio.onended = () => {
-                            URL.revokeObjectURL(url);
+                            URL.revokeObjectURL(audioUrl);
                             this.currentAudio = null;
+                            console.log('TTS playback completed');
                             resolve();
                         };
                         
                         audio.onerror = (error) => {
-                            URL.revokeObjectURL(url);
+                            URL.revokeObjectURL(audioUrl);
                             this.currentAudio = null;
                             reject(error);
                         };
                         
-                        audio.play();
-                    } catch (error) {
-                        reject(error);
-                    }
-                });
+                        audio.play().catch(reject);
+                    });
+                    
+                } catch (error) {
+                    console.error('OpenAI TTS error:', error);
+                    throw error;
+                }
             }
             
             // === CHAT UI METHODS ===
