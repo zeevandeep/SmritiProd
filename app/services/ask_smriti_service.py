@@ -487,7 +487,7 @@ class AskSmritiService:
             conversation_history = self.get_conversation_history(conversation_id)
             
             # Build memory context with caching
-            memory_context, memory_anchors = self._build_memory_context_with_cache()
+            memory_context, memory_anchors = self._get_memory_context_fast(conversation_id)
             
             # Build transcript so far for continuity
             transcript_so_far = "\n".join([
