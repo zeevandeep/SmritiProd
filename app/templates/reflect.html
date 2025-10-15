@@ -1037,10 +1037,17 @@
                         // Create message element for progressive display
                         const messageElement = this.addStreamingMessage('assistant');
                         
+                        // Start TTS immediately in parallel for voice responses
+                        if (useVoiceResponse) {
+                            console.log('Starting TTS immediately with full response...');
+                            this.playTTS(data.response).then(() => {
+                                console.log('TTS completed');
+                            });
+                        }
+                        
                         // Simulate streaming by progressively revealing text (ChatGPT-style)
                         const words = data.response.split(' ');
                         let displayedText = '';
-                        let ttsStarted = false;
                         
                         // Progressive display with forced repaints
                         for (let i = 0; i < words.length; i++) {
@@ -1050,19 +1057,6 @@
                             await new Promise(resolve => {
                                 requestAnimationFrame(() => {
                                     this.updateStreamingMessage(messageElement, displayedText);
-                                    
-                                    // Start TTS after first sentence while continuing to display text
-                                    if (useVoiceResponse && !ttsStarted) {
-                                        const sentenceEnd = /[.!?]\s/.exec(displayedText);
-                                        if (sentenceEnd) {
-                                            ttsStarted = true;
-                                            console.log('Starting TTS after first sentence...');
-                                            // Start TTS in parallel (don't await)
-                                            this.playTTS(data.response).then(() => {
-                                                console.log('TTS completed');
-                                            });
-                                        }
-                                    }
                                     
                                     // Delay before next word for natural pace
                                     const delay = i < 3 ? 40 : (Math.random() * 30 + 60);
@@ -1074,15 +1068,13 @@
                         // Finalize message display
                         this.finalizeStreamingMessage(messageElement);
                         
-                        // If TTS hasn't started yet (short message), start now
-                        if (useVoiceResponse && !ttsStarted) {
-                            await this.playTTS(data.response);
-                        }
-                        
-                        // For text input, return to IDLE
+                        // For text input, return to IDLE immediately
                         if (!useVoiceResponse) {
                             this.setState('IDLE', 'Text response complete');
                         }
+                        
+                        // For voice responses, TTS is already playing in parallel
+                        // State will transition to LISTENING when TTS completes
                         
                         resolve();
                         
