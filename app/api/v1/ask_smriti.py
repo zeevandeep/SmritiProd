@@ -5,8 +5,10 @@ Ask Smriti API endpoints for conversational AI using memory anchors.
 from typing import List, Dict, Any, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
+import json
 
 from app.db.database import get_db
 from fastapi import Request
@@ -91,4 +93,66 @@ async def chat_with_smriti(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to generate response: {str(e)}"
+        )
+
+@router.post("/chat/stream")
+async def chat_with_smriti_stream(
+    chat_message: ChatMessage,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Handle streaming conversational chat with Smriti using Server-Sent Events.
+    Returns text word-by-word for real-time display.
+    """
+    try:
+        # Get current user ID
+        current_user_id = get_current_user_id(request)
+        
+        # Initialize Ask Smriti service
+        ask_smriti_service = AskSmritiService(db, UUID(current_user_id))
+        
+        # Convert conversation_id to UUID if provided
+        conversation_id = None
+        if chat_message.conversation_id:
+            try:
+                conversation_id = UUID(chat_message.conversation_id)
+            except ValueError:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid conversation_id format"
+                )
+        
+        async def generate_stream():
+            """Generate Server-Sent Events for streaming response."""
+            try:
+                # Stream response using memory anchors
+                async for chunk in ask_smriti_service.generate_response_stream(
+                    user_message=chat_message.message,
+                    conversation_id=conversation_id
+                ):
+                    # Send SSE format: data: {json}\n\n
+                    yield f"data: {json.dumps(chunk)}\n\n"
+                
+                # Send final done event
+                yield f"data: {json.dumps({'done': True})}\n\n"
+                
+            except Exception as e:
+                error_data = {"error": str(e)}
+                yield f"data: {json.dumps(error_data)}\n\n"
+        
+        return StreamingResponse(
+            generate_stream(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",  # Disable nginx buffering
+                "Connection": "keep-alive"
+            }
+        )
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate streaming response: {str(e)}"
         )

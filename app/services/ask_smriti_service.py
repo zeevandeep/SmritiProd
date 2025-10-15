@@ -442,6 +442,176 @@ class AskSmritiService:
                 "sources_used": []
             }
     
+    async def generate_response_stream(
+        self, 
+        user_message: str, 
+        conversation_id: Optional[UUID] = None
+    ):
+        """
+        Generate a streaming response to user's question using memory anchors.
+        Yields chunks of text in real-time for progressive display.
+        
+        Args:
+            user_message: The user's question/message
+            conversation_id: Optional conversation ID, will get/create if not provided
+            
+        Yields:
+            Dict chunks containing text, conversation_id, and metadata
+        """
+        try:
+            # Get or create conversation ID
+            if not conversation_id:
+                conversation_id = self.get_or_create_conversation_id()
+            
+            # Store user's question in sessions table with conversation_id
+            user_session_data = SessionCreate(
+                user_id=self.user_id,
+                conversation_id=conversation_id,
+                duration_seconds=None,
+                raw_transcript=user_message
+            )
+            user_session = create_session(
+                self.db, 
+                user_session_data, 
+                is_user_entry=True,
+                bypass_processing=True
+            )
+            
+            # Update conversation cache with new user message
+            self._update_conversation_cache(conversation_id, {
+                "role": "user",
+                "content": user_message
+            })
+            
+            # Get conversation history
+            conversation_history = self.get_conversation_history(conversation_id)
+            
+            # Build memory context with caching
+            memory_context, memory_anchors = self._build_memory_context_with_cache()
+            
+            # Build transcript so far for continuity
+            transcript_so_far = "\n".join([
+                f"{'You' if msg['role'] == 'user' else 'Smriti'}: {msg['content']}"
+                for msg in conversation_history
+            ])
+            
+            # Detect conversation state
+            conversation_state = self._detect_conversation_state(conversation_history)
+            
+            # Handle greetings
+            greeting_context = None
+            is_greeting = len(conversation_history) <= 1 and len(user_message.strip()) < 20 and any(
+                greeting in user_message.lower() for greeting in ['hi', 'hey', 'hello']
+            )
+            if is_greeting:
+                recent_threads = self._get_recent_unresolved_threads()
+                greeting_context = self._get_proactive_greeting_context(recent_threads)
+            
+            # Create system prompt
+            system_prompt = self._build_system_prompt(
+                memory_context, 
+                transcript_so_far, 
+                conversation_state=conversation_state,
+                greeting_context=greeting_context
+            )
+            
+            # Log request details
+            logger.info(f"[STREAMING] Conversation state: {conversation_state}")
+            logger.info(f"[STREAMING] User message: '{user_message}'")
+            
+            # Send initial metadata
+            yield {
+                "type": "metadata",
+                "conversation_id": str(conversation_id)
+            }
+            
+            # Generate streaming response using OpenAI
+            start_time = time.time()
+            full_response = ""
+            
+            try:
+                stream = openai_client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_message}
+                    ],
+                    temperature=0.7,
+                    max_tokens=800,
+                    stream=True  # Enable streaming
+                )
+                
+                for chunk in stream:
+                    if chunk.choices[0].delta.content:
+                        content = chunk.choices[0].delta.content
+                        full_response += content
+                        
+                        # Yield text chunk
+                        yield {
+                            "type": "text",
+                            "content": content
+                        }
+                
+                elapsed_time = time.time() - start_time
+                logger.info(f"OpenAI streaming completed in {elapsed_time:.2f} seconds")
+                
+            except Exception as e:
+                elapsed_time = time.time() - start_time
+                logger.error(f"OpenAI streaming failed after {elapsed_time:.2f} seconds: {e}")
+                full_response = "I'm sorry, I'm having trouble connecting right now. Please try again in a moment."
+                yield {
+                    "type": "text",
+                    "content": full_response
+                }
+            
+            # Clean up response
+            if full_response:
+                full_response = full_response.strip()
+            else:
+                full_response = "I'm sorry, I couldn't generate a response right now. Please try again."
+            
+            # Store Smriti's response in sessions table
+            smriti_session_data = SessionCreate(
+                user_id=self.user_id,
+                conversation_id=conversation_id,
+                duration_seconds=None,
+                raw_transcript=full_response
+            )
+            smriti_session = create_session(
+                self.db, 
+                smriti_session_data, 
+                is_user_entry=False,
+                bypass_processing=True
+            )
+            
+            # Update conversation cache
+            self._update_conversation_cache(conversation_id, {
+                "role": "assistant",
+                "content": full_response
+            })
+            
+            # Extract sources used
+            sources_used = []
+            if memory_anchors:
+                for anchor in memory_anchors:
+                    if anchor.tags is not None and len(anchor.tags) > 0:
+                        sources_used.extend(anchor.tags)
+                sources_used = list(dict.fromkeys(sources_used))
+            
+            # Send final metadata
+            yield {
+                "type": "complete",
+                "conversation_id": str(conversation_id),
+                "sources_used": sources_used
+            }
+            
+        except Exception as e:
+            logger.error(f"Failed to generate streaming response for user {self.user_id}: {e}")
+            yield {
+                "type": "error",
+                "error": "I'm sorry, I encountered an issue. Could you try asking your question again?"
+            }
+    
     def _build_memory_context(self, memory_anchors) -> str:
         """
         Build structured context with recent threads, important people, and long-term patterns.
