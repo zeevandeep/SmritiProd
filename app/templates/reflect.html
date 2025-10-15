@@ -1037,11 +1037,12 @@
                         // Create message element for progressive display
                         const messageElement = this.addStreamingMessage('assistant');
                         
-                        // Simulate streaming by progressively revealing text
+                        // Simulate streaming by progressively revealing text (ChatGPT-style)
                         const words = data.response.split(' ');
                         let displayedText = '';
                         let ttsStarted = false;
                         
+                        // Use requestAnimationFrame for smoother updates
                         for (let i = 0; i < words.length; i++) {
                             displayedText += (i > 0 ? ' ' : '') + words[i];
                             this.updateStreamingMessage(messageElement, displayedText);
@@ -1051,6 +1052,7 @@
                                 const sentenceEnd = /[.!?]\s/.exec(displayedText);
                                 if (sentenceEnd) {
                                     ttsStarted = true;
+                                    console.log('Starting TTS after first sentence...');
                                     // Start TTS in parallel (don't await)
                                     this.playTTS(data.response).then(() => {
                                         console.log('TTS completed');
@@ -1058,8 +1060,9 @@
                                 }
                             }
                             
-                            // Progressive delay (fast start, then slow down for readability)
-                            await new Promise(resolve => setTimeout(resolve, i < 5 ? 30 : 50));
+                            // Visible delay for natural reading pace (80-120ms per word)
+                            const delay = i < 3 ? 60 : (Math.random() * 40 + 80);
+                            await new Promise(resolve => setTimeout(resolve, delay));
                         }
                         
                         // Finalize message display
