@@ -1058,8 +1058,8 @@
                                 requestAnimationFrame(() => {
                                     this.updateStreamingMessage(messageElement, displayedText);
                                     
-                                    // Delay before next word for natural pace
-                                    const delay = i < 3 ? 40 : (Math.random() * 30 + 60);
+                                    // Delay before next word for natural reading pace (150-200ms)
+                                    const delay = Math.random() * 50 + 150;
                                     setTimeout(resolve, delay);
                                 });
                             });
