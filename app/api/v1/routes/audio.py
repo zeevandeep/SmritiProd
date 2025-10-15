@@ -2,15 +2,18 @@
 Audio processing routes for API v1.
 """
 from fastapi import APIRouter, File, Form, HTTPException, status, UploadFile, Depends
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy.orm import Session
 from uuid import UUID
+from pydantic import BaseModel
+import re
 
 from app.utils.audio_utils import transcribe_audio
 from app.db.database import get_db
 from app.repositories import user_repository
 from fastapi import Request
 from app.utils.jwt_utils import verify_access_token, verify_refresh_token
+from app.utils.openai_utils import client
 
 router = APIRouter()
 
@@ -178,4 +181,125 @@ async def transcribe_audio_file(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Transcription failed: {str(e)}"
+        )
+
+
+class TTSRequest(BaseModel):
+    text: str
+    voice: str = "nova"
+
+
+@router.post("/text-to-speech/", status_code=status.HTTP_200_OK)
+async def text_to_speech(
+    request: Request,
+    tts_request: TTSRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Convert text to speech using OpenAI's TTS API with streaming.
+    
+    Args:
+        tts_request: Request containing text and optional voice selection.
+        
+    Returns:
+        StreamingResponse: Audio data stream in MP3 format.
+        
+    Raises:
+        HTTPException: If TTS generation fails.
+    """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        current_user_id = get_current_user_id_from_audio_request(request)
+        logger.info(f"TTS request from user {current_user_id}: '{tts_request.text[:100]}...'")
+        
+        response = client.audio.speech.create(
+            model="tts-1",
+            voice=tts_request.voice,
+            input=tts_request.text,
+            response_format="mp3"
+        )
+        
+        def generate():
+            for chunk in response.iter_bytes(chunk_size=4096):
+                yield chunk
+        
+        return StreamingResponse(
+            generate(),
+            media_type="audio/mpeg",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Content-Type-Options": "nosniff"
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"TTS error: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Text-to-speech failed: {str(e)}"
+        )
+
+
+@router.post("/text-to-speech/chunked/", status_code=status.HTTP_200_OK)
+async def text_to_speech_chunked(
+    request: Request,
+    tts_request: TTSRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Convert text to speech with sentence-by-sentence chunking for lower latency.
+    
+    Args:
+        tts_request: Request containing text and optional voice selection.
+        
+    Returns:
+        JSONResponse: List of audio chunk URLs or base64 encoded audio.
+        
+    Raises:
+        HTTPException: If TTS generation fails.
+    """
+    import logging
+    import base64
+    logger = logging.getLogger(__name__)
+    
+    try:
+        current_user_id = get_current_user_id_from_audio_request(request)
+        logger.info(f"Chunked TTS request from user {current_user_id}")
+        
+        sentences = re.split(r'(?<=[.!?])\s+', tts_request.text)
+        sentences = [s.strip() for s in sentences if s.strip()]
+        
+        audio_chunks = []
+        
+        for i, sentence in enumerate(sentences):
+            logger.info(f"Processing sentence {i+1}/{len(sentences)}: '{sentence[:50]}...'")
+            
+            response = client.audio.speech.create(
+                model="tts-1",
+                voice=tts_request.voice,
+                input=sentence,
+                response_format="mp3"
+            )
+            
+            audio_data = b"".join(response.iter_bytes())
+            audio_base64 = base64.b64encode(audio_data).decode('utf-8')
+            
+            audio_chunks.append({
+                "index": i,
+                "sentence": sentence,
+                "audio": audio_base64
+            })
+        
+        return JSONResponse({
+            "chunks": audio_chunks,
+            "total_sentences": len(sentences)
+        })
+        
+    except Exception as e:
+        logger.error(f"Chunked TTS error: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Text-to-speech chunking failed: {str(e)}"
         )
