@@ -442,7 +442,7 @@ class AskSmritiService:
                 "sources_used": []
             }
     
-    async def generate_response_stream(
+    def generate_response_stream(
         self, 
         user_message: str, 
         conversation_id: Optional[UUID] = None

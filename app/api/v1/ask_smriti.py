@@ -123,14 +123,14 @@ async def chat_with_smriti_stream(
                     detail="Invalid conversation_id format"
                 )
         
-        async def generate_stream():
+        def generate_stream():
             """Generate Server-Sent Events for streaming response."""
             full_response = ""
             final_conversation_id = None
             
             try:
                 # Stream response using memory anchors
-                async for chunk in ask_smriti_service.generate_response_stream(
+                for chunk in ask_smriti_service.generate_response_stream(
                     user_message=chat_message.message,
                     conversation_id=conversation_id
                 ):
