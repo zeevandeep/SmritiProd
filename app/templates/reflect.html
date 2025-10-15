@@ -1042,27 +1042,33 @@
                         let displayedText = '';
                         let ttsStarted = false;
                         
-                        // Use requestAnimationFrame for smoother updates
+                        // Progressive display with forced repaints
                         for (let i = 0; i < words.length; i++) {
                             displayedText += (i > 0 ? ' ' : '') + words[i];
-                            this.updateStreamingMessage(messageElement, displayedText);
                             
-                            // Start TTS after first sentence while continuing to display text
-                            if (useVoiceResponse && !ttsStarted) {
-                                const sentenceEnd = /[.!?]\s/.exec(displayedText);
-                                if (sentenceEnd) {
-                                    ttsStarted = true;
-                                    console.log('Starting TTS after first sentence...');
-                                    // Start TTS in parallel (don't await)
-                                    this.playTTS(data.response).then(() => {
-                                        console.log('TTS completed');
-                                    });
-                                }
-                            }
-                            
-                            // Visible delay for natural reading pace (80-120ms per word)
-                            const delay = i < 3 ? 60 : (Math.random() * 40 + 80);
-                            await new Promise(resolve => setTimeout(resolve, delay));
+                            // Update DOM and force repaint
+                            await new Promise(resolve => {
+                                requestAnimationFrame(() => {
+                                    this.updateStreamingMessage(messageElement, displayedText);
+                                    
+                                    // Start TTS after first sentence while continuing to display text
+                                    if (useVoiceResponse && !ttsStarted) {
+                                        const sentenceEnd = /[.!?]\s/.exec(displayedText);
+                                        if (sentenceEnd) {
+                                            ttsStarted = true;
+                                            console.log('Starting TTS after first sentence...');
+                                            // Start TTS in parallel (don't await)
+                                            this.playTTS(data.response).then(() => {
+                                                console.log('TTS completed');
+                                            });
+                                        }
+                                    }
+                                    
+                                    // Delay before next word for natural pace
+                                    const delay = i < 3 ? 40 : (Math.random() * 30 + 60);
+                                    setTimeout(resolve, delay);
+                                });
+                            });
                         }
                         
                         // Finalize message display
@@ -1241,6 +1247,8 @@
             
             updateStreamingMessage(messageElement, text) {
                 messageElement.textContent = text;
+                // Force immediate reflow to prevent batching
+                void messageElement.offsetHeight;
                 this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
             }
             
