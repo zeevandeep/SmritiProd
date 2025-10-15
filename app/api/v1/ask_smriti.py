@@ -125,12 +125,45 @@ async def chat_with_smriti_stream(
         
         async def generate_stream():
             """Generate Server-Sent Events for streaming response."""
+            full_response = ""
+            final_conversation_id = None
+            
             try:
                 # Stream response using memory anchors
                 async for chunk in ask_smriti_service.generate_response_stream(
                     user_message=chat_message.message,
                     conversation_id=conversation_id
                 ):
+                    # Capture full response and conversation ID for storage
+                    if chunk.get("type") == "complete":
+                        full_response = chunk.get("full_response", "")
+                        final_conversation_id = chunk.get("conversation_id")
+                        
+                        # Store the response in database now that streaming is done
+                        if full_response and final_conversation_id:
+                            from app.repositories.session_repository import create_session
+                            from app.schemas.schemas import SessionCreate
+                            from uuid import UUID
+                            
+                            smriti_session_data = SessionCreate(
+                                user_id=UUID(current_user_id),
+                                conversation_id=UUID(final_conversation_id),
+                                duration_seconds=None,
+                                raw_transcript=full_response
+                            )
+                            create_session(
+                                db, 
+                                smriti_session_data, 
+                                is_user_entry=False,
+                                bypass_processing=True
+                            )
+                            
+                            # Update conversation cache
+                            ask_smriti_service._update_conversation_cache(UUID(final_conversation_id), {
+                                "role": "assistant",
+                                "content": full_response
+                            })
+                    
                     # Send SSE format: data: {json}\n\n
                     yield f"data: {json.dumps(chunk)}\n\n"
                 
@@ -138,6 +171,8 @@ async def chat_with_smriti_stream(
                 yield f"data: {json.dumps({'done': True})}\n\n"
                 
             except Exception as e:
+                import logging
+                logging.error(f"Streaming error: {e}", exc_info=True)
                 error_data = {"error": str(e)}
                 yield f"data: {json.dumps(error_data)}\n\n"
         

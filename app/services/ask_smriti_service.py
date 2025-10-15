@@ -570,26 +570,6 @@ class AskSmritiService:
             else:
                 full_response = "I'm sorry, I couldn't generate a response right now. Please try again."
             
-            # Store Smriti's response in sessions table
-            smriti_session_data = SessionCreate(
-                user_id=self.user_id,
-                conversation_id=conversation_id,
-                duration_seconds=None,
-                raw_transcript=full_response
-            )
-            smriti_session = create_session(
-                self.db, 
-                smriti_session_data, 
-                is_user_entry=False,
-                bypass_processing=True
-            )
-            
-            # Update conversation cache
-            self._update_conversation_cache(conversation_id, {
-                "role": "assistant",
-                "content": full_response
-            })
-            
             # Extract sources used
             sources_used = []
             if memory_anchors:
@@ -598,11 +578,12 @@ class AskSmritiService:
                         sources_used.extend(anchor.tags)
                 sources_used = list(dict.fromkeys(sources_used))
             
-            # Send final metadata
+            # Send final metadata with full response for storage
             yield {
                 "type": "complete",
                 "conversation_id": str(conversation_id),
-                "sources_used": sources_used
+                "sources_used": sources_used,
+                "full_response": full_response
             }
             
         except Exception as e:
