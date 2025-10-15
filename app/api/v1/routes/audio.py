@@ -2,7 +2,7 @@
 Audio processing routes for API v1.
 """
 from fastapi import APIRouter, File, Form, HTTPException, status, UploadFile, Depends
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse, Response
 from sqlalchemy.orm import Session
 from uuid import UUID
 from pydantic import BaseModel
@@ -196,13 +196,13 @@ async def text_to_speech(
     db: Session = Depends(get_db)
 ):
     """
-    Convert text to speech using OpenAI's TTS API with streaming.
+    Convert text to speech using OpenAI's TTS API.
     
     Args:
         tts_request: Request containing text and optional voice selection.
         
     Returns:
-        StreamingResponse: Audio data stream in MP3 format.
+        Response: Audio data in MP3 format.
         
     Raises:
         HTTPException: If TTS generation fails.
@@ -214,21 +214,21 @@ async def text_to_speech(
         current_user_id = get_current_user_id_from_audio_request(request)
         logger.info(f"TTS request from user {current_user_id}: '{tts_request.text[:100]}...'")
         
-        # Create streaming response - context stays open for generator
-        streaming_response = client.audio.speech.with_streaming_response.create(
+        # Generate speech using OpenAI TTS
+        response = client.audio.speech.create(
             model="tts-1",
             voice=tts_request.voice,
             input=tts_request.text,
             response_format="mp3"
         )
         
-        def generate():
-            with streaming_response as response:
-                for chunk in response.iter_bytes(chunk_size=4096):
-                    yield chunk
+        # Get audio content
+        audio_content = response.content
         
-        return StreamingResponse(
-            generate(),
+        logger.info(f"TTS generated {len(audio_content)} bytes for user {current_user_id}")
+        
+        return Response(
+            content=audio_content,
             media_type="audio/mpeg",
             headers={
                 "Cache-Control": "no-cache",
