@@ -242,8 +242,8 @@ window.firebaseNotifications = new FirebaseNotificationManager();
 
 // Auto-setup function
 async function initializePushNotifications() {
-    // Check if user is logged in (you can customize this check)
-    const isAuthenticated = document.cookie.includes('smriti_refresh_token');
+    // Check if user is logged in (using server-provided auth status)
+    const isAuthenticated = window.smritiAuth?.isAuthenticated || false;
     
     console.log('🔔 Firebase messaging script loaded, auth check:', isAuthenticated);
     
@@ -255,6 +255,8 @@ async function initializePushNotifications() {
                 console.log('✅ Push notifications enabled successfully');
             }
         }, 2000);
+    } else {
+        console.log('⚠️ User not authenticated, skipping push notification setup');
     }
 }
 

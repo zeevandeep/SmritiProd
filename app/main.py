@@ -360,7 +360,8 @@ async def reflect_page(request: Request, db: Session = Depends(get_db)):
         "request": request,
         "user_id": user_id,
         "display_name": display_name,
-        "enable_async_processing": True  # Flag to enable async background processing
+        "enable_async_processing": True,  # Flag to enable async background processing
+        "is_authenticated": True  # User is authenticated (required to access this page)
     })
 
 @app.get("/discover", response_class=HTMLResponse)
@@ -431,7 +432,8 @@ async def insights_page(request: Request, db: Session = Depends(get_db)):
         "request": request,
         "user_id": user_id,
         "display_name": display_name,
-        "insights": insights
+        "insights": insights,
+        "is_authenticated": True
     })
 
 @app.get("/self-care-nudges", response_class=HTMLResponse)
@@ -458,7 +460,8 @@ async def self_care_nudges_page(request: Request, db: Session = Depends(get_db))
         "request": request,
         "user_id": user_id,
         "display_name": display_name,
-        "nudges_data": nudges_data
+        "nudges_data": nudges_data,
+        "is_authenticated": True
     })
 
 @app.get("/emotional-timeline", response_class=HTMLResponse)
@@ -849,7 +852,8 @@ async def settings_page(request: Request, db: Session = Depends(get_db)):
     return templates.TemplateResponse("settings.html", {
         "request": request,
         "user": user_profile,
-        "flashes": flashes
+        "flashes": flashes,
+        "is_authenticated": True
     })
 
 @app.post("/settings", response_class=HTMLResponse)
