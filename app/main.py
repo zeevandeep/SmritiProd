@@ -355,13 +355,19 @@ async def reflect_page(request: Request, db: Session = Depends(get_db)):
     user_profile = get_user_profile_data(user_id, db)
     display_name = user_profile.get('display_name') if user_profile else None
     
+    # Get access token for Realtime API WebSocket authentication
+    access_token = request.cookies.get('smriti_access_token')
+    refresh_token = request.cookies.get('smriti_refresh_token')
+    auth_token = access_token or refresh_token  # Use access token if available, otherwise refresh
+    
     # Page loads instantly - memory processing will be handled asynchronously via JavaScript
     return templates.TemplateResponse("reflect.html", {
         "request": request,
         "user_id": user_id,
         "display_name": display_name,
         "enable_async_processing": True,  # Flag to enable async background processing
-        "is_authenticated": True  # User is authenticated (required to access this page)
+        "is_authenticated": True,  # User is authenticated (required to access this page)
+        "auth_token": auth_token  # JWT token for WebSocket authentication
     })
 
 @app.get("/discover", response_class=HTMLResponse)

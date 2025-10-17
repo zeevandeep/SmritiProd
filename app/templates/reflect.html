@@ -1898,7 +1898,10 @@
     <!-- Firebase Cloud Messaging for Push Notifications -->
     <script>
         // Pass authentication status from server to Firebase messaging script
-        window.smritiAuth = { isAuthenticated: {{ 'true' if is_authenticated else 'false' }} };
+        window.smritiAuth = { 
+            isAuthenticated: {{ 'true' if is_authenticated else 'false' }},
+            token: {{ ('"%s"' % auth_token) if auth_token else 'null' }}
+        };
     </script>
     <script type="module" src="/static/js/firebase-messaging.js"></script>
 </body>

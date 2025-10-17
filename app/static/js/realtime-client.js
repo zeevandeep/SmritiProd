@@ -85,17 +85,15 @@ class RealtimeClient {
     }
 
     /**
-     * Get authentication token from cookies
+     * Get authentication token from server-provided auth context
      */
     getAuthToken() {
-        // Try to get from window.smritiAuth (set by server)
-        const cookies = document.cookie.split(';');
-        for (let cookie of cookies) {
-            const [name, value] = cookie.trim().split('=');
-            if (name === 'smriti_access_token' || name === 'smriti_refresh_token') {
-                return value;
-            }
+        // Get token from window.smritiAuth (set by server for HTTP-only cookie security)
+        if (window.smritiAuth && window.smritiAuth.token) {
+            return window.smritiAuth.token;
         }
+        
+        console.error('No authentication token available for Realtime API');
         return null;
     }
 
