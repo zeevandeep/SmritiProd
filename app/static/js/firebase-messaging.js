@@ -243,7 +243,7 @@ window.firebaseNotifications = new FirebaseNotificationManager();
 // Auto-setup on page load if user is authenticated
 document.addEventListener('DOMContentLoaded', async () => {
     // Check if user is logged in (you can customize this check)
-    const isAuthenticated = document.cookie.includes('refresh_token');
+    const isAuthenticated = document.cookie.includes('smriti_refresh_token');
     
     if (isAuthenticated) {
         // Wait 2 seconds before prompting for notifications
