@@ -1779,6 +1779,7 @@ dependencies = [
     { name = "sqlalchemy" },
     { name = "twilio" },
     { name = "uvicorn", extra = ["standard"] },
+    { name = "websockets" },
     { name = "werkzeug" },
 ]
 
@@ -1815,6 +1816,7 @@ requires-dist = [
     { name = "sqlalchemy", specifier = ">=2.0.40" },
     { name = "twilio", specifier = ">=9.6.1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34.2" },
+    { name = "websockets", specifier = ">=15.0.1" },
     { name = "werkzeug", specifier = ">=3.1.3" },
 ]
 
