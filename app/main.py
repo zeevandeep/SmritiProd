@@ -87,11 +87,11 @@ async def add_security_headers(request, call_next):
     # Content Security Policy - Fix invalid CSP from Replit environment
     csp_directives = [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://www.gstatic.com",
         "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
         "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com",
         "img-src 'self' data: https:",
-        "connect-src 'self' https://api.openai.com",
+        "connect-src 'self' https://api.openai.com https://www.gstatic.com https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com",
         "media-src 'self' blob:",
         "worker-src 'self' blob:",
         "manifest-src 'self'"

@@ -1,0 +1,38 @@
+🚀 Platform Adapter Script Loading...
+platform-adapter.js:346 🔧 Initializing Platform Adapter...
+platform-adapter.js:22 Platform initialized: Object
+platform-adapter.js:348 ✅ Platform Adapter Ready: PlatformAdapter
+Refused to connect to 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css.map' because it violates the following Content Security Policy directive: "connect-src 'self' https://api.openai.com".
+Understand this error
+capacitor-app.js:6 🚀 Capacitor App Script Loading...
+capacitor-app.js:242 🔧 Initializing Native App...
+install-prompt.js:48 PWA Install Manager initialized for platform: Object
+capacitor-app.js:245 📱 DOM Ready - Creating Native App...
+capacitor-app.js:15 Initializing Smriti Native App...
+capacitor-app.js:25 Smriti Native App ready!
+reflect:1708 Journal mode text input activated
+Refused to connect to 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js.map' because it violates the following Content Security Policy directive: "connect-src 'self' https://api.openai.com".
+Understand this error
+reflect:1469 Initializing background memory processing...
+ SW registered: ServiceWorkerRegistration
+reflect:1483 Memory processing status: ready
+install-prompt.js:79 PWA install prompt available (Android)
+reflect:1 Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner.
+reflect:1715 Conversation mode text input activated
+install-prompt.js:104 User engagement detected
+reflect:1740 Conversation mode ready - memory context up to date
+reflect:1651 Switched to conversation mode
+install-prompt.js:839 Showing install prompt for platform: Object
+install-prompt.js:904 Triggering Android install prompt
+install-prompt.js:912 User response to install prompt: accepted
+install-prompt.js:925 User accepted the Android install prompt
+install-prompt.js:87 PWA was installed (Android)
+Refused to connect to 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js.map' because it violates the following Content Security Policy directive: "connect-src 'self' https://api.openai.com".
+Understand this error
+Refused to connect to 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css.map' because it violates the following Content Security Policy directive: "connect-src 'self' https://api.openai.com".
+Understand this error
+reflect:1708 Journal mode text input activated
+reflect:1651 Switched to journal mode
+reflect:1715 Conversation mode text input activated
+reflect:1740 Conversation mode ready - memory context up to date
+reflect:1651 Switched to conversation mode
