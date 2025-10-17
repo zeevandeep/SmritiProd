@@ -44,8 +44,25 @@ Preferred communication style: Simple, everyday language.
 ### System Design Choices
 - **Backend Framework**: FastAPI with Jinja2 templating, using a Flask proxy wrapper.
 - **API Design**: RESTful API with versioned endpoints (`/api/v1/`).
-- **Deployment**: Gunicorn WSGI server.
+- **Deployment**: 
+  - **Current:** Gunicorn WSGI server (default in `.replit`)
+  - **For WebSocket Support:** Use Uvicorn ASGI server via `python run_asgi.py`
+  - **Note:** Gunicorn doesn't support WebSockets. OpenAI Realtime API requires WebSockets for low-latency voice (~320ms). Without Uvicorn, the app falls back to Whisper transcription (10-13 seconds latency).
 - **Database Schema**: Core tables include `users`, `user_profile`, `sessions`, `nodes`, `edges`, `reflections`, `memory_anchors` (with tags and topics arrays), `weekly_insights`, and `self_care_nudges`.
+
+### OpenAI Realtime API Integration (Conversation Mode Only)
+- **Purpose**: Reduce conversation mode latency from 10-13 seconds (Whisper) to ~320ms (Realtime API)
+- **Hybrid Approach**: 
+  - Journal mode: Uses Whisper transcription ($0.006/min, cost-effective)
+  - Conversation mode: Uses Realtime API ($0.18/min, 5× more expensive but instant ChatGPT-like experience)
+- **Architecture**:
+  - Backend: WebSocket proxy (`app/services/realtime_api_service.py`) + FastAPI endpoint (`/api/v1/realtime/realtime-voice`)
+  - Frontend: WebSocket client (`app/static/js/realtime-client.js`) with bidirectional audio streaming
+  - Authentication: Server-injected JWT token via `window.smritiAuth.token`
+- **Requirements**: 
+  - **ASGI server required** (Uvicorn or Hypercorn) for WebSocket support
+  - Run with: `python run_asgi.py` instead of the default Gunicorn workflow
+- **Status**: Implemented but requires server configuration change to enable
 
 ## External Dependencies
 
