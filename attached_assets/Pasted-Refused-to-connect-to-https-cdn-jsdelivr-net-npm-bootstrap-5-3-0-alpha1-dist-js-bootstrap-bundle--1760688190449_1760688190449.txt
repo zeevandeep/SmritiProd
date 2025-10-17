@@ -1,0 +1,34 @@
+Refused to connect to 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js.map' because it violates the following Content Security Policy directive: "connect-src 'self' https://api.openai.com https://www.gstatic.com https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com".
+Understand this error
+Refused to connect to 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css.map' because it violates the following Content Security Policy directive: "connect-src 'self' https://api.openai.com https://www.gstatic.com https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com".
+Understand this error
+sw.js:22 Opened cache: smriti-v4-new-logo-oct-2025
+sw.js:23 Refused to connect to 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css' because it violates the following Content Security Policy directive: "connect-src 'self' https://api.openai.com https://www.gstatic.com https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com".
+
+(anonymous) @ sw.js:23
+Promise.then
+(anonymous) @ sw.js:21Understand this error
+sw.js:23 Fetch API cannot load https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css. Refused to connect because it violates the document's Content Security Policy.
+(anonymous) @ sw.js:23
+Promise.then
+(anonymous) @ sw.js:21Understand this error
+sw.js:23 Refused to connect to 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js' because it violates the following Content Security Policy directive: "connect-src 'self' https://api.openai.com https://www.gstatic.com https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com".
+
+(anonymous) @ sw.js:23
+Promise.then
+(anonymous) @ sw.js:21Understand this error
+sw.js:23 Fetch API cannot load https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js. Refused to connect because it violates the document's Content Security Policy.
+(anonymous) @ sw.js:23
+Promise.then
+(anonymous) @ sw.js:21Understand this error
+sw.js:23 Refused to connect to 'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css' because it violates the following Content Security Policy directive: "connect-src 'self' https://api.openai.com https://www.gstatic.com https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com".
+
+(anonymous) @ sw.js:23
+Promise.then
+(anonymous) @ sw.js:21Understand this error
+sw.js:23 Fetch API cannot load https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css. Refused to connect because it violates the document's Content Security Policy.
+(anonymous) @ sw.js:23
+Promise.then
+(anonymous) @ sw.js:21Understand this error
+sw.js:23 Uncaught (in promise) TypeError: Failed to fetch. Refused to connect because it violates the document's Content Security Policy.
+    at sw.js:23:22
