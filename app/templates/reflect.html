@@ -590,6 +590,9 @@
     
     <!-- Secure fetch utility -->
     <script src="/static/js/secureFetch.js"></script>
+    
+    <!-- OpenAI Realtime API Client (for conversation mode only) -->
+    <script src="/static/js/realtime-client.js"></script>
 
     <script>
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
@@ -714,6 +717,10 @@
                 this.isMemoryProcessing = false;
                 this.memoryStatusCheckInterval = null;
                 
+                // Realtime API client (for conversation mode only)
+                this.realtimeClient = null;
+                this.useRealtimeAPI = false;  // Flag to switch between Whisper and Realtime API
+                
                 // Initialize
                 this.initializeEventListeners();
                 this.updateUI();
@@ -769,6 +776,15 @@
                 try {
                     console.log('Starting voice session...');
                     
+                    // Check if we should use Realtime API (conversation mode only)
+                    if (this.useRealtimeAPI && this.realtimeClient && !window.modeManager.isJournalMode()) {
+                        console.log('🚀 Using Realtime API for instant voice responses');
+                        return await this.startRealtimeVoiceSession();
+                    }
+                    
+                    // Otherwise use traditional Whisper pipeline
+                    console.log('📝 Using Whisper transcription (journal mode or fallback)');
+                    
                     // Request microphone permission
                     this.mediaStream = await navigator.mediaDevices.getUserMedia({
                         audio: {
@@ -807,8 +823,37 @@
                 }
             }
             
+            async startRealtimeVoiceSession() {
+                try {
+                    console.log('🎤 Starting Realtime API voice session...');
+                    
+                    // Start recording with Realtime API
+                    const started = await this.realtimeClient.startRecording();
+                    
+                    if (started) {
+                        this.setState('LISTENING', 'Realtime API listening');
+                        this.showTypingIndicator('Smriti is listening (instant mode)');
+                        console.log('✅ Realtime voice session active');
+                    } else {
+                        throw new Error('Failed to start Realtime recording');
+                    }
+                    
+                } catch (error) {
+                    console.error('Realtime API session failed:', error);
+                    // Fall back to Whisper mode
+                    this.useRealtimeAPI = false;
+                    await this.startVoiceSession();
+                }
+            }
+            
             stopVoiceSession() {
                 console.log('Stopping voice session...');
+                
+                // Stop Realtime API if active
+                if (this.useRealtimeAPI && this.realtimeClient) {
+                    this.realtimeClient.stopRecording();
+                    console.log('🛑 Realtime API recording stopped');
+                }
                 
                 // Stop recording if active
                 if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
@@ -1581,6 +1626,13 @@
                 this.chatInput.removeEventListener('keydown', this.app.originalKeyHandler);
                 this.chatInput.addEventListener('keydown', this.boundJournalKeyHandler);
                 console.log('Journal mode text input activated');
+                
+                // Disconnect Realtime API in journal mode (use Whisper only)
+                if (this.app.realtimeClient) {
+                    this.app.realtimeClient.disconnect();
+                    this.app.useRealtimeAPI = false;
+                    console.log('✅ Realtime API disconnected - using Whisper mode');
+                }
             }
             
             async setupConversationMode() {
@@ -1589,9 +1641,89 @@
                 this.chatInput.addEventListener('keydown', this.app.originalKeyHandler);
                 console.log('Conversation mode text input activated');
                 
+                // Initialize Realtime API for conversation mode
+                await this.initializeRealtimeAPI();
+                
                 // Trigger memory processing check when switching to conversation mode
                 // This ensures new journal entries are processed into memory anchors
                 await this.checkAndTriggerMemoryProcessing();
+            }
+            
+            async initializeRealtimeAPI() {
+                try {
+                    console.log('🔄 Initializing OpenAI Realtime API for conversation mode...');
+                    
+                    // Create new Realtime client if not exists
+                    if (!this.app.realtimeClient) {
+                        this.app.realtimeClient = new RealtimeClient();
+                        
+                        // Set up callbacks
+                        this.app.realtimeClient.onStatusChange = (status, data) => {
+                            this.handleRealtimeStatus(status, data);
+                        };
+                        
+                        this.app.realtimeClient.onTranscript = (text, role, isStreaming = false) => {
+                            this.handleRealtimeTranscript(text, role, isStreaming);
+                        };
+                    }
+                    
+                    // Connect to Realtime API
+                    const connected = await this.app.realtimeClient.initialize(this.app.conversationId);
+                    
+                    if (connected) {
+                        console.log('✅ Realtime API ready - low latency mode enabled');
+                        this.app.useRealtimeAPI = true;
+                    } else {
+                        console.warn('⚠️ Realtime API connection failed - falling back to Whisper mode');
+                        this.app.useRealtimeAPI = false;
+                    }
+                    
+                } catch (error) {
+                    console.error('Failed to initialize Realtime API:', error);
+                    this.app.useRealtimeAPI = false;
+                }
+            }
+            
+            handleRealtimeStatus(status, data) {
+                console.log('Realtime status:', status);
+                
+                switch (status) {
+                    case 'connected':
+                        // Ready to use
+                        break;
+                    case 'recording':
+                        this.app.setState('RECORDING', 'Realtime recording');
+                        break;
+                    case 'processing':
+                        this.app.setState('RESPONDING', 'Realtime processing');
+                        break;
+                    case 'response_complete':
+                        this.app.setState('LISTENING', 'Ready for next input');
+                        break;
+                    case 'error':
+                        console.error('Realtime API error:', data);
+                        this.app.setState('LISTENING', 'Error occurred');
+                        break;
+                    case 'disconnected':
+                        this.app.useRealtimeAPI = false;
+                        break;
+                }
+            }
+            
+            handleRealtimeTranscript(text, role, isStreaming) {
+                if (role === 'user') {
+                    // User's speech transcription
+                    this.app.addMessage(text, 'user');
+                } else if (role === 'assistant') {
+                    // AI's response (streaming or complete)
+                    if (isStreaming) {
+                        // Update streaming message
+                        // For now, we'll handle complete responses only
+                    } else {
+                        // Complete response
+                        this.app.addMessage(text, 'assistant');
+                    }
+                }
             }
             
             async checkAndTriggerMemoryProcessing() {
