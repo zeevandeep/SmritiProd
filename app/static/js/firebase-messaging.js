@@ -240,10 +240,12 @@ class FirebaseNotificationManager {
 // Create global instance
 window.firebaseNotifications = new FirebaseNotificationManager();
 
-// Auto-setup on page load if user is authenticated
-document.addEventListener('DOMContentLoaded', async () => {
+// Auto-setup function
+async function initializePushNotifications() {
     // Check if user is logged in (you can customize this check)
     const isAuthenticated = document.cookie.includes('smriti_refresh_token');
+    
+    console.log('🔔 Firebase messaging script loaded, auth check:', isAuthenticated);
     
     if (isAuthenticated) {
         // Wait 2 seconds before prompting for notifications
@@ -254,4 +256,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }, 2000);
     }
-});
+}
+
+// Run initialization - handle both cases: DOM already loaded or still loading
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializePushNotifications);
+} else {
+    // DOM is already ready, run immediately
+    initializePushNotifications();
+}
