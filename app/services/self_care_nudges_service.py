@@ -21,6 +21,7 @@ from openai import OpenAI
 from app.models.models import SelfCareNudge, MemoryAnchor
 from app.utils.encryption import encrypt_data, decrypt_data
 from app.services.user_entity_service import UserEntityService
+from app.services.notification_service import NotificationService
 
 logger = logging.getLogger(__name__)
 
@@ -347,7 +348,7 @@ class SelfCareNudgesService:
             logger.error(f"Failed to generate nudges for user {user_id}: {e}")
             return None
     
-    def store_nudges(self, user_id: UUID, period_start: date, nudges: List[Dict], weekly_theme: str) -> None:
+    def store_nudges(self, user_id: UUID, period_start: date, nudges: List[Dict], weekly_theme: str) -> UUID:
         """
         Store generated nudges in the database with encryption.
         
@@ -356,6 +357,9 @@ class SelfCareNudgesService:
             period_start: Start date of the 7-day period
             nudges: List of nudge dictionaries
             weekly_theme: Weekly theme string
+            
+        Returns:
+            UUID of the created nudge record
         """
         try:
             # Convert nudges to JSON string
@@ -376,8 +380,22 @@ class SelfCareNudgesService:
             
             self.db.add(nudge_record)
             self.db.commit()
+            self.db.refresh(nudge_record)
             
-            logger.info(f"Stored nudges for user {user_id} period {period_start}")
+            logger.info(f"Stored nudges for user {user_id} period {period_start}, ID: {nudge_record.id}")
+            
+            # Send push notification
+            try:
+                notification_service = NotificationService(self.db)
+                notification_result = notification_service.send_self_care_nudge_notification(user_id, nudge_record.id)
+                if notification_result.get('success'):
+                    logger.info(f"📱 Push notification sent to {notification_result.get('sent_count', 0)} devices")
+                else:
+                    logger.warning(f"⚠️ Failed to send push notification: {notification_result.get('error', 'Unknown error')}")
+            except Exception as notif_error:
+                logger.error(f"⚠️ Error sending push notification (non-critical): {notif_error}")
+            
+            return nudge_record.id
             
         except Exception as e:
             logger.error(f"Failed to store nudges for user {user_id}: {e}")

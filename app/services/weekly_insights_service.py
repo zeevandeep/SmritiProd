@@ -20,6 +20,7 @@ from openai import OpenAI
 from app.models.models import WeeklyInsight, Session as JournalSession, MemoryAnchor, User
 from app.utils.encryption import encrypt_data, decrypt_data
 from app.services.user_entity_service import UserEntityService
+from app.services.notification_service import NotificationService
 
 logger = logging.getLogger(__name__)
 
@@ -500,6 +501,17 @@ class WeeklyInsightsService:
             self.db.refresh(db_insight)
             
             logger.info(f"[CREATE_INSIGHT] ✅ Successfully created weekly insight for user {user_id}, week {week_start}, ID: {db_insight.id}")
+            
+            # Send push notification
+            try:
+                notification_service = NotificationService(self.db)
+                notification_result = notification_service.send_weekly_insight_notification(user_id, db_insight.id)
+                if notification_result.get('success'):
+                    logger.info(f"[CREATE_INSIGHT] 📱 Push notification sent to {notification_result.get('sent_count', 0)} devices")
+                else:
+                    logger.warning(f"[CREATE_INSIGHT] ⚠️ Failed to send push notification: {notification_result.get('error', 'Unknown error')}")
+            except Exception as notif_error:
+                logger.error(f"[CREATE_INSIGHT] ⚠️ Error sending push notification (non-critical): {notif_error}")
             
             # Return response with decrypted content
             return {

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "432644041725",
+    "project_id": "smriti-f32d7",
+    "storage_bucket": "smriti-f32d7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:432644041725:android:20063fbfdb239c38ce0794",
+        "android_client_info": {
+          "package_name": "com.smriti.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMa_FELGmiNyq3M5RnMlO2b0s5hts821o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -5,7 +5,7 @@ This module defines the main router for the v1 API and includes all route module
 """
 from fastapi import APIRouter
 
-from app.api.v1.routes import users, sessions, health, nodes, edges, reflections, audio, auth, google_oauth, weekly_insights, scheduler, emotional_timeline, self_care_nudges, user_entities
+from app.api.v1.routes import users, sessions, health, nodes, edges, reflections, audio, auth, google_oauth, weekly_insights, scheduler, emotional_timeline, self_care_nudges, user_entities, notifications
 from app.api.v1 import ask_smriti, journal
 
 # Create main v1 router with custom JSON response for proper timezone handling
@@ -28,3 +28,4 @@ router.include_router(self_care_nudges.router, prefix="/self-care-nudges", tags=
 router.include_router(emotional_timeline.router, prefix="/emotional-timeline", tags=["emotional_timeline"])
 router.include_router(user_entities.router, prefix="/user-entities", tags=["user_entities"])
 router.include_router(scheduler.router, prefix="/scheduler", tags=["scheduler"])
+router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])

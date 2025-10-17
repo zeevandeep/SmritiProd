@@ -38,6 +38,7 @@ class User(Base):
     weekly_insights = relationship("WeeklyInsight", back_populates="user")
     self_care_nudges = relationship("SelfCareNudge", back_populates="user")
     user_entities = relationship("UserEntity", back_populates="user")
+    fcm_tokens = relationship("UserFCMToken", back_populates="user")
 
 
 class UserProfile(Base):
@@ -56,6 +57,29 @@ class UserProfile(Base):
 
     # Relationships
     user = relationship("User", back_populates="profile")
+
+
+class UserFCMToken(Base):
+    """Firebase Cloud Messaging token for push notifications."""
+    __tablename__ = "user_fcm_tokens"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    fcm_token = Column(Text, nullable=False, unique=True)
+    device_type = Column(String(50))  # 'android', 'ios', 'web'
+    device_id = Column(String(255))  # Device identifier for deduplication
+    is_active = Column(Boolean, default=True)  # To soft-delete tokens
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+    
+    # Relationships
+    user = relationship("User", back_populates="fcm_tokens")
+    
+    # Index for faster lookups
+    __table_args__ = (
+        Index('idx_user_fcm_token', 'user_id', 'fcm_token'),
+        Index('idx_fcm_token_active', 'fcm_token', 'is_active'),
+    )
 
 
 class Session(Base):
