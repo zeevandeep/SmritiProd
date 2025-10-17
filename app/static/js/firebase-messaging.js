@@ -10,16 +10,16 @@
 
 // Firebase configuration - UPDATE THESE VALUES FROM FIREBASE CONSOLE
 const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyDjtJ6EY71les9FeS4MoiKVVCVTODJHMRo",
+  authDomain: "smriti-f32d7.firebaseapp.com",
+  projectId: "smriti-f32d7",
+  storageBucket: "smriti-f32d7.firebasestorage.app",
+  messagingSenderId: "432644041725",
+  appId: "1:432644041725:web:23a957c512dcdaeace0794"
 };
 
 // VAPID key for web push - Get this from Firebase Console > Project Settings > Cloud Messaging
-const vapidKey = "YOUR_VAPID_KEY";
+const vapidKey = "BP9eCB1bLscnFGkjxC5gSHR4T4SxrfDeCmYBcG4QMbWhm_bpOoiegTRVFWgrCmIqeWVE5ePAS9TpqlszeD7dXTA";
 
 class FirebaseNotificationManager {
     constructor() {
