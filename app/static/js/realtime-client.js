@@ -16,6 +16,7 @@ class RealtimeClient {
         this.onTranscript = null;  // Callback for transcript updates
         this.audioProcessor = null;  // For PCM16 audio capture
         this.micStream = null;  // Microphone stream
+        this.nextPlayTime = 0;  // Scheduled audio playback time
     }
 
     /**
@@ -355,11 +356,12 @@ class RealtimeClient {
     }
 
     /**
-     * Play next audio buffer in queue
+     * Play next audio buffer in queue with proper scheduling
      */
     playNextInQueue() {
         if (this.audioQueue.length === 0) {
             this.isPlaying = false;
+            this.nextPlayTime = 0;  // Reset for next response
             return;
         }
 
@@ -370,11 +372,22 @@ class RealtimeClient {
         source.buffer = audioBuffer;
         source.connect(this.audioContext.destination);
         
+        // Schedule playback to maintain consistent timing
+        const currentTime = this.audioContext.currentTime;
+        
+        // If nextPlayTime is in the past or not set, start immediately
+        if (this.nextPlayTime < currentTime) {
+            this.nextPlayTime = currentTime;
+        }
+        
+        source.start(this.nextPlayTime);
+        
+        // Schedule next chunk after this one finishes
+        this.nextPlayTime += audioBuffer.duration;
+        
         source.onended = () => {
             this.playNextInQueue();
         };
-
-        source.start();
     }
 
     /**

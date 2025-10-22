@@ -592,7 +592,7 @@
     <script src="/static/js/secureFetch.js"></script>
     
     <!-- OpenAI Realtime API Client (for conversation mode only) -->
-    <script src="/static/js/realtime-client.js?v=streaming-text"></script>
+    <script src="/static/js/realtime-client.js?v=scheduled-audio"></script>
 
     <script>
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
@@ -725,6 +725,7 @@
                 // Realtime streaming state
                 this.realtimeStreamingMessage = null;  // Current streaming message element
                 this.realtimeStreamingText = '';  // Accumulated streaming text
+                this.realtimePendingUserMessage = null;  // Placeholder for user's message
                 
                 // Initialize
                 this.initializeEventListeners();
@@ -834,6 +835,9 @@
                 try {
                     console.log('🎤 Starting Realtime API voice session...');
                     
+                    // Clear any pending user message from previous turn
+                    this.realtimePendingUserMessage = null;
+                    
                     // Start recording with Realtime API
                     const started = await this.realtimeClient.startRecording();
                     
@@ -858,6 +862,12 @@
                 
                 // Stop Realtime API if this session was using it
                 if (this.activeRecordingMode === 'realtime' && this.realtimeClient) {
+                    // Show placeholder for user's message immediately (transcription comes later)
+                    if (!this.realtimePendingUserMessage) {
+                        this.realtimePendingUserMessage = this.addStreamingMessage('user');
+                        this.updateStreamingMessage(this.realtimePendingUserMessage, 'Listening...');
+                    }
+                    
                     this.realtimeClient.stopRecording();
                     console.log('🛑 Realtime API recording stopped');
                 }
@@ -1746,7 +1756,15 @@
             handleRealtimeTranscript(text, role, isStreaming) {
                 if (role === 'user') {
                     // User's speech transcription (always complete, not streaming)
-                    this.app.addMessage(text, 'user');
+                    // Update the placeholder message with actual transcription
+                    if (this.app.realtimePendingUserMessage) {
+                        this.app.updateStreamingMessage(this.app.realtimePendingUserMessage, text);
+                        this.app.finalizeStreamingMessage(this.app.realtimePendingUserMessage);
+                        this.app.realtimePendingUserMessage = null;
+                    } else {
+                        // Fallback if no placeholder exists
+                        this.app.addMessage(text, 'user');
+                    }
                     
                 } else if (role === 'assistant') {
                     // AI's response
