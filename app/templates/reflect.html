@@ -592,7 +592,7 @@
     <script src="/static/js/secureFetch.js"></script>
     
     <!-- OpenAI Realtime API Client (for conversation mode only) -->
-    <script src="/static/js/realtime-client.js?v=debug-callbacks"></script>
+    <script src="/static/js/realtime-client.js?v=streaming-text"></script>
 
     <script>
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
@@ -721,6 +721,10 @@
                 this.realtimeClient = null;
                 this.useRealtimeAPI = false;  // Flag to switch between Whisper and Realtime API
                 this.activeRecordingMode = null;  // Track current session mode: 'realtime' or 'whisper'
+                
+                // Realtime streaming state
+                this.realtimeStreamingMessage = null;  // Current streaming message element
+                this.realtimeStreamingText = '';  // Accumulated streaming text
                 
                 // Initialize
                 this.initializeEventListeners();
@@ -1715,10 +1719,22 @@
                         this.app.setState('RESPONDING', 'Realtime processing');
                         break;
                     case 'response_complete':
+                        // Finalize any streaming message
+                        if (this.app.realtimeStreamingMessage) {
+                            this.app.finalizeStreamingMessage(this.app.realtimeStreamingMessage);
+                            this.app.realtimeStreamingMessage = null;
+                            this.app.realtimeStreamingText = '';
+                        }
                         this.app.setState('LISTENING', 'Ready for next input');
                         break;
                     case 'error':
                         console.error('Realtime API error:', data);
+                        // Finalize any streaming message on error
+                        if (this.app.realtimeStreamingMessage) {
+                            this.app.finalizeStreamingMessage(this.app.realtimeStreamingMessage);
+                            this.app.realtimeStreamingMessage = null;
+                            this.app.realtimeStreamingText = '';
+                        }
                         this.app.setState('LISTENING', 'Error occurred');
                         break;
                     case 'disconnected':
@@ -1728,21 +1744,34 @@
             }
             
             handleRealtimeTranscript(text, role, isStreaming) {
-                console.log('📋 handleRealtimeTranscript called:', { text, role, isStreaming });
-                
                 if (role === 'user') {
-                    // User's speech transcription
-                    console.log('➡️ Adding user message to UI:', text);
+                    // User's speech transcription (always complete, not streaming)
                     this.app.addMessage(text, 'user');
+                    
                 } else if (role === 'assistant') {
-                    // AI's response (streaming or complete)
+                    // AI's response
                     if (isStreaming) {
-                        // Update streaming message
-                        // For now, we'll handle complete responses only
-                        console.log('➡️ Streaming assistant message (skipping for now):', text);
+                        // Streaming response - accumulate and display in real-time
+                        if (!this.app.realtimeStreamingMessage) {
+                            // First chunk - create the message element
+                            this.app.realtimeStreamingMessage = this.app.addStreamingMessage('assistant');
+                            this.app.realtimeStreamingText = '';
+                        }
+                        
+                        // Accumulate text
+                        this.app.realtimeStreamingText += text;
+                        
+                        // Update display immediately (no delay for instant feel)
+                        this.app.updateStreamingMessage(this.app.realtimeStreamingMessage, this.app.realtimeStreamingText);
+                        
                     } else {
-                        // Complete response
-                        console.log('➡️ Adding assistant message to UI:', text);
+                        // Complete response (shouldn't happen with Realtime API, but handle it)
+                        if (this.app.realtimeStreamingMessage) {
+                            // Finalize any existing streaming message
+                            this.app.finalizeStreamingMessage(this.app.realtimeStreamingMessage);
+                            this.app.realtimeStreamingMessage = null;
+                            this.app.realtimeStreamingText = '';
+                        }
                         this.app.addMessage(text, 'assistant');
                     }
                 }
