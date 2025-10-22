@@ -592,7 +592,7 @@
     <script src="/static/js/secureFetch.js"></script>
     
     <!-- OpenAI Realtime API Client (for conversation mode only) -->
-    <script src="/static/js/realtime-client.js?v=smart-vad"></script>
+    <script src="/static/js/realtime-client.js?v=continuous-conversation"></script>
 
     <script>
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
@@ -862,14 +862,11 @@
                 
                 // Stop Realtime API if this session was using it
                 if (this.activeRecordingMode === 'realtime' && this.realtimeClient) {
-                    // Show placeholder for user's message immediately (transcription comes later)
-                    if (!this.realtimePendingUserMessage) {
-                        this.realtimePendingUserMessage = this.addStreamingMessage('user');
-                        this.updateStreamingMessage(this.realtimePendingUserMessage, 'Listening...');
-                    }
-                    
-                    this.realtimeClient.stopRecording();
-                    console.log('🛑 Realtime API recording stopped');
+                    // Disconnect entire Realtime session (ends conversation)
+                    this.realtimeClient.disconnect();
+                    console.log('🛑 Realtime API conversation ended');
+                    this.realtimeClient = null;
+                    this.useRealtimeAPI = false;
                 }
                 
                 // Stop Whisper recording if this session was using it

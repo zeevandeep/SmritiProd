@@ -188,7 +188,7 @@ class RealtimeClient {
     }
 
     /**
-     * Stop recording
+     * Stop recording (only called when ending entire conversation)
      */
     stopRecording() {
         if (this.audioProcessor) {
@@ -203,18 +203,7 @@ class RealtimeClient {
             this.micStream = null;
         }
 
-        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-            // Commit the audio buffer when user manually stops
-            this.ws.send(JSON.stringify({
-                type: 'input_audio_buffer.commit'
-            }));
-        }
-
-        if (this.onStatusChange) {
-            this.onStatusChange('processing');
-        }
-
-        console.log('🛑 Recording stopped, waiting for response...');
+        console.log('🛑 Recording stopped (conversation ended)');
     }
 
     /**
