@@ -14,6 +14,8 @@ class RealtimeClient {
         this.isConnected = false;
         this.onStatusChange = null;  // Callback for status updates
         this.onTranscript = null;  // Callback for transcript updates
+        this.audioProcessor = null;  // For PCM16 audio capture
+        this.micStream = null;  // Microphone stream
     }
 
     /**
@@ -118,6 +120,7 @@ class RealtimeClient {
 
     /**
      * Start recording and streaming audio to Realtime API
+     * Uses Web Audio API to capture raw PCM16 audio at 24kHz
      */
     async startRecording() {
         try {
@@ -126,34 +129,49 @@ class RealtimeClient {
             }
 
             // Get microphone access
-            const stream = await navigator.mediaDevices.getUserMedia({ 
+            this.micStream = await navigator.mediaDevices.getUserMedia({ 
                 audio: {
                     channelCount: 1,
-                    sampleRate: 24000
+                    sampleRate: 24000,
+                    echoCancellation: true,
+                    noiseSuppression: true
                 }
             });
 
-            // Create MediaRecorder for streaming audio
-            this.mediaRecorder = new MediaRecorder(stream, {
-                mimeType: 'audio/webm;codecs=opus'
-            });
-
-            this.mediaRecorder.ondataavailable = async (event) => {
-                if (event.data.size > 0 && this.isConnected) {
-                    // Convert blob to base64 and send
-                    const base64Audio = await this.blobToBase64(event.data);
-                    this.sendAudioChunk(base64Audio);
+            // Create audio source from microphone
+            const source = this.audioContext.createMediaStreamSource(this.micStream);
+            
+            // Create ScriptProcessorNode for raw PCM capture (4096 buffer size = ~170ms at 24kHz)
+            this.audioProcessor = this.audioContext.createScriptProcessor(4096, 1, 1);
+            
+            this.audioProcessor.onaudioprocess = (e) => {
+                if (!this.isConnected) return;
+                
+                // Get raw Float32 PCM samples
+                const inputData = e.inputBuffer.getChannelData(0);
+                
+                // Convert Float32 to Int16 (PCM16)
+                const pcm16 = new Int16Array(inputData.length);
+                for (let i = 0; i < inputData.length; i++) {
+                    // Clamp and convert to 16-bit integer
+                    const s = Math.max(-1, Math.min(1, inputData[i]));
+                    pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
                 }
+                
+                // Convert to base64 and send
+                const base64Audio = this.arrayBufferToBase64(pcm16.buffer);
+                this.sendAudioChunk(base64Audio);
             };
 
-            // Start recording with chunks every 100ms for low latency
-            this.mediaRecorder.start(100);
+            // Connect audio pipeline
+            source.connect(this.audioProcessor);
+            this.audioProcessor.connect(this.audioContext.destination);
             
             if (this.onStatusChange) {
                 this.onStatusChange('recording');
             }
 
-            console.log('🎤 Recording started');
+            console.log('🎤 Recording started (PCM16 24kHz)');
             return true;
         } catch (error) {
             console.error('Failed to start recording:', error);
@@ -165,24 +183,42 @@ class RealtimeClient {
      * Stop recording
      */
     stopRecording() {
-        if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-            this.mediaRecorder.stop();
-            
+        if (this.audioProcessor) {
+            // Disconnect and cleanup audio pipeline
+            this.audioProcessor.disconnect();
+            this.audioProcessor = null;
+        }
+        
+        if (this.micStream) {
             // Stop all audio tracks
-            const tracks = this.mediaRecorder.stream.getAudioTracks();
-            tracks.forEach(track => track.stop());
+            this.micStream.getTracks().forEach(track => track.stop());
+            this.micStream = null;
+        }
 
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
             // Commit the audio buffer to trigger response
             this.ws.send(JSON.stringify({
                 type: 'input_audio_buffer.commit'
             }));
-
-            if (this.onStatusChange) {
-                this.onStatusChange('processing');
-            }
-
-            console.log('🛑 Recording stopped, waiting for response...');
         }
+
+        if (this.onStatusChange) {
+            this.onStatusChange('processing');
+        }
+
+        console.log('🛑 Recording stopped, waiting for response...');
+    }
+
+    /**
+     * Convert ArrayBuffer to base64
+     */
+    arrayBufferToBase64(buffer) {
+        let binary = '';
+        const bytes = new Uint8Array(buffer);
+        for (let i = 0; i < bytes.byteLength; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary);
     }
 
     /**
