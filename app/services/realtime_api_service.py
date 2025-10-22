@@ -130,7 +130,7 @@ Communication style:
             # Connect to OpenAI Realtime API
             self.openai_ws = await websockets.connect(
                 f"{self.REALTIME_API_URL}?model={self.MODEL}",
-                extra_headers=headers,
+                additional_headers=headers,
                 ping_interval=20,
                 ping_timeout=10
             )
