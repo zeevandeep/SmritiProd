@@ -592,7 +592,7 @@
     <script src="/static/js/secureFetch.js"></script>
     
     <!-- OpenAI Realtime API Client (for conversation mode only) -->
-    <script src="/static/js/realtime-client.js?v=debug-audio"></script>
+    <script src="/static/js/realtime-client.js?v=mode-tracking"></script>
 
     <script>
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
@@ -720,6 +720,7 @@
                 // Realtime API client (for conversation mode only)
                 this.realtimeClient = null;
                 this.useRealtimeAPI = false;  // Flag to switch between Whisper and Realtime API
+                this.activeRecordingMode = null;  // Track current session mode: 'realtime' or 'whisper'
                 
                 // Initialize
                 this.initializeEventListeners();
@@ -779,11 +780,13 @@
                     // Check if we should use Realtime API (conversation mode only)
                     if (this.useRealtimeAPI && this.realtimeClient && !window.modeManager.isJournalMode()) {
                         console.log('🚀 Using Realtime API for instant voice responses');
+                        this.activeRecordingMode = 'realtime';
                         return await this.startRealtimeVoiceSession();
                     }
                     
                     // Otherwise use traditional Whisper pipeline
                     console.log('📝 Using Whisper transcription (journal mode or fallback)');
+                    this.activeRecordingMode = 'whisper';
                     
                     // Request microphone permission
                     this.mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -849,16 +852,20 @@
             stopVoiceSession() {
                 console.log('Stopping voice session...');
                 
-                // Stop Realtime API if active
-                if (this.useRealtimeAPI && this.realtimeClient) {
+                // Stop Realtime API if this session was using it
+                if (this.activeRecordingMode === 'realtime' && this.realtimeClient) {
                     this.realtimeClient.stopRecording();
                     console.log('🛑 Realtime API recording stopped');
                 }
                 
-                // Stop recording if active
-                if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+                // Stop Whisper recording if this session was using it
+                if (this.activeRecordingMode === 'whisper' && this.mediaRecorder && this.mediaRecorder.state === 'recording') {
                     this.mediaRecorder.stop();
+                    console.log('🛑 Whisper recording stopped');
                 }
+                
+                // Clear the active mode
+                this.activeRecordingMode = null;
                 
                 // Stop voice detection
                 if (this.vadCheckInterval) {
@@ -1667,20 +1674,30 @@
                         };
                     }
                     
+                    // Disable mic button while connecting
+                    this.app.micBtn.disabled = true;
+                    this.app.micBtn.title = 'Connecting to Realtime API...';
+                    
                     // Connect to Realtime API
                     const connected = await this.app.realtimeClient.initialize(this.app.conversationId);
                     
                     if (connected) {
                         console.log('✅ Realtime API ready - low latency mode enabled');
                         this.app.useRealtimeAPI = true;
+                        this.app.micBtn.disabled = false;
+                        this.app.micBtn.title = 'Voice input (instant responses)';
                     } else {
                         console.warn('⚠️ Realtime API connection failed - falling back to Whisper mode');
                         this.app.useRealtimeAPI = false;
+                        this.app.micBtn.disabled = false;
+                        this.app.micBtn.title = 'Voice input (Whisper transcription)';
                     }
                     
                 } catch (error) {
                     console.error('Failed to initialize Realtime API:', error);
                     this.app.useRealtimeAPI = false;
+                    this.app.micBtn.disabled = false;
+                    this.app.micBtn.title = 'Voice input (Whisper transcription)';
                 }
             }
             
