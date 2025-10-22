@@ -1,13 +1,18 @@
 """
-Gunicorn configuration optimized for audio transcription processing.
+Gunicorn configuration with Uvicorn ASGI workers.
+
+This enables:
+- WebSocket support for OpenAI Realtime API (~320ms latency)
+- Single worker to fix scheduler duplication and cache consistency
+- ASGI support while keeping Gunicorn workflow compatibility
 """
 
 # Server socket
 bind = "0.0.0.0:5000"
 
 # Worker processes
-workers = 3  # Multiple workers to prevent deadlock with background threads
-worker_class = "sync"
+workers = 1  # Single worker to prevent scheduler duplication and cache inconsistency
+worker_class = "uvicorn.workers.UvicornWorker"  # ASGI worker (supports WebSockets)
 
 # Timeout settings for batch processing and audio transcription
 timeout = 720  # 12 minutes for batch processing and audio transcription
