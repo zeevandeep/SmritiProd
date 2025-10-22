@@ -592,7 +592,7 @@
     <script src="/static/js/secureFetch.js"></script>
     
     <!-- OpenAI Realtime API Client (for conversation mode only) -->
-    <script src="/static/js/realtime-client.js?v=mode-tracking"></script>
+    <script src="/static/js/realtime-client.js?v=debug-callbacks"></script>
 
     <script>
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
@@ -1728,16 +1728,21 @@
             }
             
             handleRealtimeTranscript(text, role, isStreaming) {
+                console.log('📋 handleRealtimeTranscript called:', { text, role, isStreaming });
+                
                 if (role === 'user') {
                     // User's speech transcription
+                    console.log('➡️ Adding user message to UI:', text);
                     this.app.addMessage(text, 'user');
                 } else if (role === 'assistant') {
                     // AI's response (streaming or complete)
                     if (isStreaming) {
                         // Update streaming message
                         // For now, we'll handle complete responses only
+                        console.log('➡️ Streaming assistant message (skipping for now):', text);
                     } else {
                         // Complete response
+                        console.log('➡️ Adding assistant message to UI:', text);
                         this.app.addMessage(text, 'assistant');
                     }
                 }
