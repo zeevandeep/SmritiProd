@@ -125,6 +125,7 @@ async def realtime_voice_websocket(
 
 async def handle_client_messages(websocket: WebSocket, service: RealtimeAPIService):
     """Handle messages from client and forward to OpenAI."""
+    audio_chunk_count = 0
     try:
         while True:
             # Receive message from client
@@ -136,6 +137,9 @@ async def handle_client_messages(websocket: WebSocket, service: RealtimeAPIServi
             if event_type == "input_audio":
                 audio_data = data.get("audio")
                 if audio_data:
+                    audio_chunk_count += 1
+                    if audio_chunk_count % 10 == 0:
+                        logger.info(f"📡 Received {audio_chunk_count} audio chunks from client ({len(audio_data)} bytes each)")
                     await service.forward_audio_to_openai(audio_data)
             
             # Handle conversation control events

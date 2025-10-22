@@ -144,6 +144,7 @@ class RealtimeClient {
             // Create ScriptProcessorNode for raw PCM capture (4096 buffer size = ~170ms at 24kHz)
             this.audioProcessor = this.audioContext.createScriptProcessor(4096, 1, 1);
             
+            let chunkCount = 0;
             this.audioProcessor.onaudioprocess = (e) => {
                 if (!this.isConnected) return;
                 
@@ -161,6 +162,12 @@ class RealtimeClient {
                 // Convert to base64 and send
                 const base64Audio = this.arrayBufferToBase64(pcm16.buffer);
                 this.sendAudioChunk(base64Audio);
+                
+                // Log every 10th chunk (about once per second)
+                chunkCount++;
+                if (chunkCount % 10 === 0) {
+                    console.log(`📡 Sent ${chunkCount} audio chunks (${base64Audio.length} bytes each)`);
+                }
             };
 
             // Connect audio pipeline
@@ -242,7 +249,7 @@ class RealtimeClient {
     sendAudioChunk(base64Audio) {
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify({
-                type: 'input_audio_buffer.append',
+                type: 'input_audio',
                 audio: base64Audio
             }));
         }
