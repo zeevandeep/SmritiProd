@@ -191,6 +191,23 @@ Communication style:
         elif event_type in ["response.audio_transcript.delta", "response.audio.done", "session.created", "session.updated"]:
             await self.send_to_client(event)
         
+        # Log VAD events to debug server-side turn detection
+        elif event_type == "input_audio_buffer.speech_started":
+            logger.info("🎙️ Server VAD detected speech start")
+            await self.send_to_client(event)
+        
+        elif event_type == "input_audio_buffer.speech_stopped":
+            logger.info("🔇 Server VAD detected speech stop - will auto-respond after silence")
+            await self.send_to_client(event)
+        
+        elif event_type == "input_audio_buffer.committed":
+            logger.info("✅ Audio buffer committed - response will be generated")
+            await self.send_to_client(event)
+        
+        elif event_type == "response.created":
+            logger.info("🤖 AI response generation started")
+            await self.send_to_client(event)
+        
         # Log errors
         elif event_type == "error":
             logger.error(f"OpenAI Realtime API error: {event}")
