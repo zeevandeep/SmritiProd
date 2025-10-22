@@ -242,7 +242,7 @@ class RealtimeClient {
     sendAudioChunk(base64Audio) {
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify({
-                type: 'input_audio',
+                type: 'input_audio_buffer.append',
                 audio: base64Audio
             }));
         }
