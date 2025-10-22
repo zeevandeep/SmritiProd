@@ -204,9 +204,15 @@ class RealtimeClient {
         }
 
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-            // Commit the audio buffer to trigger response
+            // Manual turn control (like ChatGPT):
+            // 1. Commit the audio buffer (finalizes user's speech)
             this.ws.send(JSON.stringify({
                 type: 'input_audio_buffer.commit'
+            }));
+            
+            // 2. Request AI response (required when VAD is disabled)
+            this.ws.send(JSON.stringify({
+                type: 'response.create'
             }));
         }
 

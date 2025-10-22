@@ -51,12 +51,7 @@ class RealtimeAPIService:
             "input_audio_transcription": {
                 "model": "whisper-1"
             },
-            "turn_detection": {
-                "type": "server_vad",  # Server-side voice activity detection
-                "threshold": 0.5,
-                "prefix_padding_ms": 300,
-                "silence_duration_ms": 500
-            },
+            "turn_detection": None,  # DISABLED: Use manual turn control like ChatGPT (push-to-talk)
             "temperature": 0.8,
             "max_response_output_tokens": 4096
         }
