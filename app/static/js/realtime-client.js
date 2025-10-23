@@ -268,7 +268,11 @@ class RealtimeClient {
 
             case 'response.audio.delta':
                 // Received audio chunk from AI - play it
-                await this.playAudioDelta(data.delta);
+                if (data.audio) {
+                    await this.playAudioDelta(data.audio);
+                } else {
+                    console.error('❌ No audio data in response.audio.delta:', data);
+                }
                 break;
 
             case 'response.audio.done':
