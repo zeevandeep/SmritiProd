@@ -18,6 +18,12 @@ class RealtimeClient {
         this.audioProcessor = null;  // For PCM16 audio capture
         this.micStream = null;  // Microphone stream
         this.nextPlayTime = 0;  // Scheduled audio playback time
+        
+        // Response queueing for proper display order
+        this.waitingForUserTranscript = false;  // Wait for user transcript before showing AI response
+        this.queuedAudioDeltas = [];  // Audio deltas to play after user transcript
+        this.queuedTextDeltas = [];  // Text deltas to display after user transcript
+        this.queueTimeoutId = null;  // Timeout to release queue if transcription never arrives
     }
 
     /**
@@ -263,13 +269,32 @@ class RealtimeClient {
             case 'response.created':
                 // AI started generating a response
                 this.isResponding = true;
-                console.log('🤖 AI response started');
+                // Set flag to wait for user transcription before showing AI response
+                this.waitingForUserTranscript = true;
+                this.queuedAudioDeltas = [];
+                this.queuedTextDeltas = [];
+                
+                // Safety timeout: release queue after 5s if transcription never arrives
+                this.queueTimeoutId = setTimeout(() => {
+                    if (this.waitingForUserTranscript) {
+                        console.warn('⏰ Timeout waiting for user transcription, releasing queue');
+                        this.releaseQueuedResponse();
+                    }
+                }, 5000);
+                
+                console.log('🤖 AI response started (waiting for user transcript)');
                 break;
 
             case 'response.audio.delta':
-                // Received audio chunk from AI - play it
+                // Received audio chunk from AI
                 if (data.delta) {
-                    await this.playAudioDelta(data.delta);
+                    if (this.waitingForUserTranscript) {
+                        // Queue audio until user transcription is displayed
+                        this.queuedAudioDeltas.push(data.delta);
+                    } else {
+                        // Play immediately if user transcript already shown
+                        await this.playAudioDelta(data.delta);
+                    }
                 } else {
                     console.error('❌ No delta in response.audio.delta:', data);
                 }
@@ -278,6 +303,13 @@ class RealtimeClient {
             case 'response.audio.done':
                 console.log('🔊 Audio response complete');
                 this.isResponding = false;
+                
+                // Fallback: if still waiting for user transcript, release now
+                if (this.waitingForUserTranscript) {
+                    console.warn('⚠️ User transcription never arrived, releasing queued response now');
+                    await this.releaseQueuedResponse();
+                }
+                
                 if (this.onStatusChange) {
                     this.onStatusChange('response_complete');
                 }
@@ -287,15 +319,34 @@ class RealtimeClient {
                 // User's speech was transcribed
                 const userTranscript = data.transcript;
                 console.log('📝 User said:', userTranscript);
+                
+                // Display user message first
                 if (this.onTranscript) {
                     this.onTranscript(userTranscript, 'user');
                 }
+                
+                // Now release queued AI response
+                await this.releaseQueuedResponse();
                 break;
 
             case 'response.audio_transcript.delta':
                 // AI's response transcript (streaming)
-                if (this.onTranscript) {
-                    this.onTranscript(data.delta, 'assistant', true);
+                if (this.waitingForUserTranscript) {
+                    // Queue text until user transcription is displayed
+                    this.queuedTextDeltas.push(data.delta);
+                } else {
+                    // Display immediately if user transcript already shown
+                    if (this.onTranscript) {
+                        this.onTranscript(data.delta, 'assistant', true);
+                    }
+                }
+                break;
+
+            case 'response.done':
+                // Final fallback: response fully complete
+                if (this.waitingForUserTranscript) {
+                    console.warn('⚠️ Response complete but user transcription never arrived, releasing queue');
+                    await this.releaseQueuedResponse();
                 }
                 break;
 
@@ -389,6 +440,38 @@ class RealtimeClient {
         source.onended = () => {
             this.playNextInQueue();
         };
+    }
+
+    /**
+     * Release queued AI response after user transcription is displayed
+     */
+    async releaseQueuedResponse() {
+        console.log(`📤 Releasing queued response: ${this.queuedAudioDeltas.length} audio chunks, ${this.queuedTextDeltas.length} text deltas`);
+        
+        // Clear the waiting flag
+        this.waitingForUserTranscript = false;
+        
+        // Clear safety timeout
+        if (this.queueTimeoutId) {
+            clearTimeout(this.queueTimeoutId);
+            this.queueTimeoutId = null;
+        }
+        
+        // Play all queued audio deltas
+        for (const audioDelta of this.queuedAudioDeltas) {
+            await this.playAudioDelta(audioDelta);
+        }
+        
+        // Display all queued text deltas
+        for (const textDelta of this.queuedTextDeltas) {
+            if (this.onTranscript) {
+                this.onTranscript(textDelta, 'assistant', true);
+            }
+        }
+        
+        // Clear queues
+        this.queuedAudioDeltas = [];
+        this.queuedTextDeltas = [];
     }
 
     /**

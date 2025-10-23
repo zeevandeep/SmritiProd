@@ -78,6 +78,16 @@ class RealtimeAPIService:
                 )
                 memory_context = memory_context_str if memory_context_str else ""
                 conversation_history = conv_history if conv_history else []
+                
+                # Debug logging
+                logger.info(f"[REALTIME CONTEXT] Memory context length: {len(memory_context)} chars")
+                logger.info(f"[REALTIME CONTEXT] Conversation history messages: {len(conversation_history)}")
+                if memory_context:
+                    logger.info(f"[REALTIME CONTEXT] Memory preview: {memory_context[:200]}...")
+                if conversation_history:
+                    logger.info(f"[REALTIME CONTEXT] Recent messages: {[msg.get('role') for msg in conversation_history[-3:]]}")
+            else:
+                logger.warning("[REALTIME CONTEXT] No conversation_id - no context loaded")
             
             return {
                 "memory_context": memory_context,
@@ -108,6 +118,7 @@ Communication style:
         # Add memory context if available
         if context.get("memory_context"):
             base_instructions += f"\n\nRELEVANT MEMORIES AND PAST INSIGHTS:\n{context['memory_context']}"
+            logger.info(f"[REALTIME INSTRUCTIONS] Added {len(context['memory_context'])} chars of memory context")
         
         # Add conversation history context if available
         if context.get("conversation_history") and len(context["conversation_history"]) > 0:
@@ -116,6 +127,9 @@ Communication style:
                 for msg in context["conversation_history"][-5:]  # Last 5 messages
             ])
             base_instructions += f"\n\nRECENT CONVERSATION:\n{history_summary}"
+            logger.info(f"[REALTIME INSTRUCTIONS] Added {len(context['conversation_history'])} conversation messages")
+        
+        logger.info(f"[REALTIME INSTRUCTIONS] Total instruction length: {len(base_instructions)} chars")
         
         return base_instructions
     

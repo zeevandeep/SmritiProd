@@ -592,7 +592,7 @@
     <script src="/static/js/secureFetch.js"></script>
     
     <!-- OpenAI Realtime API Client (for conversation mode only) -->
-    <script src="/static/js/realtime-client.js?v=fix-delta-field"></script>
+    <script src="/static/js/realtime-client.js?v=queue-timeout"></script>
 
     <script>
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
@@ -864,7 +864,7 @@
                 if (this.activeRecordingMode === 'realtime' && this.realtimeClient) {
                     // If AI is currently responding, wait for it to finish
                     if (this.realtimeClient.isResponding) {
-                        console.log('⏳ Waiting for AI response to complete before disconnecting...');
+                        console.log('⏳ Waiting for AI response to complete before stopping...');
                         this.showTypingIndicator('Finishing response...');
                         
                         // Wait for response to complete (max 30 seconds)
@@ -875,11 +875,10 @@
                         }
                     }
                     
-                    // Now disconnect
-                    this.realtimeClient.disconnect();
-                    console.log('🛑 Realtime API conversation ended');
-                    this.realtimeClient = null;
-                    this.useRealtimeAPI = false;
+                    // Stop recording but keep connection alive for instant restart
+                    this.realtimeClient.stopRecording();
+                    console.log('⏸️ Realtime API paused (connection maintained)');
+                    // Keep realtimeClient and useRealtimeAPI so we can resume instantly
                 }
                 
                 // Stop Whisper recording if this session was using it
