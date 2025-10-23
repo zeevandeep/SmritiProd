@@ -595,9 +595,9 @@
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
         class SimpleVAD {
             constructor() {
-                // Fixed thresholds that work for 95% of users (like ChatGPT uses)
+                // Optimized thresholds for faster response time
                 this.voiceThreshold = 0.01;      // RMS threshold for voice detection
-                this.silenceTimeout = 1500;     // 1.5 seconds of silence = end turn
+                this.silenceTimeout = 800;      // 0.8 seconds of silence = end turn (optimized for speed)
                 this.minSpeechDuration = 500;   // Minimum 0.5s speech to avoid noise
                 
                 // State tracking
@@ -1049,7 +1049,7 @@
                         const words = data.response.split(' ');
                         let displayedText = '';
                         
-                        // Progressive display with forced repaints
+                        // Progressive display with forced repaints (optimized for speed)
                         for (let i = 0; i < words.length; i++) {
                             displayedText += (i > 0 ? ' ' : '') + words[i];
                             
@@ -1058,8 +1058,8 @@
                                 requestAnimationFrame(() => {
                                     this.updateStreamingMessage(messageElement, displayedText);
                                     
-                                    // Delay before next word for natural reading pace (150-200ms)
-                                    const delay = Math.random() * 50 + 150;
+                                    // Minimal delay for smooth visual effect without slowing down response
+                                    const delay = Math.random() * 10 + 20; // 20-30ms instead of 150-200ms
                                     setTimeout(resolve, delay);
                                 });
                             });
@@ -1160,10 +1160,10 @@
             
             async playOpenAITTS(text) {
                 try {
-                    console.log('TTS: Starting audio generation...');
+                    console.log('TTS: Starting chunked audio generation for lower latency...');
                     
-                    // Use streaming endpoint for lower latency
-                    const response = await fetch('/api/v1/audio/text-to-speech/', {
+                    // Use chunked endpoint for progressive playback
+                    const response = await fetch('/api/v1/audio/text-to-speech/chunked/', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1178,11 +1178,75 @@
                         throw new Error(`TTS request failed: ${response.status}`);
                     }
                     
-                    // Get audio blob from streaming response
-                    const audioBlob = await response.blob();
-                    console.log(`TTS: Audio ready (${(audioBlob.size / 1024).toFixed(1)}KB)`);
+                    const data = await response.json();
+                    const chunks = data.chunks;
                     
-                    // Create URL and play
+                    console.log(`TTS: Received ${chunks.length} sentence chunks, starting progressive playback...`);
+                    
+                    // Play chunks sequentially for smooth playback
+                    for (let i = 0; i < chunks.length; i++) {
+                        const chunk = chunks[i];
+                        
+                        // Convert base64 to blob
+                        const binaryString = atob(chunk.audio);
+                        const bytes = new Uint8Array(binaryString.length);
+                        for (let j = 0; j < binaryString.length; j++) {
+                            bytes[j] = binaryString.charCodeAt(j);
+                        }
+                        const audioBlob = new Blob([bytes], { type: 'audio/mpeg' });
+                        const audioUrl = URL.createObjectURL(audioBlob);
+                        
+                        // Play this chunk and wait for it to complete
+                        await new Promise((resolve, reject) => {
+                            const audio = new Audio(audioUrl);
+                            this.currentAudio = audio;
+                            
+                            audio.onended = () => {
+                                URL.revokeObjectURL(audioUrl);
+                                this.currentAudio = null;
+                                resolve();
+                            };
+                            
+                            audio.onerror = (error) => {
+                                URL.revokeObjectURL(audioUrl);
+                                this.currentAudio = null;
+                                reject(error);
+                            };
+                            
+                            audio.play().catch(reject);
+                        });
+                    }
+                    
+                    console.log('TTS: All chunks played successfully');
+                    
+                } catch (error) {
+                    console.error('OpenAI TTS error:', error);
+                    // Fallback to non-chunked if chunked fails
+                    console.log('Falling back to non-chunked TTS...');
+                    await this.playOpenAITTSFallback(text);
+                }
+            }
+            
+            async playOpenAITTSFallback(text) {
+                try {
+                    const response = await fetch('/api/v1/audio/text-to-speech/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            voice: 'nova'
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`TTS fallback request failed: ${response.status}`);
+                    }
+                    
+                    const audioBlob = await response.blob();
+                    console.log(`TTS fallback: Audio ready (${(audioBlob.size / 1024).toFixed(1)}KB)`);
+                    
                     const audioUrl = URL.createObjectURL(audioBlob);
                     
                     await new Promise((resolve, reject) => {
@@ -1192,7 +1256,6 @@
                         audio.onended = () => {
                             URL.revokeObjectURL(audioUrl);
                             this.currentAudio = null;
-                            console.log('TTS playback completed');
                             resolve();
                         };
                         
@@ -1204,9 +1267,8 @@
                         
                         audio.play().catch(reject);
                     });
-                    
                 } catch (error) {
-                    console.error('OpenAI TTS error:', error);
+                    console.error('TTS fallback error:', error);
                     throw error;
                 }
             }
