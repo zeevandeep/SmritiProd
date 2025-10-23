@@ -1,12 +1,14 @@
 """
 Main entry point for the unified Smriti FastAPI application.
-
-Exports the FastAPI app directly for ASGI servers (Uvicorn workers).
-No WSGI adapter needed since we use Gunicorn with UvicornWorker.
 """
-from app.main import app
+from asgi_adapter import WsgiAdapter
+from app.main import app as fastapi_app
+
+# Create WSGI adapter for gunicorn compatibility
+# Gunicorn uses WSGI worker, FastAPI is ASGI, so we need an adapter
+app = WsgiAdapter(fastapi_app)
 
 if __name__ == "__main__":
     import uvicorn
-    # When running directly, use Uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=5000)
+    # When running directly, use the FastAPI app without adapter
+    uvicorn.run(fastapi_app, host="0.0.0.0", port=5000)

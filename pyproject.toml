@@ -36,5 +36,4 @@ dependencies = [
     "scikit-learn>=1.7.1",
     "apscheduler>=3.11.0",
     "firebase-admin>=7.1.0",
-    "websockets>=15.0.1",
 ]
