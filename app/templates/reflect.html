@@ -592,7 +592,7 @@
     <script src="/static/js/secureFetch.js"></script>
     
     <!-- OpenAI Realtime API Client (for conversation mode only) -->
-    <script src="/static/js/realtime-client.js?v=queue-timeout"></script>
+    <script src="/static/js/realtime-client.js?v=fix-memory"></script>
 
     <script>
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
@@ -1780,14 +1780,7 @@
                     if (isStreaming) {
                         // Streaming response - accumulate and display in real-time
                         if (!this.app.realtimeStreamingMessage) {
-                            // First chunk of AI response - create placeholder for user message now
-                            // (OpenAI sends user transcription AFTER response starts)
-                            if (!this.app.realtimePendingUserMessage) {
-                                this.app.realtimePendingUserMessage = this.app.addStreamingMessage('user');
-                                this.app.updateStreamingMessage(this.app.realtimePendingUserMessage, 'Listening...');
-                            }
-                            
-                            // Create the AI message element
+                            // Create the AI message element for streaming
                             this.app.realtimeStreamingMessage = this.app.addStreamingMessage('assistant');
                             this.app.realtimeStreamingText = '';
                         }

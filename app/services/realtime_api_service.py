@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.services.ask_smriti_service import AskSmritiService
+from app.repositories.memory_anchor_repository import get_memory_anchors_by_user
 
 logger = logging.getLogger(__name__)
 
@@ -66,12 +67,11 @@ class RealtimeAPIService:
     async def _get_conversation_context(self) -> Dict[str, Any]:
         """Get memory anchors and conversation history for context."""
         try:
-            # Get memory context using the fast method
             memory_context = ""
             conversation_history = []
             
             if self.conversation_id:
-                # Get cached memory context and conversation history
+                # Get cached memory context and conversation history for existing conversation
                 memory_context_str, conv_history = await asyncio.to_thread(
                     self.ask_smriti_service._get_memory_context_fast,
                     self.conversation_id
@@ -87,7 +87,29 @@ class RealtimeAPIService:
                 if conversation_history:
                     logger.info(f"[REALTIME CONTEXT] Recent messages: {[msg.get('role') for msg in conversation_history[-3:]]}")
             else:
-                logger.warning("[REALTIME CONTEXT] No conversation_id - no context loaded")
+                # No conversation_id yet - load user's memory anchors and entities
+                logger.info("[REALTIME CONTEXT] No conversation_id - loading user memory context")
+                
+                # Get user's memory anchors
+                memory_anchors = await asyncio.to_thread(
+                    get_memory_anchors_by_user,
+                    self.db,
+                    self.user_id
+                )
+                
+                # Build memory context
+                if memory_anchors:
+                    memory_context = await asyncio.to_thread(
+                        self.ask_smriti_service._build_memory_context,
+                        memory_anchors
+                    )
+                    logger.info(f"[REALTIME CONTEXT] Loaded {len(memory_anchors)} memory anchors for user")
+                    logger.info(f"[REALTIME CONTEXT] Built memory context length: {len(memory_context)} chars")
+                    if memory_context:
+                        logger.info(f"[REALTIME CONTEXT] Memory preview: {memory_context[:200]}...")
+                else:
+                    logger.info("[REALTIME CONTEXT] No memory anchors found for user")
+                    memory_context = ""
             
             return {
                 "memory_context": memory_context,
