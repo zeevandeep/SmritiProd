@@ -45,7 +45,7 @@ class RealtimeAPIService:
         session_config = {
             "model": self.MODEL,
             "modalities": ["text", "audio"],
-            "voice": "nova",  # nova matches the TTS voice users prefer
+            "voice": "shimmer",  # shimmer is warm and natural (nova not available in Realtime API)
             "instructions": self._build_system_instructions(context),
             "input_audio_format": "pcm16",  # 16-bit PCM audio
             "output_audio_format": "pcm16",
