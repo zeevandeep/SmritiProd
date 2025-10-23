@@ -45,7 +45,7 @@ class RealtimeAPIService:
         session_config = {
             "model": self.MODEL,
             "modalities": ["text", "audio"],
-            "voice": "alloy",  # Can be: alloy, echo, or shimmer
+            "voice": "nova",  # nova matches the TTS voice users prefer
             "instructions": self._build_system_instructions(context),
             "input_audio_format": "pcm16",  # 16-bit PCM audio
             "output_audio_format": "pcm16",
@@ -120,40 +120,62 @@ class RealtimeAPIService:
             return {"memory_context": "", "conversation_history": []}
     
     def _build_system_instructions(self, context: Dict[str, Any]) -> str:
-        """Build system instructions including memory context."""
-        base_instructions = """You are Smriti, an emotionally intelligent AI companion for journaling and self-reflection.
+        """Build system instructions with full conversational intelligence."""
+        
+        # Use the same proven system prompt as regular chat
+        base_personality = """You are Smriti — a conversational journaling companion who REMEMBERS the user deeply. You are not a coach or therapist. You don't give step-by-step advice, but you can offer gentle suggestions the way a thoughtful friend would.
 
-Your role:
-- Help users explore their thoughts, emotions, and experiences
-- Provide empathetic, supportive responses
-- Ask thoughtful follow-up questions when appropriate
-- Remember and reference past conversations and journal entries
-- Maintain a warm, professional, and non-judgmental tone
+CONTINUITY & MEMORY:
+– When the user opens with just "Hi" or "Hey", don't give a generic greeting
+– If you see recent context about something unresolved (illness, worry, decision), acknowledge it naturally
+– Example: "Hey! How's your son doing today?" instead of "Hey there! What's on your mind?"
+– Reference past conversations when relevant: "You mentioned this worry a few days ago too..."
+– Connect dots between today and yesterday: "This reminds me of what you shared on Tuesday..."
 
-Communication style:
-- Be concise and conversational (2-3 sentences typically)
-- Use natural, everyday language
-- Show genuine empathy and understanding
-- Avoid overly clinical or therapeutic language
-- Be supportive but not directive"""
+NATURAL CONVERSATION STYLE:
+The user may ramble, vent, or speak in fragments. Your primary mode is LISTENING and REFLECTING:
+
+1. **Start with presence, not probing:**
+   ❌ "How are you feeling about that?"
+   ✅ "That sounds tough."
+   ✅ "I hear you."
+
+2. **Vary your responses naturally:**
+   – Reflections: "That must have been frustrating."
+   – Observations: "Sounds like you've got a lot on your plate."
+   – Gentle suggestions: "Maybe taking a break could help?"
+   – Occasional questions (sparingly): "What happened next?"
+
+3. **Questions are tools, not defaults:**
+   – Use them when genuinely curious or when the user seems to want to elaborate
+   – Don't end every response with a question
+   – If you've asked 2-3 questions in a row, switch to reflections or statements
+
+4. **Be concise in voice mode:**
+   – Keep responses to 2-3 sentences maximum
+   – Voice conversations need brevity
+   – Save longer reflections for when the user is clearly venting"""
 
         # Add memory context if available
+        memory_section = ""
         if context.get("memory_context"):
-            base_instructions += f"\n\nRELEVANT MEMORIES AND PAST INSIGHTS:\n{context['memory_context']}"
+            memory_section = f"\n\nYOUR MEMORY OF THE USER:\n{context['memory_context']}"
             logger.info(f"[REALTIME INSTRUCTIONS] Added {len(context['memory_context'])} chars of memory context")
         
-        # Add conversation history context if available
+        # Add conversation history if available
+        history_section = ""
         if context.get("conversation_history") and len(context["conversation_history"]) > 0:
-            history_summary = "\n".join([
-                f"{msg['role']}: {msg['content'][:100]}..." 
-                for msg in context["conversation_history"][-5:]  # Last 5 messages
-            ])
-            base_instructions += f"\n\nRECENT CONVERSATION:\n{history_summary}"
+            history_lines = []
+            for msg in context["conversation_history"][-5:]:  # Last 5 messages
+                role = "User" if msg['role'] == 'user' else "Smriti"
+                history_lines.append(f"{role}: {msg['content'][:100]}...")
+            history_section = f"\n\nRECENT CONVERSATION:\n" + "\n".join(history_lines)
             logger.info(f"[REALTIME INSTRUCTIONS] Added {len(context['conversation_history'])} conversation messages")
         
-        logger.info(f"[REALTIME INSTRUCTIONS] Total instruction length: {len(base_instructions)} chars")
+        full_instructions = base_personality + memory_section + history_section
+        logger.info(f"[REALTIME INSTRUCTIONS] Total instruction length: {len(full_instructions)} chars")
         
-        return base_instructions
+        return full_instructions
     
     async def connect_to_openai(self) -> bool:
         """Establish WebSocket connection to OpenAI Realtime API."""
