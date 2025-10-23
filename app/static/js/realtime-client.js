@@ -350,9 +350,15 @@ class RealtimeClient {
 
             case 'response.done':
                 // Final fallback: response fully complete
+                // Give transcription 1 more second to arrive before fallback
                 if (this.waitingForUserTranscript) {
-                    console.warn('⚠️ Response complete but user transcription never arrived, releasing queue');
-                    await this.releaseQueuedResponse();
+                    console.log('⏳ Response done, waiting 1s for user transcription...');
+                    setTimeout(async () => {
+                        if (this.waitingForUserTranscript) {
+                            console.warn('⚠️ User transcription still not arrived after response.done, releasing queue');
+                            await this.releaseQueuedResponse();
+                        }
+                    }, 1000);
                 }
                 break;
 
