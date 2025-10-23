@@ -304,10 +304,16 @@ class RealtimeClient {
                 console.log('🔊 Audio response complete');
                 this.isResponding = false;
                 
-                // Fallback: if still waiting for user transcript, release now
+                // Give transcription 1 more second to arrive before fallback
+                // (Transcription often arrives 500-800ms after audio completes)
                 if (this.waitingForUserTranscript) {
-                    console.warn('⚠️ User transcription never arrived, releasing queued response now');
-                    await this.releaseQueuedResponse();
+                    console.log('⏳ Waiting 1s for user transcription to arrive...');
+                    setTimeout(async () => {
+                        if (this.waitingForUserTranscript) {
+                            console.warn('⚠️ User transcription still not arrived after 1s, releasing queued response');
+                            await this.releaseQueuedResponse();
+                        }
+                    }, 1000);
                 }
                 
                 if (this.onStatusChange) {
