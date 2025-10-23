@@ -12,6 +12,7 @@ class RealtimeClient {
         this.isPlaying = false;
         this.conversationId = null;
         this.isConnected = false;
+        this.isResponding = false;  // Track if AI is generating a response
         this.onStatusChange = null;  // Callback for status updates
         this.onTranscript = null;  // Callback for transcript updates
         this.audioProcessor = null;  // For PCM16 audio capture
@@ -259,6 +260,12 @@ class RealtimeClient {
                 }
                 break;
 
+            case 'response.created':
+                // AI started generating a response
+                this.isResponding = true;
+                console.log('🤖 AI response started');
+                break;
+
             case 'response.audio.delta':
                 // Received audio chunk from AI - play it
                 await this.playAudioDelta(data.delta);
@@ -266,6 +273,7 @@ class RealtimeClient {
 
             case 'response.audio.done':
                 console.log('🔊 Audio response complete');
+                this.isResponding = false;
                 if (this.onStatusChange) {
                     this.onStatusChange('response_complete');
                 }

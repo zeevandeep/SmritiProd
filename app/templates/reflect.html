@@ -592,7 +592,7 @@
     <script src="/static/js/secureFetch.js"></script>
     
     <!-- OpenAI Realtime API Client (for conversation mode only) -->
-    <script src="/static/js/realtime-client.js?v=continuous-conversation"></script>
+    <script src="/static/js/realtime-client.js?v=graceful-disconnect"></script>
 
     <script>
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
@@ -857,12 +857,25 @@
                 }
             }
             
-            stopVoiceSession() {
+            async stopVoiceSession() {
                 console.log('Stopping voice session...');
                 
                 // Stop Realtime API if this session was using it
                 if (this.activeRecordingMode === 'realtime' && this.realtimeClient) {
-                    // Disconnect entire Realtime session (ends conversation)
+                    // If AI is currently responding, wait for it to finish
+                    if (this.realtimeClient.isResponding) {
+                        console.log('⏳ Waiting for AI response to complete before disconnecting...');
+                        this.showTypingIndicator('Finishing response...');
+                        
+                        // Wait for response to complete (max 30 seconds)
+                        const maxWait = 30000;
+                        const startTime = Date.now();
+                        while (this.realtimeClient.isResponding && (Date.now() - startTime) < maxWait) {
+                            await new Promise(resolve => setTimeout(resolve, 100));
+                        }
+                    }
+                    
+                    // Now disconnect
                     this.realtimeClient.disconnect();
                     console.log('🛑 Realtime API conversation ended');
                     this.realtimeClient = null;
