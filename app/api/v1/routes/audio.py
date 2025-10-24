@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from uuid import UUID
 from pydantic import BaseModel
 import re
+import json
+import base64
 
 from app.utils.audio_utils import transcribe_audio
 from app.db.database import get_db
@@ -304,4 +306,95 @@ async def text_to_speech_chunked(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Text-to-speech chunking failed: {str(e)}"
+        )
+
+
+@router.post("/text-to-speech/stream/")
+async def text_to_speech_stream(
+    request: Request,
+    tts_request: TTSRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Stream text-to-speech audio chunks progressively using Server-Sent Events.
+    Each sentence is generated and sent immediately for instant playback.
+    
+    Args:
+        tts_request: Request containing text and optional voice selection.
+        
+    Returns:
+        StreamingResponse: SSE stream of audio chunks as they're generated.
+        
+    Raises:
+        HTTPException: If TTS generation fails.
+    """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        current_user_id = get_current_user_id_from_audio_request(request)
+        logger.info(f"Streaming TTS request from user {current_user_id}")
+        
+        def generate_audio_stream():
+            """Generate SSE stream of audio chunks."""
+            try:
+                # Split text into sentences
+                sentences = re.split(r'(?<=[.!?])\s+', tts_request.text)
+                sentences = [s.strip() for s in sentences if s.strip()]
+                
+                logger.info(f"Streaming {len(sentences)} sentences for TTS")
+                
+                # Send metadata first
+                yield f"data: {json.dumps({'type': 'metadata', 'total_sentences': len(sentences)})}\n\n"
+                
+                # Generate and stream each sentence immediately
+                for i, sentence in enumerate(sentences):
+                    logger.info(f"Generating TTS chunk {i+1}/{len(sentences)}: '{sentence[:50]}...'")
+                    
+                    # Generate TTS for this sentence
+                    response = client.audio.speech.create(
+                        model="tts-1",
+                        voice=tts_request.voice,
+                        input=sentence,
+                        response_format="mp3"
+                    )
+                    
+                    # Convert to base64 and stream immediately
+                    audio_data = b"".join(response.iter_bytes())
+                    audio_base64 = base64.b64encode(audio_data).decode('utf-8')
+                    
+                    chunk_data = {
+                        "type": "chunk",
+                        "index": i,
+                        "sentence": sentence,
+                        "audio": audio_base64
+                    }
+                    
+                    yield f"data: {json.dumps(chunk_data)}\n\n"
+                    logger.info(f"Streamed chunk {i+1}/{len(sentences)}")
+                
+                # Send completion signal
+                yield f"data: {json.dumps({'type': 'done'})}\n\n"
+                logger.info(f"TTS streaming completed for user {current_user_id}")
+                
+            except Exception as e:
+                logger.error(f"Streaming TTS error: {e}", exc_info=True)
+                error_data = {"type": "error", "message": str(e)}
+                yield f"data: {json.dumps(error_data)}\n\n"
+        
+        return StreamingResponse(
+            generate_audio_stream(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+                "Connection": "keep-alive"
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"TTS streaming setup error: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Text-to-speech streaming failed: {str(e)}"
         )
