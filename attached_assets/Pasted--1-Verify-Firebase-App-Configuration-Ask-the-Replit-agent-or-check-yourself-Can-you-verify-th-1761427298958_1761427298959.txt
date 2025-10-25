@@ -1,0 +1,67 @@
+🔍 1. Verify Firebase App Configuration
+
+Ask the Replit agent or check yourself:
+
+“Can you verify that my frontend is using the correct Firebase configuration for smriti-f32d7 and that the app is deployed on a domain whitelisted in Firebase console?”
+
+Then confirm in the Firebase Console → Project Settings → General → Your Apps (Web):
+
+✅ authDomain should match your domain (smriti-f32d7.firebaseapp.com — not the Replit domain).
+
+✅ storageBucket should be "smriti-f32d7.appspot.com" (not .firebasestorage.app — that’s a typo).
+
+✅ Add the deployed PWA domain (https://smriti-unnati.replit.app) to the Authorized domains list in Authentication > Settings > Authorized Domains.
+
+⚙️ 2. Check Environment & Build Configuration
+
+In Replit:
+
+Open Secrets (lock icon) → confirm that no Firebase credentials are missing or overwritten.
+
+In Replit .replit file, confirm that:
+
+run = "npm run dev"   # or your actual start command
+
+
+Make sure vite.config.js or next.config.js has correct base path if applicable.
+
+🌐 3. Diagnose Network / CORS
+
+From the Replit web preview:
+
+Open DevTools → Console & Network tabs.
+
+Reload the app.
+
+Check if you see:
+
+auth/network-request-failed
+
+CORS or unauthorized domain errors
+
+any failed requests to firebaseapp.com or googleapis.com
+
+If yes, copy the exact error message and we can pinpoint which Firebase service is failing (Auth / Firestore / Storage).
+
+🧱 4. Test Initialization
+
+In the Replit shell or console, temporarily add this right after initializeApp(firebaseConfig):
+
+console.log("Firebase initialized:", app.name);
+
+
+Then run your app → if it prints fine, Firebase SDK is loading.
+If it throws or doesn’t print, something’s blocking SDK import (like Replit sandbox or incorrect build).
+
+🧩 5. If Using Firestore or Auth
+
+Check that you’ve imported and initialized properly:
+
+import { getAuth } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
+
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+
+If these fail, the problem is likely domain authorization or CORS.
