@@ -23,6 +23,7 @@ from app.models.models import Session as JournalSession
 from app.services.entity_extraction_service import EntityExtractionService
 from app.services.user_entity_service import UserEntityService
 from app.services.processing_status_service import ProcessingStatusService
+from app.services.notification_service import NotificationService
 from app.utils.api_auth import get_current_user_from_jwt
 
 router = APIRouter()
@@ -233,6 +234,34 @@ def batch_extract_entities(
                         f"{result['sessions_processed']} sessions, "
                         f"{result['entities_saved']} new entities"
                     )
+                    
+                    # Send push notification if new entities need review
+                    if result['entities_saved'] > 0:
+                        try:
+                            # Get current pending count for this user
+                            entity_service = UserEntityService(db)
+                            pending_count = entity_service.get_pending_count(user_id)
+                            
+                            if pending_count > 0:
+                                # Send notification
+                                notification_service = NotificationService(db)
+                                notif_result = notification_service.send_entity_review_notification(
+                                    user_id, 
+                                    pending_count
+                                )
+                                
+                                if notif_result.get('success'):
+                                    logger.info(
+                                        f"Entity review notification sent to user {user_id}: "
+                                        f"{pending_count} pending entities"
+                                    )
+                                else:
+                                    logger.warning(
+                                        f"Failed to send entity review notification to user {user_id}: "
+                                        f"{notif_result.get('error', 'Unknown error')}"
+                                    )
+                        except Exception as notif_error:
+                            logger.error(f"Error sending notification to user {user_id}: {notif_error}")
                     
             except Exception as e:
                 error_msg = f"Failed to process user {user_id}: {str(e)}"
