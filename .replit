@@ -37,9 +37,5 @@ externalPort = 80
 localPort = 38985
 externalPort = 3000
 
-[[ports]]
-localPort = 39033
-externalPort = 3001
-
 [agent]
 integrations = ["python_openai:1.0.0"]
