@@ -858,12 +858,6 @@
                         this.analyser.getFloatTimeDomainData(this.audioDataArray);
                         const result = this.vad.processFrame(this.audioDataArray);
                         
-                        // Debug: Log RMS level every 2 seconds to verify microphone is working
-                        if (!this.lastVADLog || Date.now() - this.lastVADLog > 2000) {
-                            console.log(`VAD check: RMS=${this.vad.lastRMS.toFixed(4)}, threshold=${this.vad.voiceThreshold}, state=${this.state}`);
-                            this.lastVADLog = Date.now();
-                        }
-                        
                         if (result === 'SPEECH_START' && this.state === 'LISTENING') {
                             this.startRecording();
                         }
@@ -1166,10 +1160,10 @@
             
             async playOpenAITTS(text) {
                 try {
-                    console.log('TTS: Starting audio generation...');
+                    console.log('TTS: Starting streaming audio generation for instant playback...');
                     
-                    // Use non-streaming endpoint for simplicity and reliability
-                    const response = await fetch('/api/v1/audio/text-to-speech/', {
+                    // Use streaming endpoint with EventSource for real-time chunks
+                    const response = await fetch('/api/v1/audio/text-to-speech/stream/', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1181,37 +1175,102 @@
                     });
                     
                     if (!response.ok) {
-                        throw new Error(`TTS request failed: ${response.status}`);
+                        throw new Error(`TTS streaming request failed: ${response.status}`);
                     }
                     
-                    const audioBlob = await response.blob();
-                    console.log(`TTS: Audio ready (${(audioBlob.size / 1024).toFixed(1)}KB), playing...`);
+                    // Read SSE stream
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+                    const audioQueue = [];
+                    let totalChunks = 0;
+                    let receivedChunks = 0;
+                    let streamingComplete = false;
                     
-                    const audioUrl = URL.createObjectURL(audioBlob);
+                    // Start queue player in parallel
+                    const queuePlayer = this.playAudioQueue(audioQueue, () => streamingComplete);
                     
-                    await new Promise((resolve, reject) => {
-                        const audio = new Audio(audioUrl);
-                        this.currentAudio = audio;
+                    // Read stream and populate queue
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
                         
-                        audio.onended = () => {
-                            URL.revokeObjectURL(audioUrl);
-                            this.currentAudio = null;
-                            console.log('TTS playback completed');
-                            resolve();
-                        };
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop(); // Keep incomplete line in buffer
                         
-                        audio.onerror = (error) => {
-                            URL.revokeObjectURL(audioUrl);
-                            this.currentAudio = null;
-                            reject(error);
-                        };
-                        
-                        audio.play().catch(reject);
-                    });
+                        for (const line of lines) {
+                            if (line.startsWith('data: ')) {
+                                const data = JSON.parse(line.slice(6));
+                                
+                                if (data.type === 'metadata') {
+                                    totalChunks = data.total_sentences;
+                                    console.log(`TTS: Streaming ${totalChunks} sentences...`);
+                                } else if (data.type === 'chunk') {
+                                    receivedChunks++;
+                                    console.log(`TTS: Received chunk ${receivedChunks}/${totalChunks}, queuing for playback...`);
+                                    
+                                    // Convert base64 to blob and add to queue
+                                    const binaryString = atob(data.audio);
+                                    const bytes = new Uint8Array(binaryString.length);
+                                    for (let j = 0; j < binaryString.length; j++) {
+                                        bytes[j] = binaryString.charCodeAt(j);
+                                    }
+                                    const audioBlob = new Blob([bytes], { type: 'audio/mpeg' });
+                                    const audioUrl = URL.createObjectURL(audioBlob);
+                                    audioQueue.push(audioUrl);
+                                } else if (data.type === 'done') {
+                                    console.log('TTS: All chunks received');
+                                    streamingComplete = true;
+                                } else if (data.type === 'error') {
+                                    throw new Error(data.message);
+                                }
+                            }
+                        }
+                    }
+                    
+                    streamingComplete = true;
+                    
+                    // Wait for queue to finish playing
+                    await queuePlayer;
+                    
+                    console.log('TTS: Streaming playback completed');
                     
                 } catch (error) {
-                    console.error('TTS error:', error);
-                    throw error;
+                    console.error('Streaming TTS error:', error);
+                    console.log('Falling back to non-streaming TTS...');
+                    await this.playOpenAITTSFallback(text);
+                }
+            }
+            
+            async playAudioQueue(queue, isComplete) {
+                // Play audio chunks sequentially from queue as they arrive
+                while (!isComplete() || queue.length > 0) {
+                    if (queue.length > 0 && !this.currentAudio) {
+                        const audioUrl = queue.shift();
+                        
+                        await new Promise((resolve, reject) => {
+                            const audio = new Audio(audioUrl);
+                            this.currentAudio = audio;
+                            
+                            audio.onended = () => {
+                                URL.revokeObjectURL(audioUrl);
+                                this.currentAudio = null;
+                                resolve();
+                            };
+                            
+                            audio.onerror = (error) => {
+                                URL.revokeObjectURL(audioUrl);
+                                this.currentAudio = null;
+                                reject(error);
+                            };
+                            
+                            audio.play().catch(reject);
+                        });
+                    } else {
+                        // Wait a bit before checking queue again
+                        await new Promise(resolve => setTimeout(resolve, 50));
+                    }
                 }
             }
             
