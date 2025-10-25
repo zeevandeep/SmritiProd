@@ -98,19 +98,16 @@ class FirebaseNotificationManager {
             console.log('🔔 Importing getToken from Firebase...');
             const { getToken } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging.js');
             
-            console.log('🔔 Registering service worker...');
-            // Register service worker
+            console.log('🔔 Registering Firebase service worker...');
+            // Register Firebase service worker at root (required by FCM)
             let swRegistration;
             try {
-                swRegistration = await navigator.serviceWorker.register('/static/sw.js', {
-                    scope: '/'
-                });
-                console.log('✅ Service worker registered:', swRegistration);
+                swRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+                console.log('✅ Firebase service worker registered:', swRegistration);
                 
-                // Wait a bit for service worker to activate
-                await new Promise(resolve => setTimeout(resolve, 1000));
-                
-                console.log('🔔 Service worker state:', swRegistration.installing?.state, swRegistration.waiting?.state, swRegistration.active?.state);
+                // Wait for service worker to be ready
+                await navigator.serviceWorker.ready;
+                console.log('✅ Service worker is ready');
             } catch (swError) {
                 console.error('❌ Service worker registration failed:', swError.message, swError);
                 throw swError;

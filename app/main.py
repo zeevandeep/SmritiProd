@@ -112,6 +112,18 @@ app.add_middleware(
 # Mount static files
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
+# Serve Firebase Service Worker from root (required by FCM)
+from fastapi.responses import FileResponse
+
+@app.get("/firebase-messaging-sw.js")
+async def serve_firebase_sw():
+    """Serve Firebase Cloud Messaging service worker from root."""
+    return FileResponse(
+        "firebase-messaging-sw.js",
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/"}
+    )
+
 # Setup templates
 templates = Jinja2Templates(directory="app/templates")
 
