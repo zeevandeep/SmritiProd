@@ -4,6 +4,7 @@ Firebase Cloud Messaging Notification Service
 Handles push notification delivery for:
 - Weekly insights generation
 - Self-care nudges creation
+- Entity review reminders
 """
 import logging
 import os
@@ -293,4 +294,80 @@ class NotificationService:
             }
         except Exception as e:
             logger.error(f"Failed to send self-care nudge notification: {e}")
+            return {"success": False, "error": str(e)}
+    
+    def send_entity_review_notification(self, user_id: UUID, entity_count: int) -> Dict[str, Any]:
+        """
+        Send push notification for new pending entity reviews.
+        
+        Args:
+            user_id: User's UUID
+            entity_count: Number of new entities to review
+            
+        Returns:
+            Dict with success status and details
+        """
+        if not NotificationService._initialized:
+            return {"success": False, "error": "Firebase not initialized"}
+        
+        tokens = self.get_user_tokens(user_id)
+        
+        if not tokens:
+            logger.info(f"No FCM tokens found for user {user_id}")
+            return {"success": False, "error": "No tokens registered"}
+        
+        try:
+            # Build notification body based on count
+            if entity_count == 1:
+                body = "Help Smriti understand who matters to you"
+            else:
+                body = f"{entity_count} new mentions need your guidance"
+            
+            # Build notification message
+            message = messaging.MulticastMessage(
+                notification=messaging.Notification(
+                    title="🔍 New mention found!",
+                    body=body
+                ),
+                data={
+                    "type": "entity_review",
+                    "entity_count": str(entity_count),
+                    "click_action": "/review-entities"
+                },
+                tokens=tokens,
+                android=messaging.AndroidConfig(
+                    priority="high",
+                    notification=messaging.AndroidNotification(
+                        icon="notification_icon",
+                        color="#6366f1"
+                    )
+                ),
+                webpush=messaging.WebpushConfig(
+                    notification=messaging.WebpushNotification(
+                        icon="/static/icon-192.png"
+                    )
+                )
+            )
+            
+            # Send the message (use send_each_for_multicast for firebase_admin)
+            batch_response = messaging.send_each_for_multicast(message)
+            
+            logger.info(f"Entity review notification sent to {batch_response.success_count}/{len(tokens)} devices")
+            
+            # Handle failed tokens
+            if batch_response.failure_count > 0:
+                failed_tokens = [tokens[idx] for idx, resp in enumerate(batch_response.responses) if not resp.success]
+                logger.warning(f"Failed to send to {len(failed_tokens)} tokens")
+                
+                # Deactivate invalid tokens
+                for token in failed_tokens:
+                    self.deactivate_token(token)
+            
+            return {
+                "success": True,
+                "sent_count": batch_response.success_count,
+                "failed_count": batch_response.failure_count
+            }
+        except Exception as e:
+            logger.error(f"Failed to send entity review notification: {e}")
             return {"success": False, "error": str(e)}
