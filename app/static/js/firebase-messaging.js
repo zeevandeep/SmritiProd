@@ -80,8 +80,12 @@ class FirebaseNotificationManager {
         }
 
         try {
+            // Log current permission state BEFORE requesting
+            console.log('🔔 Current permission state:', Notification.permission);
+            
             // Request notification permission
             const permission = await Notification.requestPermission();
+            console.log('🔔 Permission after request:', permission);
             
             if (permission !== 'granted') {
                 console.log('❌ Notification permission denied');
@@ -192,6 +196,10 @@ class FirebaseNotificationManager {
      */
     async setupPushNotifications() {
         try {
+            // Clear old localStorage flag to force fresh setup
+            localStorage.removeItem('fcm_token_registered');
+            console.log('🔔 Starting fresh push notification setup');
+            
             // Check if already registered
             const alreadyRegistered = localStorage.getItem('fcm_token_registered');
             if (alreadyRegistered && this.currentToken) {
