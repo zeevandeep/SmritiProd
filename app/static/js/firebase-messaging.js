@@ -98,7 +98,18 @@ class FirebaseNotificationManager {
             console.log('🔔 Importing getToken from Firebase...');
             const { getToken } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging.js');
             
-            console.log('🔔 Waiting for service worker...');
+            console.log('🔔 Registering service worker...');
+            // Register service worker if not already registered
+            let swRegistration = await navigator.serviceWorker.getRegistration('/static/sw.js');
+            if (!swRegistration) {
+                console.log('🔔 Service worker not found, registering...');
+                swRegistration = await navigator.serviceWorker.register('/static/sw.js');
+                console.log('✅ Service worker registered');
+            } else {
+                console.log('✅ Service worker already registered');
+            }
+            
+            console.log('🔔 Waiting for service worker to activate...');
             
             // Add timeout for service worker ready
             const swReadyPromise = navigator.serviceWorker.ready;
@@ -106,7 +117,11 @@ class FirebaseNotificationManager {
                 setTimeout(() => reject(new Error('Service worker timeout after 10s')), 10000)
             );
             
-            const swRegistration = await Promise.race([swReadyPromise, timeoutPromise]);
+            const swRegistration = await Promise.race([swReadyPromise, timeoutPromise])
+                .catch(err => {
+                    console.error('❌ Service worker ready failed:', err.message);
+                    throw err;
+                });
             console.log('🔔 Service worker ready:', swRegistration);
             
             console.log('🔔 Calling getToken with VAPID key:', vapidKey.substring(0, 20) + '...');
