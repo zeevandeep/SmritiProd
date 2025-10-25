@@ -212,6 +212,37 @@ class FirebaseNotificationManager {
     }
 
     /**
+     * Enable notifications (for settings page)
+     * Returns {success: boolean, message: string}
+     */
+    async enableNotifications() {
+        try {
+            // Initialize Firebase
+            const initialized = await this.initialize();
+            if (!initialized) {
+                return { success: false, message: 'Failed to initialize Firebase' };
+            }
+
+            // Get token (this will request permission)
+            const token = await this.requestPermissionAndGetToken();
+            if (!token) {
+                return { success: false, message: 'Permission denied or failed to get token' };
+            }
+
+            // Register with backend
+            const registered = await this.registerTokenWithBackend(token);
+            if (!registered) {
+                return { success: false, message: 'Failed to register token with server' };
+            }
+
+            return { success: true, message: 'Notifications enabled successfully' };
+        } catch (error) {
+            console.error('❌ Error enabling notifications:', error);
+            return { success: false, message: error.message || 'Unknown error occurred' };
+        }
+    }
+
+    /**
      * Deactivate push notifications
      */
     async deactivatePushNotifications() {

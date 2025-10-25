@@ -2,7 +2,45 @@
 
 Complete guide to enable Firebase Cloud Messaging push notifications for Weekly Insights and Self-Care Nudges in Smriti.
 
-## 📋 Prerequisites
+## 👤 For Users: How to Enable Notifications
+
+### What You'll Receive
+- **Weekly Insights**: Every Sunday at 12 PM GMT, get a notification when your personalized weekly insights are ready
+- **Self-Care Nudges**: Receive notifications when new self-care recommendations are generated based on your journal entries
+
+### How to Enable Notifications
+
+1. **Go to Settings**
+   - Open the Smriti app
+   - Tap the menu icon (☰) in the top right
+   - Select "⚙️ Settings"
+
+2. **Enable Push Notifications**
+   - Scroll to the "Notifications" section
+   - Click the "Enable Notifications" button
+   - When prompted by your browser, click "Allow"
+
+3. **Verify Status**
+   - Once enabled, you'll see a green "Enabled" badge
+   - The status text will confirm you'll receive notifications
+
+### Troubleshooting
+
+**"Notifications are blocked" message?**
+If you see this message, your browser has blocked notifications. To fix:
+
+1. Click the lock icon (🔒) in your browser's address bar
+2. Find "Notifications" in the permissions list
+3. Change it from "Block" to "Allow"
+4. Refresh the page
+5. Click "Enable Notifications" again
+
+**On Android App:**
+Notifications are automatically enabled when you install the app. Make sure to allow notification permissions when prompted.
+
+---
+
+## 📋 For Developers: Prerequisites
 
 - ✅ Firebase project created (`smriti-f32d7`)
 - ✅ Android app registered (`com.smriti.app`)

@@ -285,23 +285,42 @@
                     <h5 class="mb-0">Notifications</h5>
                 </div>
 
-                <div class="setting-item">
-                    <div class="setting-info">
-                        <h6>Daily Journal Reminders</h6>
-                        <small>Get reminded to journal daily (Coming Soon)</small>
+                <div id="notification-status-container">
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h6>Push Notifications</h6>
+                            <small id="notification-status-text">Checking status...</small>
+                        </div>
+                        <span id="notification-status-badge" class="badge bg-secondary">Loading...</span>
                     </div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="dailyReminders" disabled>
-                    </div>
-                </div>
 
-                <div class="setting-item">
-                    <div class="setting-info">
-                        <h6>New Reflection Alerts</h6>
-                        <small>Notify when new insights are available (Coming Soon)</small>
+                    <div class="alert alert-info" style="margin: 15px 0; font-size: 14px;">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Get notified when:</strong>
+                        <ul style="margin: 10px 0 0 0; padding-left: 20px;">
+                            <li>Weekly insights are generated (Sundays at 12 PM GMT)</li>
+                            <li>New self-care nudges are ready for you</li>
+                        </ul>
                     </div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="reflectionAlerts" disabled>
+
+                    <div id="notification-enable-container" style="display: none;">
+                        <button type="button" class="btn btn-primary w-100" id="enable-notifications-btn">
+                            <i class="bi bi-bell-fill me-2"></i>Enable Notifications
+                        </button>
+                    </div>
+
+                    <div id="notification-disabled-message" style="display: none;" class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <strong>Notifications are blocked</strong>
+                        <p style="margin: 10px 0 0 0; font-size: 13px;">
+                            Your browser has blocked notifications. To enable them:
+                        </p>
+                        <ol style="margin: 5px 0 0 20px; padding-left: 0; font-size: 13px;">
+                            <li>Click the lock icon <i class="bi bi-lock-fill"></i> in your browser's address bar</li>
+                            <li>Find "Notifications" in the permissions list</li>
+                            <li>Change it from "Block" to "Allow"</li>
+                            <li>Refresh this page</li>
+                        </ol>
                     </div>
                 </div>
             </div>
@@ -394,6 +413,80 @@
                 document.querySelector('form').submit();
             }
         }
+
+        // Check notification permission status
+        async function checkNotificationStatus() {
+            const statusText = document.getElementById('notification-status-text');
+            const statusBadge = document.getElementById('notification-status-badge');
+            const enableContainer = document.getElementById('notification-enable-container');
+            const disabledMessage = document.getElementById('notification-disabled-message');
+
+            // Reset visibility
+            enableContainer.style.display = 'none';
+            disabledMessage.style.display = 'none';
+
+            if (!('Notification' in window)) {
+                statusText.textContent = 'Not supported on this browser';
+                statusBadge.textContent = 'Not Available';
+                statusBadge.className = 'badge bg-secondary';
+                return;
+            }
+
+            const permission = Notification.permission;
+            
+            if (permission === 'granted') {
+                statusText.textContent = 'You will receive notifications for weekly insights and self-care nudges';
+                statusBadge.textContent = 'Enabled';
+                statusBadge.className = 'badge bg-success';
+                // Hide both button and blocked message
+            } else if (permission === 'denied') {
+                statusText.textContent = 'Notifications are blocked by your browser';
+                statusBadge.textContent = 'Blocked';
+                statusBadge.className = 'badge bg-danger';
+                // Show blocked instructions
+                disabledMessage.style.display = 'block';
+            } else {
+                statusText.textContent = 'Enable notifications to receive weekly insights and self-care nudges';
+                statusBadge.textContent = 'Not Enabled';
+                statusBadge.className = 'badge bg-warning';
+                // Show enable button
+                enableContainer.style.display = 'block';
+            }
+        }
+
+        // Enable notifications
+        document.addEventListener('DOMContentLoaded', function() {
+            checkNotificationStatus();
+
+            const enableBtn = document.getElementById('enable-notifications-btn');
+            if (enableBtn) {
+                enableBtn.addEventListener('click', async function() {
+                    try {
+                        // Use the global Firebase messaging instance
+                        if (!window.firebaseNotifications) {
+                            alert('Firebase messaging is not initialized. Please refresh the page and try again.');
+                            return;
+                        }
+                        
+                        const result = await window.firebaseNotifications.enableNotifications();
+                        
+                        // Always refresh status after attempt
+                        checkNotificationStatus();
+                        
+                        if (result.success) {
+                            alert('✅ Notifications enabled successfully! You will now receive weekly insights and self-care nudges.');
+                        } else {
+                            alert('Failed to enable notifications: ' + result.message);
+                        }
+                    } catch (error) {
+                        console.error('Error enabling notifications:', error);
+                        // Still refresh status even on error
+                        checkNotificationStatus();
+                        alert('Failed to enable notifications. Please try again.');
+                    }
+                });
+            }
+        });
     </script>
 
     <!-- Firebase Cloud Messaging for Push Notifications -->
