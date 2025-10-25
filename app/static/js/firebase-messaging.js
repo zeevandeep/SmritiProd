@@ -99,30 +99,16 @@ class FirebaseNotificationManager {
             const { getToken } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging.js');
             
             console.log('🔔 Registering service worker...');
-            // Register service worker if not already registered
-            let swRegistration = await navigator.serviceWorker.getRegistration('/static/sw.js');
-            if (!swRegistration) {
-                console.log('🔔 Service worker not found, registering...');
-                swRegistration = await navigator.serviceWorker.register('/static/sw.js');
-                console.log('✅ Service worker registered');
-            } else {
-                console.log('✅ Service worker already registered');
-            }
+            // Register service worker
+            const swRegistration = await navigator.serviceWorker.register('/static/sw.js', {
+                scope: '/'
+            });
+            console.log('✅ Service worker registered:', swRegistration);
             
-            console.log('🔔 Waiting for service worker to activate...');
+            // Wait a bit for service worker to activate
+            await new Promise(resolve => setTimeout(resolve, 1000));
             
-            // Add timeout for service worker ready
-            const swReadyPromise = navigator.serviceWorker.ready;
-            const timeoutPromise = new Promise((_, reject) => 
-                setTimeout(() => reject(new Error('Service worker timeout after 10s')), 10000)
-            );
-            
-            swRegistration = await Promise.race([swReadyPromise, timeoutPromise])
-                .catch(err => {
-                    console.error('❌ Service worker ready failed:', err.message);
-                    throw err;
-                });
-            console.log('🔔 Service worker ready:', swRegistration);
+            console.log('🔔 Service worker state:', swRegistration.installing?.state, swRegistration.waiting?.state, swRegistration.active?.state);
             
             console.log('🔔 Calling getToken with VAPID key:', vapidKey.substring(0, 20) + '...');
             const token = await getToken(this.messaging, { 
