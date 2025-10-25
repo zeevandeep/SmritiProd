@@ -117,7 +117,7 @@ class FirebaseNotificationManager {
                 setTimeout(() => reject(new Error('Service worker timeout after 10s')), 10000)
             );
             
-            const swRegistration = await Promise.race([swReadyPromise, timeoutPromise])
+            swRegistration = await Promise.race([swReadyPromise, timeoutPromise])
                 .catch(err => {
                     console.error('❌ Service worker ready failed:', err.message);
                     throw err;
