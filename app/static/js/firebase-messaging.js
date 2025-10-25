@@ -99,7 +99,14 @@ class FirebaseNotificationManager {
             const { getToken } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging.js');
             
             console.log('🔔 Waiting for service worker...');
-            const swRegistration = await navigator.serviceWorker.ready;
+            
+            // Add timeout for service worker ready
+            const swReadyPromise = navigator.serviceWorker.ready;
+            const timeoutPromise = new Promise((_, reject) => 
+                setTimeout(() => reject(new Error('Service worker timeout after 10s')), 10000)
+            );
+            
+            const swRegistration = await Promise.race([swReadyPromise, timeoutPromise]);
             console.log('🔔 Service worker ready:', swRegistration);
             
             console.log('🔔 Calling getToken with VAPID key:', vapidKey.substring(0, 20) + '...');
