@@ -28,6 +28,50 @@ class FCMTokenResponse(BaseModel):
     message: str
 
 
+class NotificationStatusResponse(BaseModel):
+    """Response model for notification status check."""
+    has_active_token: bool
+    device_count: int = 0
+
+
+@router.get("/status", response_model=NotificationStatusResponse)
+def get_notification_status(
+    db: Session = Depends(get_db),
+    current_user_id: str = Depends(get_current_user_from_jwt)
+):
+    """
+    Check if the current user has active FCM tokens registered.
+    
+    Args:
+        db: Database session
+        current_user_id: Authenticated user ID from JWT
+        
+    Returns:
+        Status indicating if user has active tokens and device count
+    """
+    try:
+        user_id = UUID(current_user_id)
+        service = NotificationService(db)
+        
+        # Get active tokens for this user
+        from app.models.models import UserFCMToken
+        active_tokens = db.query(UserFCMToken).filter(
+            UserFCMToken.user_id == user_id,
+            UserFCMToken.is_active == True
+        ).all()
+        
+        return NotificationStatusResponse(
+            has_active_token=len(active_tokens) > 0,
+            device_count=len(active_tokens)
+        )
+    except Exception as e:
+        # Return safe default on error
+        return NotificationStatusResponse(
+            has_active_token=False,
+            device_count=0
+        )
+
+
 @router.post("/register-token", response_model=FCMTokenResponse)
 def register_fcm_token(
     token_request: FCMTokenRequest,
