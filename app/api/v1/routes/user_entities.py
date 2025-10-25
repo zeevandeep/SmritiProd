@@ -235,16 +235,16 @@ def batch_extract_entities(
                         f"{result['entities_saved']} new entities"
                     )
                     
-                    # Send push notification if new entities need review
-                    if result['entities_saved'] > 0:
-                        try:
-                            # Get current pending count for this user
+                    # Send appropriate push notification based on extraction results
+                    try:
+                        notification_service = NotificationService(db)
+                        
+                        if result['entities_saved'] > 0:
+                            # New entities found → Send entity review notification
                             entity_service = UserEntityService(db)
                             pending_count = entity_service.get_pending_count(user_id)
                             
                             if pending_count > 0:
-                                # Send notification
-                                notification_service = NotificationService(db)
                                 notif_result = notification_service.send_entity_review_notification(
                                     user_id, 
                                     pending_count
@@ -260,8 +260,20 @@ def batch_extract_entities(
                                         f"Failed to send entity review notification to user {user_id}: "
                                         f"{notif_result.get('error', 'Unknown error')}"
                                     )
-                        except Exception as notif_error:
-                            logger.error(f"Error sending notification to user {user_id}: {notif_error}")
+                        else:
+                            # No new entities found → Send journal reminder
+                            notif_result = notification_service.send_journal_reminder_notification(user_id)
+                            
+                            if notif_result.get('success'):
+                                logger.info(f"Journal reminder notification sent to user {user_id}")
+                            else:
+                                logger.warning(
+                                    f"Failed to send journal reminder notification to user {user_id}: "
+                                    f"{notif_result.get('error', 'Unknown error')}"
+                                )
+                                
+                    except Exception as notif_error:
+                        logger.error(f"Error sending notification to user {user_id}: {notif_error}")
                     
             except Exception as e:
                 error_msg = f"Failed to process user {user_id}: {str(e)}"
