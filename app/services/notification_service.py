@@ -5,6 +5,7 @@ Handles push notification delivery for:
 - Weekly insights generation
 - Self-care nudges creation
 - Entity review reminders
+- Journal reminders
 """
 import logging
 import os
@@ -370,4 +371,72 @@ class NotificationService:
             }
         except Exception as e:
             logger.error(f"Failed to send entity review notification: {e}")
+            return {"success": False, "error": str(e)}
+    
+    def send_journal_reminder_notification(self, user_id: UUID) -> Dict[str, Any]:
+        """
+        Send push notification to remind user to journal.
+        
+        Args:
+            user_id: User's UUID
+            
+        Returns:
+            Dict with success status and details
+        """
+        if not NotificationService._initialized:
+            return {"success": False, "error": "Firebase not initialized"}
+        
+        tokens = self.get_user_tokens(user_id)
+        
+        if not tokens:
+            logger.info(f"No FCM tokens found for user {user_id}")
+            return {"success": False, "error": "No tokens registered"}
+        
+        try:
+            # Build notification message
+            message = messaging.MulticastMessage(
+                notification=messaging.Notification(
+                    title="✨ Share your thoughts with Smriti",
+                    body="Take a moment to reflect on your day"
+                ),
+                data={
+                    "type": "journal_reminder",
+                    "click_action": "/reflect"
+                },
+                tokens=tokens,
+                android=messaging.AndroidConfig(
+                    priority="high",
+                    notification=messaging.AndroidNotification(
+                        icon="notification_icon",
+                        color="#6366f1"
+                    )
+                ),
+                webpush=messaging.WebpushConfig(
+                    notification=messaging.WebpushNotification(
+                        icon="/static/icon-192.png"
+                    )
+                )
+            )
+            
+            # Send the message (use send_each_for_multicast for firebase_admin)
+            batch_response = messaging.send_each_for_multicast(message)
+            
+            logger.info(f"Journal reminder notification sent to {batch_response.success_count}/{len(tokens)} devices")
+            
+            # Handle failed tokens
+            if batch_response.failure_count > 0:
+                failed_tokens = [tokens[idx] for idx, resp in enumerate(batch_response.responses) if not resp.success]
+                logger.warning(f"Failed to send to {len(failed_tokens)} tokens")
+                
+                # Deactivate invalid tokens
+                for token in failed_tokens:
+                    self.deactivate_token(token)
+            
+            return {
+                "success": True,
+                "sent_count": batch_response.success_count,
+                "failed_count": batch_response.failure_count
+            }
+        except Exception as e:
+            logger.error(f"Failed to send journal reminder notification: {e}")
             return {"success": False, "error": str(e)}
