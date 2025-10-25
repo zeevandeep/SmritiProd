@@ -304,7 +304,7 @@
                     </div>
 
                     <div id="notification-enable-container" style="display: none;">
-                        <button type="button" class="btn btn-primary w-100" id="enable-notifications-btn">
+                        <button type="button" class="btn btn-primary w-100" id="enable-notifications-btn" onclick="console.log('🔔 DIRECT onclick fired!');">
                             <i class="bi bi-bell-fill me-2"></i>Enable Notifications
                         </button>
                     </div>
@@ -489,7 +489,14 @@
             
             if (enableBtn) {
                 console.log('🔔 Attaching click handler to enable button');
-                enableBtn.addEventListener('click', async function() {
+                
+                // Test immediate click
+                enableBtn.onclick = async function(e) {
+                    console.log('🔔🔔🔔 ONCLICK HANDLER FIRED!', e);
+                };
+                
+                enableBtn.addEventListener('click', async function(e) {
+                    console.log('🔔🔔🔔 ADDEVENTLISTENER HANDLER FIRED!', e);
                     try {
                         console.log('🔔 Enable notifications button clicked');
                         
