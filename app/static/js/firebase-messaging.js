@@ -100,21 +100,34 @@ class FirebaseNotificationManager {
             
             console.log('🔔 Registering service worker...');
             // Register service worker
-            const swRegistration = await navigator.serviceWorker.register('/static/sw.js', {
-                scope: '/'
-            });
-            console.log('✅ Service worker registered:', swRegistration);
-            
-            // Wait a bit for service worker to activate
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            console.log('🔔 Service worker state:', swRegistration.installing?.state, swRegistration.waiting?.state, swRegistration.active?.state);
+            let swRegistration;
+            try {
+                swRegistration = await navigator.serviceWorker.register('/static/sw.js', {
+                    scope: '/'
+                });
+                console.log('✅ Service worker registered:', swRegistration);
+                
+                // Wait a bit for service worker to activate
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                console.log('🔔 Service worker state:', swRegistration.installing?.state, swRegistration.waiting?.state, swRegistration.active?.state);
+            } catch (swError) {
+                console.error('❌ Service worker registration failed:', swError.message, swError);
+                throw swError;
+            }
             
             console.log('🔔 Calling getToken with VAPID key:', vapidKey.substring(0, 20) + '...');
-            const token = await getToken(this.messaging, { 
-                vapidKey: vapidKey,
-                serviceWorkerRegistration: swRegistration
-            });
+            let token;
+            try {
+                token = await getToken(this.messaging, { 
+                    vapidKey: vapidKey,
+                    serviceWorkerRegistration: swRegistration
+                });
+                console.log('✅ getToken call completed');
+            } catch (tokenError) {
+                console.error('❌ getToken failed:', tokenError.message, tokenError.code, tokenError);
+                throw tokenError;
+            }
 
             if (token) {
                 console.log('📱 FCM token obtained:', token.substring(0, 20) + '...');
@@ -125,7 +138,7 @@ class FirebaseNotificationManager {
                 return null;
             }
         } catch (error) {
-            console.error('❌ Error getting permission/token:', error);
+            console.error('❌ Error getting permission/token:', error.message, error.code, error);
             return null;
         }
     }
