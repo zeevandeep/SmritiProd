@@ -197,22 +197,19 @@ class NotificationService:
                 ),
                 webpush=messaging.WebpushConfig(
                     notification=messaging.WebpushNotification(
-                        icon="/static/images/notification-icon.png"
-                    ),
-                    fcm_options=messaging.WebpushFCMOptions(
-                        link=f"/insights/{insight_id}"
+                        icon="/static/icon-192.png"
                     )
                 )
             )
             
-            # Send the message
-            response = messaging.send_multicast(message)
+            # Send the message (use send_each_for_multicast for firebase_admin)
+            batch_response = messaging.send_each_for_multicast(message)
             
-            logger.info(f"Weekly insight notification sent to {response.success_count}/{len(tokens)} devices")
+            logger.info(f"Weekly insight notification sent to {batch_response.success_count}/{len(tokens)} devices")
             
             # Handle failed tokens
-            if response.failure_count > 0:
-                failed_tokens = [tokens[idx] for idx, resp in enumerate(response.responses) if not resp.success]
+            if batch_response.failure_count > 0:
+                failed_tokens = [tokens[idx] for idx, resp in enumerate(batch_response.responses) if not resp.success]
                 logger.warning(f"Failed to send to {len(failed_tokens)} tokens")
                 
                 # Deactivate invalid tokens
@@ -221,8 +218,8 @@ class NotificationService:
             
             return {
                 "success": True,
-                "sent_count": response.success_count,
-                "failed_count": response.failure_count
+                "sent_count": batch_response.success_count,
+                "failed_count": batch_response.failure_count
             }
         except Exception as e:
             logger.error(f"Failed to send weekly insight notification: {e}")
@@ -270,22 +267,19 @@ class NotificationService:
                 ),
                 webpush=messaging.WebpushConfig(
                     notification=messaging.WebpushNotification(
-                        icon="/static/images/notification-icon.png"
-                    ),
-                    fcm_options=messaging.WebpushFCMOptions(
-                        link=f"/self-care/{nudge_id}"
+                        icon="/static/icon-192.png"
                     )
                 )
             )
             
-            # Send the message
-            response = messaging.send_multicast(message)
+            # Send the message (use send_each_for_multicast for firebase_admin)
+            batch_response = messaging.send_each_for_multicast(message)
             
-            logger.info(f"Self-care nudge notification sent to {response.success_count}/{len(tokens)} devices")
+            logger.info(f"Self-care nudge notification sent to {batch_response.success_count}/{len(tokens)} devices")
             
             # Handle failed tokens
-            if response.failure_count > 0:
-                failed_tokens = [tokens[idx] for idx, resp in enumerate(response.responses) if not resp.success]
+            if batch_response.failure_count > 0:
+                failed_tokens = [tokens[idx] for idx, resp in enumerate(batch_response.responses) if not resp.success]
                 logger.warning(f"Failed to send to {len(failed_tokens)} tokens")
                 
                 # Deactivate invalid tokens
@@ -294,8 +288,8 @@ class NotificationService:
             
             return {
                 "success": True,
-                "sent_count": response.success_count,
-                "failed_count": response.failure_count
+                "sent_count": batch_response.success_count,
+                "failed_count": batch_response.failure_count
             }
         except Exception as e:
             logger.error(f"Failed to send self-care nudge notification: {e}")
