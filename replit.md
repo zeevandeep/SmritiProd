@@ -30,6 +30,8 @@ Preferred communication style: Simple, everyday language.
 - **Weekly Insights Discovery**: AI-generated weekly insights based on raw conversation and journal data, requiring ≥2 memory anchors per week and processed by OpenAI GPT-4o from full decrypted sessions.
 - **Emotional Momentum Timeline**: Interactive bar chart visualization displaying users' emotional journey over the last 30 days, aggregating memory anchor tags by week to calculate emotion scores.
 - **Self-Care Nudges**: Weekly personalized self-care recommendations generated from 7-day memory anchor data using OpenAI GPT-4o, with dynamic action buttons.
+- **Push Notifications**: Firebase Cloud Messaging integration for web/PWA and Android platforms, delivering notifications for weekly insights (Sundays at 12 PM GMT) and self-care nudges, with comprehensive permission management UI in settings.
+- **Voice Response Optimization**: Streaming text-to-speech with Server-Sent Events for progressive sentence-by-sentence audio playback, reducing perceived latency from ~12s to 4-6s through silence detection tuning (800ms timeout) and minimal text display delay (20-30ms per word).
 
 ### Feature Specifications
 - **Data Processing Pipeline**:
