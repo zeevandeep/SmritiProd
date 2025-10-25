@@ -13,7 +13,7 @@ const firebaseConfig = {
   apiKey: "AIzaSyDjtJ6EY71les9FeS4MoiKVVCVTODJHMRo",
   authDomain: "smriti-f32d7.firebaseapp.com",
   projectId: "smriti-f32d7",
-  storageBucket: "smriti-f32d7.firebasestorage.app",
+  storageBucket: "smriti-f32d7.appspot.com",
   messagingSenderId: "432644041725",
   appId: "1:432644041725:web:23a957c512dcdaeace0794"
 };
