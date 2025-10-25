@@ -480,10 +480,15 @@
 
         // Enable notifications
         document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔔 Settings page DOMContentLoaded fired');
             checkNotificationStatus();
 
             const enableBtn = document.getElementById('enable-notifications-btn');
+            console.log('🔔 Enable button found:', enableBtn);
+            console.log('🔔 window.firebaseNotifications exists:', !!window.firebaseNotifications);
+            
             if (enableBtn) {
+                console.log('🔔 Attaching click handler to enable button');
                 enableBtn.addEventListener('click', async function() {
                     try {
                         console.log('🔔 Enable notifications button clicked');
