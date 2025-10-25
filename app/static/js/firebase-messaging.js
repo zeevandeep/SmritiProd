@@ -136,7 +136,12 @@ class FirebaseNotificationManager {
                 localStorage.setItem('fcm_token_registered', 'true');
                 return true;
             } else {
-                console.error('❌ Failed to register token with backend:', response.status);
+                const errorText = await response.text();
+                console.error('❌ Failed to register token with backend:', {
+                    status: response.status,
+                    statusText: response.statusText,
+                    error: errorText
+                });
                 return false;
             }
         } catch (error) {

@@ -19,7 +19,7 @@ class FCMTokenRequest(BaseModel):
     """Request model for FCM token registration."""
     fcm_token: str = Field(..., description="Firebase Cloud Messaging token")
     device_type: str = Field(default="web", description="Device type: android, ios, or web")
-    device_id: str = Field(default=None, description="Optional unique device identifier")
+    device_id: str | None = Field(default=None, description="Optional unique device identifier")
 
 
 class FCMTokenResponse(BaseModel):

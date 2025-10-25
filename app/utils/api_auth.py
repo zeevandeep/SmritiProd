@@ -11,13 +11,14 @@ from fastapi import Request, HTTPException, status, Depends
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.utils.jwt_utils import verify_access_token
+from app.utils.jwt_utils import verify_access_token, verify_refresh_token
 from app.repositories import user_repository
 
 
 def get_current_user_from_jwt(request: Request, db: Session = Depends(get_db)) -> str:
     """
-    Extract and verify user ID from JWT access token in cookies.
+    Extract and verify user ID from JWT tokens in cookies.
+    Tries access token first, falls back to refresh token if access token is expired.
     
     Args:
         request: FastAPI request object containing cookies
@@ -29,40 +30,34 @@ def get_current_user_from_jwt(request: Request, db: Session = Depends(get_db)) -
     Raises:
         HTTPException: If authentication fails or token is invalid
     """
-    # Get access token from cookies
+    # Try access token first
     access_token = request.cookies.get("smriti_access_token")
     
-    if not access_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required"
-        )
+    if access_token:
+        payload = verify_access_token(access_token)
+        if payload:
+            user_id = payload.get("sub")
+            if user_id:
+                # Verify user exists
+                user = user_repository.get_user(db, user_id=UUID(user_id))
+                if user:
+                    return user_id
     
-    # Verify the access token
-    payload = verify_access_token(access_token)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token"
-        )
+    # Access token invalid/expired, try refresh token
+    refresh_token = request.cookies.get("smriti_refresh_token")
+    if refresh_token:
+        user_id = verify_refresh_token(refresh_token)
+        if user_id:
+            # Verify user exists
+            user = user_repository.get_user(db, user_id=UUID(user_id))
+            if user:
+                return user_id
     
-    # Extract user ID from payload
-    user_id = payload.get("sub")
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token payload"
-        )
-    
-    # Verify user exists in database
-    user = user_repository.get_user(db, user_id=UUID(user_id))
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found"
-        )
-    
-    return user_id
+    # Both tokens failed
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required"
+    )
 
 
 def verify_user_access(user_id: str, current_user_id: str) -> None:
