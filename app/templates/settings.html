@@ -478,27 +478,39 @@
             if (enableBtn) {
                 enableBtn.addEventListener('click', async function() {
                     try {
+                        console.log('🔔 Enable notifications button clicked');
+                        
                         // Use the global Firebase messaging instance
                         if (!window.firebaseNotifications) {
+                            console.error('❌ window.firebaseNotifications not found');
                             alert('Firebase messaging is not initialized. Please refresh the page and try again.');
                             return;
                         }
                         
+                        console.log('🔔 Calling enableNotifications...');
                         const result = await window.firebaseNotifications.enableNotifications();
+                        console.log('🔔 Enable notifications result:', result);
                         
                         // Always refresh status after attempt
-                        checkNotificationStatus();
+                        await checkNotificationStatus();
                         
                         if (result.success) {
                             alert('✅ Notifications enabled successfully! You will now receive weekly insights and self-care nudges.');
                         } else {
+                            console.error('❌ Failed:', result.message);
                             alert('Failed to enable notifications: ' + result.message);
                         }
                     } catch (error) {
-                        console.error('Error enabling notifications:', error);
+                        console.error('❌ Exception enabling notifications:', error);
+                        console.error('Error type:', error.constructor.name);
+                        console.error('Error message:', error.message);
+                        console.error('Error stack:', error.stack);
+                        
                         // Still refresh status even on error
-                        checkNotificationStatus();
-                        alert('Failed to enable notifications. Please try again.');
+                        await checkNotificationStatus();
+                        
+                        // Show detailed error to user
+                        alert('Failed to enable notifications: ' + (error.message || 'Unknown error. Check console for details.'));
                     }
                 });
             }
