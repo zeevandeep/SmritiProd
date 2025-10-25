@@ -95,11 +95,17 @@ class FirebaseNotificationManager {
             console.log('✅ Notification permission granted');
 
             // Get FCM token
+            console.log('🔔 Importing getToken from Firebase...');
             const { getToken } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging.js');
             
+            console.log('🔔 Waiting for service worker...');
+            const swRegistration = await navigator.serviceWorker.ready;
+            console.log('🔔 Service worker ready:', swRegistration);
+            
+            console.log('🔔 Calling getToken with VAPID key:', vapidKey.substring(0, 20) + '...');
             const token = await getToken(this.messaging, { 
                 vapidKey: vapidKey,
-                serviceWorkerRegistration: await navigator.serviceWorker.ready
+                serviceWorkerRegistration: swRegistration
             });
 
             if (token) {
