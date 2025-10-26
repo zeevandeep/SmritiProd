@@ -1022,11 +1022,11 @@
             async sendToLLMStreaming(message, useVoiceResponse = false) {
                 return new Promise(async (resolve, reject) => {
                     try {
-                        console.log('Starting request...');
+                        console.log('🌊 Starting real streaming request...');
                         const startTime = performance.now();
                         
-                        // Use non-streaming endpoint temporarily while debugging streaming
-                        const response = await secureFetch('/api/v1/reflect/chat', {
+                        // Use REAL streaming endpoint with Server-Sent Events
+                        const response = await secureFetch('/api/v1/reflect/chat/stream', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -1038,60 +1038,97 @@
                         });
 
                         if (!response.ok) {
-                            throw new Error(`Request failed: ${response.status}`);
+                            throw new Error(`Streaming request failed: ${response.status}`);
                         }
 
-                        const data = await response.json();
-                        this.conversationId = data.conversation_id;
-                        
-                        // Hide typing indicator
+                        // Hide typing indicator before first token
                         this.hideTypingIndicator();
                         
                         // Create message element for progressive display
                         const messageElement = this.addStreamingMessage('assistant');
                         
-                        // Start TTS immediately in parallel for voice responses
-                        if (useVoiceResponse) {
-                            console.log('Starting TTS immediately with full response...');
-                            this.playTTS(data.response).then(() => {
-                                console.log('TTS completed');
-                            });
-                        }
+                        // Read SSE stream
+                        const reader = response.body.getReader();
+                        const decoder = new TextDecoder();
+                        let buffer = '';
+                        let fullResponse = '';
+                        let firstTokenTime = null;
                         
-                        // Progressive display with forced repaints (optimized for speed)
-                        const words = data.response.split(' ');
-                        let displayedText = '';
-                        
-                        for (let i = 0; i < words.length; i++) {
-                            displayedText += (i > 0 ? ' ' : '') + words[i];
+                        while (true) {
+                            const { done, value } = await reader.read();
                             
-                            // Update DOM and force repaint
-                            await new Promise(resolve => {
-                                requestAnimationFrame(() => {
-                                    this.updateStreamingMessage(messageElement, displayedText);
+                            if (done) {
+                                console.log('🏁 Stream completed');
+                                break;
+                            }
+                            
+                            // Decode chunk and add to buffer
+                            buffer += decoder.decode(value, { stream: true });
+                            
+                            // Process complete SSE messages (data: ...\n\n)
+                            const lines = buffer.split('\n\n');
+                            buffer = lines.pop(); // Keep incomplete message in buffer
+                            
+                            for (const line of lines) {
+                                if (line.startsWith('data: ')) {
+                                    const jsonStr = line.substring(6); // Remove 'data: ' prefix
                                     
-                                    // Minimal delay for smooth visual effect
-                                    const delay = Math.random() * 10 + 20; // 20-30ms
-                                    setTimeout(resolve, delay);
-                                });
-                            });
+                                    try {
+                                        const chunk = JSON.parse(jsonStr);
+                                        
+                                        // Track first token latency
+                                        if (!firstTokenTime && chunk.type === 'text') {
+                                            firstTokenTime = performance.now();
+                                            const latency = firstTokenTime - startTime;
+                                            console.log(`⚡ First token in ${latency.toFixed(0)}ms`);
+                                        }
+                                        
+                                        // Handle different chunk types
+                                        if (chunk.type === 'metadata') {
+                                            // Store conversation ID from metadata
+                                            this.conversationId = chunk.conversation_id;
+                                            console.log('📝 Conversation ID:', chunk.conversation_id);
+                                        } else if (chunk.type === 'text') {
+                                            // Append text chunk to full response
+                                            fullResponse += chunk.content;
+                                            
+                                            // Update display immediately (real streaming!)
+                                            this.updateStreamingMessage(messageElement, fullResponse);
+                                        } else if (chunk.done) {
+                                            console.log('✅ Stream marked as done');
+                                        } else if (chunk.type === 'error') {
+                                            throw new Error(chunk.error);
+                                        }
+                                    } catch (parseError) {
+                                        console.error('Failed to parse SSE chunk:', parseError, jsonStr);
+                                    }
+                                }
+                            }
                         }
                         
                         // Finalize message display
                         this.finalizeStreamingMessage(messageElement);
+                        
+                        const totalTime = performance.now() - startTime;
+                        console.log(`⏱️ Total streaming time: ${totalTime.toFixed(0)}ms`);
+                        
+                        // Start TTS with full response for voice mode
+                        if (useVoiceResponse && fullResponse) {
+                            console.log('🔊 Starting TTS with streamed response...');
+                            this.playTTS(fullResponse).then(() => {
+                                console.log('✅ TTS completed');
+                            });
+                        }
                         
                         // For text input, return to IDLE immediately
                         if (!useVoiceResponse) {
                             this.setState('IDLE', 'Text response complete');
                         }
                         
-                        // For voice responses, TTS is already playing in parallel
-                        // State will transition to LISTENING when TTS completes
-                        
                         resolve();
                         
                     } catch (error) {
-                        console.error('Streaming error:', error);
+                        console.error('❌ Streaming error:', error);
                         this.hideTypingIndicator();
                         reject(error);
                     }
