@@ -48,25 +48,41 @@ class ProcessingStatusService:
     
     @classmethod
     def _get_redis_client(cls) -> Optional[redis.Redis]:
-        """Get or create Redis client connection."""
-        if cls._redis_client is None:
+        """
+        Get or create Redis client connection with health check.
+        Automatically reconnects if connection is stale (Replit idle/pod rotation).
+        """
+        # If we have a client, verify it's still alive with a ping
+        if cls._redis_client is not None:
             try:
-                cls._redis_client = redis.Redis(
-                    host='localhost',
-                    port=6379,
-                    db=0,
-                    decode_responses=True,  # Automatically decode responses to strings
-                    socket_connect_timeout=1,
-                    socket_timeout=1
-                )
-                # Test connection
                 cls._redis_client.ping()
-                logger.info("Redis connection established successfully")
+                return cls._redis_client  # Connection is healthy
             except (redis.ConnectionError, redis.TimeoutError) as e:
-                logger.warning(f"Failed to connect to Redis: {e}. Falling back to in-memory cache.")
-                cls._redis_client = None
+                logger.warning(f"Redis connection stale, reconnecting: {e}")
+                cls._redis_client = None  # Clear stale connection
         
-        return cls._redis_client
+        # Create new connection
+        try:
+            cls._redis_client = redis.Redis(
+                host='localhost',
+                port=6379,
+                db=0,
+                decode_responses=True,
+                socket_connect_timeout=2,
+                socket_timeout=2,
+                socket_keepalive=True,  # Enable TCP keepalive
+                socket_keepalive_options={},
+                retry_on_timeout=True,
+                health_check_interval=30  # Automatic health checks every 30s
+            )
+            # Test connection
+            cls._redis_client.ping()
+            logger.info("✅ Redis connection established")
+            return cls._redis_client
+        except (redis.ConnectionError, redis.TimeoutError) as e:
+            logger.warning(f"Redis unavailable, using in-memory cache: {e}")
+            cls._redis_client = None
+            return None
     
     @classmethod
     def get_processing_status(cls, user_id: UUID) -> str:
@@ -130,8 +146,11 @@ class ProcessingStatusService:
                     if memory_context:
                         logger.info(f"✅ Redis cache HIT for conversation {conversation_id}")
                         return memory_context
+            except (redis.ConnectionError, redis.TimeoutError) as e:
+                logger.warning(f"Redis connection lost during get: {e}")
+                cls._redis_client = None  # Clear stale connection
             except Exception as e:
-                logger.warning(f"Error retrieving from Redis: {e}, trying in-memory cache")
+                logger.warning(f"Redis error during get: {e}")
         
         # Fallback to in-memory cache
         if cache_key in cls._cache_timestamps:
@@ -172,8 +191,11 @@ class ProcessingStatusService:
                 
                 logger.info(f"✅ Cached memory context in Redis for conversation {conversation_id}")
                 
+            except (redis.ConnectionError, redis.TimeoutError) as e:
+                logger.warning(f"Redis connection lost during cache write: {e}")
+                cls._redis_client = None  # Clear stale connection
             except Exception as e:
-                logger.warning(f"Failed to cache in Redis, in-memory cache is active: {e}")
+                logger.warning(f"Redis error during cache write: {e}")
         else:
             logger.debug(f"Redis unavailable, using in-memory cache for conversation {conversation_id}")
     
