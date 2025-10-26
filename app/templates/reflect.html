@@ -1690,15 +1690,19 @@
             }
             
             setupJournalMode() {
-                // Override Enter key behavior for journal mode
+                // Remove both handlers first to prevent duplicates
                 this.chatInput.removeEventListener('keydown', this.app.originalKeyHandler);
+                this.chatInput.removeEventListener('keydown', this.boundJournalKeyHandler);
+                // Add journal handler
                 this.chatInput.addEventListener('keydown', this.boundJournalKeyHandler);
                 console.log('Journal mode text input activated');
             }
             
             async setupConversationMode() {
-                // Restore original conversation behavior
+                // Remove both handlers first to prevent duplicates
                 this.chatInput.removeEventListener('keydown', this.boundJournalKeyHandler);
+                this.chatInput.removeEventListener('keydown', this.app.originalKeyHandler);
+                // Add conversation handler
                 this.chatInput.addEventListener('keydown', this.app.originalKeyHandler);
                 console.log('Conversation mode text input activated');
                 
@@ -1735,6 +1739,13 @@
             
             handleJournalKeydown(e) {
                 console.log('🔵 JOURNAL HANDLER: Keydown detected:', e.key, 'Current mode:', this.currentMode);
+                
+                // Extra safety check: verify we're actually in journal mode
+                if (this.currentMode !== 'journal') {
+                    console.warn('⚠️ JOURNAL HANDLER called but not in journal mode! Ignoring.');
+                    return;
+                }
+                
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     console.log('🔵 JOURNAL HANDLER: Enter pressed, saving entry...');
@@ -1822,7 +1833,14 @@
             
             // Store original key handler for conversation mode
             app.originalKeyHandler = (e) => {
-                console.log('🟢 CONVERSATION HANDLER: Keydown detected:', e.key);
+                console.log('🟢 CONVERSATION HANDLER: Keydown detected:', e.key, 'Mode:', window.modeManager?.currentMode);
+                
+                // Extra safety check: verify we're actually in conversation mode
+                if (window.modeManager && window.modeManager.currentMode !== 'conversation') {
+                    console.warn('⚠️ CONVERSATION HANDLER called but not in conversation mode! Ignoring.');
+                    return;
+                }
+                
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     console.log('🟢 CONVERSATION HANDLER: Enter pressed, sending to LLM...');
