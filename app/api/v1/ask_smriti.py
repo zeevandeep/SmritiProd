@@ -98,19 +98,18 @@ async def chat_with_smriti(
 @router.post("/chat/stream")
 async def chat_with_smriti_stream(
     chat_message: ChatMessage,
-    request: Request,
-    db: Session = Depends(get_db)
+    request: Request
 ):
     """
     Handle streaming conversational chat with Smriti using Server-Sent Events.
     Returns text word-by-word for real-time display.
+    
+    Note: This endpoint creates its own database session to avoid session closure
+    issues with streaming responses.
     """
     try:
         # Get current user ID
         current_user_id = get_current_user_id(request)
-        
-        # Initialize Ask Smriti service
-        ask_smriti_service = AskSmritiService(db, UUID(current_user_id))
         
         # Convert conversation_id to UUID if provided
         conversation_id = None
@@ -125,7 +124,14 @@ async def chat_with_smriti_stream(
         
         def generate_stream():
             """Generate Server-Sent Events for streaming response."""
+            # Create a new database session for streaming to avoid closure issues
+            from app.db.database import SessionLocal
+            db = SessionLocal()
+            
             try:
+                # Initialize Ask Smriti service with dedicated session
+                ask_smriti_service = AskSmritiService(db, UUID(current_user_id))
+                
                 # Stream response using memory anchors
                 for chunk in ask_smriti_service.generate_response_stream(
                     user_message=chat_message.message,
@@ -140,8 +146,11 @@ async def chat_with_smriti_stream(
             except Exception as e:
                 import logging
                 logging.error(f"Streaming error: {e}", exc_info=True)
-                error_data = {"error": str(e)}
+                error_data = {"type": "error", "error": str(e)}
                 yield f"data: {json.dumps(error_data)}\n\n"
+            finally:
+                # Close the database session when streaming completes
+                db.close()
         
         return StreamingResponse(
             generate_stream(),
