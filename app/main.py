@@ -368,13 +368,21 @@ async def reflect_page(request: Request, db: Session = Depends(get_db)):
     display_name = user_profile.get('display_name') if user_profile else None
     
     # Page loads instantly - memory processing will be handled asynchronously via JavaScript
-    return templates.TemplateResponse("reflect.html", {
+    response = templates.TemplateResponse("reflect.html", {
         "request": request,
         "user_id": user_id,
         "display_name": display_name,
         "enable_async_processing": True,  # Flag to enable async background processing
         "is_authenticated": True  # User is authenticated (required to access this page)
     })
+    
+    # CRITICAL: Add cache-busting headers to force browser to always fetch latest version
+    # This prevents mobile PWAs from serving stale cached JavaScript
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    
+    return response
 
 @app.get("/discover", response_class=HTMLResponse)
 async def discover_page(request: Request, db: Session = Depends(get_db)):
