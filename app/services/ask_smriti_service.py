@@ -12,8 +12,7 @@ from uuid import UUID, uuid4
 from datetime import datetime, timedelta
 
 import time
-import asyncio
-from openai import OpenAI, AsyncOpenAI
+from openai import OpenAI
 from app.config import settings
 from app.repositories.memory_anchor_repository import get_memory_anchors_by_user
 from app.repositories.user_repository import get_user_profile
@@ -31,13 +30,6 @@ openai_client = OpenAI(
     api_key=settings.OPENAI_API_KEY,
     timeout=30.0,  # 30 seconds timeout for faster chat responses
     max_retries=2  # Two retries with exponential backoff
-)
-
-# Initialize async OpenAI client for streaming
-async_openai_client = AsyncOpenAI(
-    api_key=settings.OPENAI_API_KEY,
-    timeout=30.0,
-    max_retries=2
 )
 
 class AskSmritiService:
@@ -415,7 +407,7 @@ class AskSmritiService:
                 "conversation_id": str(conversation_id) if conversation_id else None
             }
     
-    async def generate_response_stream(
+    def generate_response_stream(
         self, 
         user_message: str, 
         conversation_id: Optional[UUID] = None
@@ -423,8 +415,6 @@ class AskSmritiService:
         """
         Generate a streaming response to user's question using memory anchors.
         Yields chunks of text in real-time for progressive display.
-        
-        THIS IS AN ASYNC GENERATOR for FastAPI StreamingResponse.
         
         Args:
             user_message: The user's question/message
@@ -505,8 +495,8 @@ class AskSmritiService:
             full_response = ""
             
             try:
-                # Use AsyncOpenAI streaming API (CRITICAL for FastAPI)
-                stream = await async_openai_client.chat.completions.create(
+                # Use OpenAI streaming API
+                stream = openai_client.chat.completions.create(
                     model="gpt-4o-mini",
                     messages=[
                         {"role": "system", "content": system_prompt},
@@ -517,8 +507,7 @@ class AskSmritiService:
                     stream=True  # Enable streaming
                 )
                 
-                # MUST use async for with AsyncOpenAI
-                async for chunk in stream:
+                for chunk in stream:
                     # Access delta content safely
                     if chunk.choices and len(chunk.choices) > 0:
                         delta = chunk.choices[0].delta
@@ -531,18 +520,13 @@ class AskSmritiService:
                                 "type": "text",
                                 "content": content
                             }
-                            
-                            # Let event loop breathe (prevents async starvation)
-                            await asyncio.sleep(0)
                 
                 elapsed_time = time.time() - start_time
                 logger.info(f"OpenAI streaming completed in {elapsed_time:.2f} seconds")
                 
             except Exception as e:
-                import traceback
                 elapsed_time = time.time() - start_time
-                logger.error(f"🚨 OPENAI STREAM ERROR after {elapsed_time:.2f} seconds: {e}")
-                traceback.print_exc()  # Print full traceback to Replit logs
+                logger.error(f"OpenAI streaming failed after {elapsed_time:.2f} seconds: {e}")
                 full_response = "I'm sorry, I'm having trouble connecting right now. Please try again in a moment."
                 yield {
                     "type": "text",
@@ -583,9 +567,7 @@ class AskSmritiService:
             }
             
         except Exception as e:
-            import traceback
-            logger.error(f"🚨 STREAM GENERATOR ERROR for user {self.user_id}: {e}")
-            traceback.print_exc()  # Print full traceback to Replit logs
+            logger.error(f"Failed to generate streaming response for user {self.user_id}: {e}")
             yield {
                 "type": "error",
                 "error": "I'm sorry, I encountered an issue. Could you try asking your question again?"

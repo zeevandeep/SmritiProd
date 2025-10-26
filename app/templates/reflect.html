@@ -1022,10 +1022,10 @@
             async sendToLLMStreaming(message, useVoiceResponse = false) {
                 return new Promise(async (resolve, reject) => {
                     try {
-                        console.log('🌊 Starting real streaming request...');
+                        console.log('Starting request...');
                         const startTime = performance.now();
                         
-                        // Use non-streaming endpoint (Gunicorn sync workers don't support async streaming)
+                        // Use non-streaming endpoint temporarily while debugging streaming
                         const response = await secureFetch('/api/v1/reflect/chat', {
                             method: 'POST',
                             headers: {
@@ -1044,54 +1044,54 @@
                         const data = await response.json();
                         this.conversationId = data.conversation_id;
                         
-                        const responseTime = performance.now() - startTime;
-                        console.log(`⏱️ Response received in ${responseTime.toFixed(0)}ms`);
-                        
                         // Hide typing indicator
                         this.hideTypingIndicator();
                         
                         // Create message element for progressive display
                         const messageElement = this.addStreamingMessage('assistant');
                         
-                        let fullResponse = data.response;
+                        // Start TTS immediately in parallel for voice responses
+                        if (useVoiceResponse) {
+                            console.log('Starting TTS immediately with full response...');
+                            this.playTTS(data.response).then(() => {
+                                console.log('TTS completed');
+                            });
+                        }
                         
-                        // Progressive display (simulated for smooth UX)
-                        const words = fullResponse.split(' ');
+                        // Progressive display with forced repaints (optimized for speed)
+                        const words = data.response.split(' ');
                         let displayedText = '';
                         
                         for (let i = 0; i < words.length; i++) {
                             displayedText += (i > 0 ? ' ' : '') + words[i];
-                            this.updateStreamingMessage(messageElement, displayedText);
                             
-                            // Small delay for smooth effect
-                            await new Promise(resolve => setTimeout(resolve, 15));
+                            // Update DOM and force repaint
+                            await new Promise(resolve => {
+                                requestAnimationFrame(() => {
+                                    this.updateStreamingMessage(messageElement, displayedText);
+                                    
+                                    // Minimal delay for smooth visual effect
+                                    const delay = Math.random() * 10 + 20; // 20-30ms
+                                    setTimeout(resolve, delay);
+                                });
+                            });
                         }
                         
                         // Finalize message display
                         this.finalizeStreamingMessage(messageElement);
-                        
-                        const totalTime = performance.now() - startTime;
-                        console.log(`⏱️ Total time: ${totalTime.toFixed(0)}ms`);
-                        
-                        // Start TTS with full response for voice mode
-                        if (useVoiceResponse && fullResponse) {
-                            console.log('🔊 Starting TTS with response...');
-                            this.playTTS(fullResponse).then(() => {
-                                console.log('✅ TTS completed');
-                            });
-                        }
                         
                         // For text input, return to IDLE immediately
                         if (!useVoiceResponse) {
                             this.setState('IDLE', 'Text response complete');
                         }
                         
+                        // For voice responses, TTS is already playing in parallel
+                        // State will transition to LISTENING when TTS completes
+                        
                         resolve();
                         
                     } catch (error) {
-                        console.error('❌ Streaming error:', error);
-                        console.error('Error message:', error.message);
-                        console.error('Error stack:', error.stack);
+                        console.error('Streaming error:', error);
                         this.hideTypingIndicator();
                         reject(error);
                     }
