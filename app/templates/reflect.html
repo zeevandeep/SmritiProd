@@ -45,12 +45,20 @@
             min-height: 0;
             /* Account for fixed navbar at top + fixed bottom nav + safe area */
             padding-top: 70px; /* Space for fixed navbar */
-            padding-bottom: calc(60px + env(safe-area-inset-bottom));
+            padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+            box-sizing: border-box;
         }
         
         /* Override body padding from bottom_nav.css since we handle it in page-wrapper */
         body {
             padding-bottom: 0 !important;
+        }
+        
+        /* Mobile-specific bottom padding adjustment */
+        @media (max-width: 480px) {
+            .page-wrapper {
+                padding-bottom: calc(70px + env(safe-area-inset-bottom)) !important;
+            }
         }
 
         .chat-container {
