@@ -36,7 +36,6 @@ externalPort = 80
 [[ports]]
 localPort = 6379
 externalPort = 3002
-exposeLocalhost = true
 
 [[ports]]
 localPort = 38985
@@ -45,6 +44,10 @@ externalPort = 3000
 [[ports]]
 localPort = 41985
 externalPort = 3001
+
+[[ports]]
+localPort = 46499
+externalPort = 3003
 
 [agent]
 integrations = ["python_openai:1.0.0"]
