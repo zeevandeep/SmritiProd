@@ -1022,11 +1022,11 @@
             async sendToLLMStreaming(message, useVoiceResponse = false) {
                 return new Promise(async (resolve, reject) => {
                     try {
-                        console.log('Starting true streaming request...');
+                        console.log('Starting request...');
                         const startTime = performance.now();
                         
-                        // Use true streaming endpoint with Server-Sent Events
-                        const response = await secureFetch('/api/v1/reflect/chat/stream', {
+                        // Use non-streaming endpoint temporarily while debugging streaming
+                        const response = await secureFetch('/api/v1/reflect/chat', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -1038,96 +1038,55 @@
                         });
 
                         if (!response.ok) {
-                            throw new Error(`Streaming request failed: ${response.status}`);
+                            throw new Error(`Request failed: ${response.status}`);
                         }
 
-                        // Hide typing indicator before showing response
+                        const data = await response.json();
+                        this.conversationId = data.conversation_id;
+                        
+                        // Hide typing indicator
                         this.hideTypingIndicator();
                         
-                        // Create message element for real-time streaming display
+                        // Create message element for progressive display
                         const messageElement = this.addStreamingMessage('assistant');
                         
-                        // For voice mode: accumulate full text for TTS
-                        let fullResponse = '';
-                        let firstChunkReceived = false;
+                        // Start TTS immediately in parallel for voice responses
+                        if (useVoiceResponse) {
+                            console.log('Starting TTS immediately with full response...');
+                            this.playTTS(data.response).then(() => {
+                                console.log('TTS completed');
+                            });
+                        }
                         
-                        // Read Server-Sent Events stream
-                        const reader = response.body.getReader();
-                        const decoder = new TextDecoder();
-                        let buffer = '';
+                        // Progressive display with forced repaints (optimized for speed)
+                        const words = data.response.split(' ');
+                        let displayedText = '';
                         
-                        while (true) {
-                            const { done, value } = await reader.read();
+                        for (let i = 0; i < words.length; i++) {
+                            displayedText += (i > 0 ? ' ' : '') + words[i];
                             
-                            if (done) {
-                                console.log('Stream complete');
-                                break;
-                            }
-                            
-                            // Decode chunk and add to buffer
-                            buffer += decoder.decode(value, { stream: true });
-                            
-                            // Process all complete SSE messages in buffer
-                            const lines = buffer.split('\n');
-                            buffer = lines.pop() || ''; // Keep incomplete line in buffer
-                            
-                            for (const line of lines) {
-                                if (line.startsWith('data: ')) {
-                                    try {
-                                        const data = JSON.parse(line.slice(6));
-                                        
-                                        // Log first chunk timing
-                                        if (!firstChunkReceived && data.type === 'text') {
-                                            const elapsed = performance.now() - startTime;
-                                            console.log(`First chunk received in ${elapsed.toFixed(0)}ms`);
-                                            firstChunkReceived = true;
-                                        }
-                                        
-                                        // Handle different event types
-                                        if (data.type === 'metadata') {
-                                            this.conversationId = data.conversation_id;
-                                        } else if (data.type === 'text') {
-                                            // Append chunk to full response
-                                            fullResponse += data.content;
-                                            
-                                            // Update display immediately (true streaming!)
-                                            this.updateStreamingMessage(messageElement, fullResponse);
-                                        } else if (data.type === 'complete') {
-                                            // Stream complete - use full_response if provided
-                                            if (data.full_response) {
-                                                fullResponse = data.full_response;
-                                            }
-                                            this.conversationId = data.conversation_id;
-                                            
-                                            const totalTime = performance.now() - startTime;
-                                            console.log(`Streaming complete in ${totalTime.toFixed(0)}ms`);
-                                        } else if (data.type === 'error') {
-                                            console.error('Stream error:', data.error);
-                                            fullResponse = data.error || 'Sorry, something went wrong.';
-                                        } else if (data.done) {
-                                            // Final done event
-                                            break;
-                                        }
-                                    } catch (e) {
-                                        console.error('Failed to parse SSE data:', e, line);
-                                    }
-                                }
-                            }
+                            // Update DOM and force repaint
+                            await new Promise(resolve => {
+                                requestAnimationFrame(() => {
+                                    this.updateStreamingMessage(messageElement, displayedText);
+                                    
+                                    // Minimal delay for smooth visual effect
+                                    const delay = Math.random() * 10 + 20; // 20-30ms
+                                    setTimeout(resolve, delay);
+                                });
+                            });
                         }
                         
                         // Finalize message display
                         this.finalizeStreamingMessage(messageElement);
                         
-                        // For voice mode: Start TTS after streaming completes
-                        if (useVoiceResponse && fullResponse) {
-                            console.log('Starting TTS with complete response...');
-                            this.playTTS(fullResponse).then(() => {
-                                console.log('TTS completed');
-                            });
-                        } else if (!useVoiceResponse) {
-                            // For text input, return to IDLE immediately
+                        // For text input, return to IDLE immediately
+                        if (!useVoiceResponse) {
                             this.setState('IDLE', 'Text response complete');
                         }
+                        
+                        // For voice responses, TTS is already playing in parallel
+                        // State will transition to LISTENING when TTS completes
                         
                         resolve();
                         

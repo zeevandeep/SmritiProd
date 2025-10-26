@@ -5,10 +5,11 @@ Ask Smriti API endpoints for conversational AI using memory anchors.
 from typing import List, Dict, Any, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, Response
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 import json
+import io
 
 from app.db.database import get_db
 from fastapi import Request
