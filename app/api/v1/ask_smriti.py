@@ -86,7 +86,8 @@ async def chat_with_smriti(
         
         return ChatResponse(
             response=response["response"],
-            conversation_id=response["conversation_id"]
+            conversation_id=response["conversation_id"],
+            chunks=response.get("chunks", [response["response"]])  # Use sentence chunks or fallback to full response
         )
         
     except Exception as e:
