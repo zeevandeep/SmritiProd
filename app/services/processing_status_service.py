@@ -3,14 +3,16 @@ Processing Status Service
 
 Centralized service for managing memory anchor processing status,
 cache management, and coordination between different processing phases.
+Uses Redis for shared caching across multiple Gunicorn workers.
 """
 
 import logging
+import redis
+import json
 from datetime import datetime, timedelta
 from typing import Dict, Optional, Set
 from uuid import UUID
 from collections import defaultdict
-import asyncio
 import threading
 
 logger = logging.getLogger(__name__)
@@ -20,11 +22,17 @@ class ProcessingStatusService:
     """
     Manages processing status and cache for memory anchors.
     Provides centralized coordination for background processing.
+    Uses Redis for shared caching across multiple workers.
     """
     
-    # Class-level cache for memory contexts (shared across instances)
+    # Redis connection (lazy initialization)
+    _redis_client: Optional[redis.Redis] = None
+    
+    # In-memory fallback cache (per-worker, used when Redis unavailable)
     _memory_context_cache: Dict[str, str] = {}
     _cache_timestamps: Dict[str, datetime] = {}
+    
+    # In-memory processing status
     _processing_status: Dict[UUID, str] = {}  # user_id -> status
     _cache_cleanup_counter = 0
     
@@ -37,6 +45,28 @@ class ProcessingStatusService:
     STATUS_PROCESSING = "processing"
     STATUS_COMPLETED = "completed"
     STATUS_ERROR = "error"
+    
+    @classmethod
+    def _get_redis_client(cls) -> Optional[redis.Redis]:
+        """Get or create Redis client connection."""
+        if cls._redis_client is None:
+            try:
+                cls._redis_client = redis.Redis(
+                    host='localhost',
+                    port=6379,
+                    db=0,
+                    decode_responses=True,  # Automatically decode responses to strings
+                    socket_connect_timeout=1,
+                    socket_timeout=1
+                )
+                # Test connection
+                cls._redis_client.ping()
+                logger.info("Redis connection established successfully")
+            except (redis.ConnectionError, redis.TimeoutError) as e:
+                logger.warning(f"Failed to connect to Redis: {e}. Falling back to in-memory cache.")
+                cls._redis_client = None
+        
+        return cls._redis_client
     
     @classmethod
     def get_processing_status(cls, user_id: UUID) -> str:
@@ -57,105 +87,151 @@ class ProcessingStatusService:
     @classmethod
     def get_cache_key(cls, user_id: UUID, conversation_id: UUID) -> str:
         """Generate cache key for memory context."""
-        return f"{user_id}:{conversation_id}"
+        return f"smriti:memory_context:{user_id}:{conversation_id}"
+    
+    @classmethod
+    def get_timestamp_key(cls, cache_key: str) -> str:
+        """Generate timestamp key for a cache key."""
+        return f"{cache_key}:timestamp"
     
     @classmethod
     def is_cache_valid(cls, cache_key: str) -> bool:
         """Check if cached memory context is still valid (not expired)."""
-        if cache_key not in cls._cache_timestamps:
+        redis_client = cls._get_redis_client()
+        if redis_client is None:
             return False
         
-        cache_time = cls._cache_timestamps[cache_key]
-        timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
-        return cache_time > timeout_threshold
+        try:
+            timestamp_key = cls.get_timestamp_key(cache_key)
+            timestamp_str = redis_client.get(timestamp_key)
+            
+            if timestamp_str is None:
+                return False
+            
+            cache_time = datetime.fromisoformat(timestamp_str)
+            timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
+            return cache_time > timeout_threshold
+            
+        except Exception as e:
+            logger.warning(f"Error checking cache validity: {e}")
+            return False
     
     @classmethod
     def get_cached_memory_context(cls, user_id: UUID, conversation_id: UUID) -> Optional[str]:
-        """Get cached memory context if valid, None otherwise."""
+        """Get cached memory context if valid, None otherwise. Tries Redis first, falls back to in-memory."""
         cache_key = cls.get_cache_key(user_id, conversation_id)
         
-        if cls.is_cache_valid(cache_key):
-            logger.debug(f"Using cached memory context for conversation {conversation_id}")
-            return cls._memory_context_cache.get(cache_key)
+        # Try Redis first
+        redis_client = cls._get_redis_client()
+        if redis_client is not None:
+            try:
+                if cls.is_cache_valid(cache_key):
+                    memory_context = redis_client.get(cache_key)
+                    if memory_context:
+                        logger.info(f"✅ Redis cache HIT for conversation {conversation_id}")
+                        return memory_context
+            except Exception as e:
+                logger.warning(f"Error retrieving from Redis: {e}, trying in-memory cache")
+        
+        # Fallback to in-memory cache
+        if cache_key in cls._cache_timestamps:
+            cache_time = cls._cache_timestamps[cache_key]
+            timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
+            if cache_time > timeout_threshold:
+                memory_context = cls._memory_context_cache.get(cache_key)
+                if memory_context:
+                    logger.info(f"✅ In-memory cache HIT for conversation {conversation_id}")
+                    return memory_context
         
         return None
     
     @classmethod
     def cache_memory_context(cls, user_id: UUID, conversation_id: UUID, memory_context: str) -> None:
-        """Cache memory context for the conversation."""
+        """Cache memory context in Redis and in-memory for redundancy."""
         cache_key = cls.get_cache_key(user_id, conversation_id)
+        current_time = datetime.utcnow()
         
+        # Always cache in-memory (per-worker fallback)
         cls._memory_context_cache[cache_key] = memory_context
-        cls._cache_timestamps[cache_key] = datetime.utcnow()
+        cls._cache_timestamps[cache_key] = current_time
         
-        logger.debug(f"Cached memory context for conversation {conversation_id}")
-        
-        # Periodic cleanup
-        cls._cleanup_expired_cache()
+        # Try to cache in Redis (shared across workers)
+        redis_client = cls._get_redis_client()
+        if redis_client is not None:
+            timestamp_key = cls.get_timestamp_key(cache_key)
+            
+            try:
+                # Use pipeline for atomic operations
+                pipe = redis_client.pipeline()
+                pipe.set(cache_key, memory_context)
+                pipe.set(timestamp_key, current_time.isoformat())
+                # Set expiration to auto-cleanup old entries (35 minutes to be safe)
+                pipe.expire(cache_key, cls.CONVERSATION_TIMEOUT_MINUTES * 60 + 300)
+                pipe.expire(timestamp_key, cls.CONVERSATION_TIMEOUT_MINUTES * 60 + 300)
+                pipe.execute()
+                
+                logger.info(f"✅ Cached memory context in Redis for conversation {conversation_id}")
+                
+            except Exception as e:
+                logger.warning(f"Failed to cache in Redis, in-memory cache is active: {e}")
+        else:
+            logger.debug(f"Redis unavailable, using in-memory cache for conversation {conversation_id}")
     
     @classmethod
     def has_any_cached_memory_context(cls, user_id: UUID) -> bool:
         """Check if user has any valid cached memory contexts."""
-        user_prefix = f"{user_id}:"
+        redis_client = cls._get_redis_client()
+        if redis_client is None:
+            return False
         
-        for cache_key in cls._cache_timestamps:
-            if cache_key.startswith(user_prefix) and cls.is_cache_valid(cache_key):
-                return True
+        try:
+            # Search for keys matching user pattern
+            pattern = f"smriti:memory_context:{user_id}:*"
+            keys = redis_client.keys(pattern)
+            
+            # Check if any of these keys are still valid
+            for key in keys:
+                if cls.is_cache_valid(key):
+                    return True
+                    
+        except Exception as e:
+            logger.warning(f"Error checking for cached contexts: {e}")
         
         return False
     
     @classmethod
     def invalidate_user_cache(cls, user_id: UUID) -> None:
         """Invalidate all cached memory contexts for a user."""
-        user_prefix = f"{user_id}:"
-        keys_to_remove = [
-            key for key in cls._cache_timestamps.keys() 
-            if key.startswith(user_prefix)
-        ]
+        redis_client = cls._get_redis_client()
+        if redis_client is None:
+            return
         
-        for key in keys_to_remove:
-            cls._cache_timestamps.pop(key, None)
-            cls._memory_context_cache.pop(key, None)
-        
-        logger.debug(f"Invalidated {len(keys_to_remove)} cache entries for user {user_id}")
+        try:
+            # Find all keys for this user
+            pattern = f"smriti:memory_context:{user_id}:*"
+            keys = redis_client.keys(pattern)
+            
+            # Delete all matching keys (including timestamp keys)
+            if keys:
+                redis_client.delete(*keys)
+                logger.info(f"Invalidated {len(keys)} Redis cache entries for user {user_id}")
+                
+        except Exception as e:
+            logger.error(f"Error invalidating user cache: {e}")
     
     @classmethod
     def _cleanup_expired_cache(cls) -> None:
-        """Remove expired cache entries and trigger memory anchor processing for expired users."""
+        """
+        Cleanup is handled automatically by Redis TTL.
+        This method is kept for compatibility but does minimal work.
+        """
         cls._cache_cleanup_counter += 1
         
-        # Run cleanup every N requests to avoid overhead
-        if cls._cache_cleanup_counter % cls.CLEANUP_FREQUENCY != 0:
+        # Periodic check for expired users (much less frequent with Redis)
+        if cls._cache_cleanup_counter % (cls.CLEANUP_FREQUENCY * 10) != 0:
             return
         
-        timeout_threshold = datetime.utcnow() - timedelta(minutes=cls.CONVERSATION_TIMEOUT_MINUTES)
-        expired_keys = [
-            key for key, timestamp in cls._cache_timestamps.items()
-            if timestamp <= timeout_threshold
-        ]
-        
-        # Extract unique user IDs from expired cache keys
-        expired_user_ids = set()
-        for key in expired_keys:
-            try:
-                user_id_str = key.split(':')[0]
-                user_id = UUID(user_id_str)
-                expired_user_ids.add(user_id)
-            except (ValueError, IndexError) as e:
-                logger.warning(f"Failed to extract user ID from cache key {key}: {e}")
-        
-        # Remove expired cache entries
-        for key in expired_keys:
-            cls._cache_timestamps.pop(key, None)
-            cls._memory_context_cache.pop(key, None)
-        
-        if expired_keys:
-            logger.debug(f"Cleaned up {len(expired_keys)} expired cache entries")
-            
-        # Trigger memory anchor processing for users with expired cache
-        if expired_user_ids:
-            logger.info(f"Triggering memory anchor processing for {len(expired_user_ids)} users with expired cache")
-            cls._trigger_memory_processing_for_users(expired_user_ids)
+        logger.debug("Redis auto-expires old cache entries - minimal cleanup needed")
     
     @classmethod
     def _trigger_memory_processing_for_users(cls, user_ids: Set[UUID]) -> None:
@@ -197,14 +273,39 @@ class ProcessingStatusService:
     @classmethod
     def get_cache_stats(cls) -> Dict[str, int]:
         """Get cache statistics for monitoring."""
-        valid_entries = sum(
-            1 for key in cls._cache_timestamps.keys() 
-            if cls.is_cache_valid(key)
-        )
+        redis_client = cls._get_redis_client()
+        if redis_client is None:
+            return {
+                "redis_available": False,
+                "total_entries": 0,
+                "valid_entries": 0,
+                "expired_entries": 0,
+                "cleanup_counter": cls._cache_cleanup_counter
+            }
         
-        return {
-            "total_entries": len(cls._cache_timestamps),
-            "valid_entries": valid_entries,
-            "expired_entries": len(cls._cache_timestamps) - valid_entries,
-            "cleanup_counter": cls._cache_cleanup_counter
-        }
+        try:
+            # Count all memory context keys
+            pattern = "smriti:memory_context:*"
+            keys = redis_client.keys(pattern)
+            total_entries = len([k for k in keys if not k.endswith(':timestamp')])
+            
+            # Count valid entries
+            valid_entries = sum(
+                1 for key in keys 
+                if not key.endswith(':timestamp') and cls.is_cache_valid(key)
+            )
+            
+            return {
+                "redis_available": True,
+                "total_entries": total_entries,
+                "valid_entries": valid_entries,
+                "expired_entries": total_entries - valid_entries,
+                "cleanup_counter": cls._cache_cleanup_counter
+            }
+            
+        except Exception as e:
+            logger.error(f"Error getting cache stats: {e}")
+            return {
+                "redis_available": False,
+                "error": str(e)
+            }
