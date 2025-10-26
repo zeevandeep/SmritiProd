@@ -122,10 +122,11 @@ async def chat_with_smriti_stream(
                     detail="Invalid conversation_id format"
                 )
         
-        def generate_stream():
+        async def generate_stream():
             """Generate Server-Sent Events for streaming response."""
             # Create a new database session for streaming to avoid closure issues
             from app.db.database import SessionLocal
+            import asyncio
             db = SessionLocal()
             
             try:
@@ -139,6 +140,8 @@ async def chat_with_smriti_stream(
                 ):
                     # Send SSE format: data: {json}\n\n
                     yield f"data: {json.dumps(chunk)}\n\n"
+                    # Allow other tasks to run
+                    await asyncio.sleep(0)
                 
                 # Send final done event
                 yield f"data: {json.dumps({'done': True})}\n\n"
