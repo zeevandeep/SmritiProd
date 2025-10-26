@@ -1566,7 +1566,33 @@
                 
                 // Note: Enter key handling is now managed by ModeManager
                 
-                this.sendBtn.addEventListener('click', () => this.sendMessage());
+                // FIXED: Send button must also respect mode (mobile users click this instead of Enter)
+                this.sendBtn.addEventListener('click', () => {
+                    const journalBtn = document.getElementById('journalToggle');
+                    const conversationBtn = document.getElementById('conversationToggle');
+                    
+                    const isJournalActive = journalBtn && journalBtn.classList.contains('active');
+                    const isConversationActive = conversationBtn && conversationBtn.classList.contains('active');
+                    
+                    console.log('📤 SEND BUTTON CLICKED');
+                    console.log('📤 Journal mode active:', isJournalActive);
+                    console.log('📤 Conversation mode active:', isConversationActive);
+                    
+                    if (isJournalActive) {
+                        console.log('🔵 JOURNAL MODE: Saving via send button...');
+                        if (window.modeManager) {
+                            window.modeManager.saveJournalEntry();
+                        }
+                    } else if (isConversationActive || !window.modeManager) {
+                        console.log('🟢 CONVERSATION MODE: Sending via send button...');
+                        this.sendMessage();
+                    } else {
+                        console.warn('⚠️ No mode detected, defaulting to journal');
+                        if (window.modeManager) {
+                            window.modeManager.saveJournalEntry();
+                        }
+                    }
+                });
                 
                 // Clean up on page unload
                 window.addEventListener('beforeunload', () => {
