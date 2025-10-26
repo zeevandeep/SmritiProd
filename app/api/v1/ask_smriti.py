@@ -121,8 +121,8 @@ async def chat_with_smriti_stream(
                     detail="Invalid conversation_id format"
                 )
         
-        def generate_stream():
-            """Generate Server-Sent Events for streaming response."""
+        async def generate_stream():
+            """ASYNC generator for Server-Sent Events streaming response."""
             # Create a new database session for streaming to avoid closure issues
             from app.db.database import SessionLocal
             db = SessionLocal()
@@ -131,8 +131,8 @@ async def chat_with_smriti_stream(
                 # Initialize Ask Smriti service with dedicated session
                 ask_smriti_service = AskSmritiService(db, UUID(current_user_id))
                 
-                # Stream response using memory anchors
-                for chunk in ask_smriti_service.generate_response_stream(
+                # Stream response using memory anchors (MUST use async for)
+                async for chunk in ask_smriti_service.generate_response_stream(
                     user_message=chat_message.message,
                     conversation_id=conversation_id
                 ):
@@ -144,7 +144,9 @@ async def chat_with_smriti_stream(
                 
             except Exception as e:
                 import logging
-                logging.error(f"Streaming error inside generator: {e}", exc_info=True)
+                import traceback
+                logging.error(f"🚨 STREAMING ERROR in endpoint wrapper: {e}")
+                traceback.print_exc()  # Print full traceback to Replit logs
                 error_data = {"type": "error", "error": str(e)}
                 yield f"data: {json.dumps(error_data)}\n\n"
             finally:
