@@ -64,12 +64,16 @@ class ProcessingStatusService:
         
         # Create new Upstash connection (HTTP-based)
         try:
-            redis_url = os.getenv("UPSTASH_REDIS_REST_URL")
-            redis_token = os.getenv("UPSTASH_REDIS_REST_TOKEN")
+            redis_url = os.getenv("UPSTASH_REDIS_REST_URL", "").strip()
+            redis_token = os.getenv("UPSTASH_REDIS_REST_TOKEN", "").strip()
             
             if not redis_url or not redis_token:
                 logger.warning("Upstash Redis credentials not found, using in-memory cache")
                 return None
+            
+            # Debug logging
+            logger.info(f"Upstash URL length: {len(redis_url)}, starts with https: {redis_url.startswith('https')}")
+            logger.info(f"Upstash URL repr: {repr(redis_url[:50])}")
             
             cls._redis_client = Redis(url=redis_url, token=redis_token)
             
