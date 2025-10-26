@@ -7,13 +7,14 @@ Uses Redis for shared caching across multiple Gunicorn workers.
 """
 
 import logging
-import redis
+import os
 import json
 from datetime import datetime, timedelta
-from typing import Dict, Optional, Set
+from typing import Dict, Optional, Set, Any
 from uuid import UUID
 from collections import defaultdict
 import threading
+from upstash_redis import Redis
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +26,8 @@ class ProcessingStatusService:
     Uses Redis for shared caching across multiple workers.
     """
     
-    # Redis connection (lazy initialization)
-    _redis_client: Optional[redis.Redis] = None
+    # Upstash Redis connection (lazy initialization)
+    _redis_client: Optional[Redis] = None
     
     # In-memory fallback cache (per-worker, used when Redis unavailable)
     _memory_context_cache: Dict[str, str] = {}
@@ -47,40 +48,37 @@ class ProcessingStatusService:
     STATUS_ERROR = "error"
     
     @classmethod
-    def _get_redis_client(cls) -> Optional[redis.Redis]:
+    def _get_redis_client(cls) -> Optional[Redis]:
         """
-        Get or create Redis client connection with health check.
-        Automatically reconnects if connection is stale (Replit idle/pod rotation).
+        Get or create Upstash Redis client (HTTP-based, works in Replit).
+        Automatically reconnects if connection is stale.
         """
         # If we have a client, verify it's still alive with a ping
         if cls._redis_client is not None:
             try:
                 cls._redis_client.ping()
                 return cls._redis_client  # Connection is healthy
-            except (redis.ConnectionError, redis.TimeoutError) as e:
-                logger.warning(f"Redis connection stale, reconnecting: {e}")
+            except Exception as e:
+                logger.warning(f"Upstash Redis connection stale, reconnecting: {e}")
                 cls._redis_client = None  # Clear stale connection
         
-        # Create new connection
+        # Create new Upstash connection (HTTP-based)
         try:
-            cls._redis_client = redis.Redis(
-                host='localhost',
-                port=6379,
-                db=0,
-                decode_responses=True,
-                socket_connect_timeout=2,
-                socket_timeout=2,
-                socket_keepalive=True,  # Enable TCP keepalive
-                socket_keepalive_options={},
-                retry_on_timeout=True,
-                health_check_interval=30  # Automatic health checks every 30s
-            )
+            redis_url = os.getenv("UPSTASH_REDIS_REST_URL")
+            redis_token = os.getenv("UPSTASH_REDIS_REST_TOKEN")
+            
+            if not redis_url or not redis_token:
+                logger.warning("Upstash Redis credentials not found, using in-memory cache")
+                return None
+            
+            cls._redis_client = Redis(url=redis_url, token=redis_token)
+            
             # Test connection
             cls._redis_client.ping()
-            logger.info("✅ Redis connection established")
+            logger.info("✅ Upstash Redis connection established (HTTP-based)")
             return cls._redis_client
-        except (redis.ConnectionError, redis.TimeoutError) as e:
-            logger.warning(f"Redis unavailable, using in-memory cache: {e}")
+        except Exception as e:
+            logger.warning(f"Upstash Redis unavailable, using in-memory cache: {e}")
             cls._redis_client = None
             return None
     
@@ -146,11 +144,9 @@ class ProcessingStatusService:
                     if memory_context:
                         logger.info(f"✅ Redis cache HIT for conversation {conversation_id}")
                         return memory_context
-            except (redis.ConnectionError, redis.TimeoutError) as e:
-                logger.warning(f"Redis connection lost during get: {e}")
-                cls._redis_client = None  # Clear stale connection
             except Exception as e:
-                logger.warning(f"Redis error during get: {e}")
+                logger.warning(f"Upstash Redis error during get: {e}")
+                cls._redis_client = None  # Clear potentially stale connection
         
         # Fallback to in-memory cache
         if cache_key in cls._cache_timestamps:
@@ -180,22 +176,17 @@ class ProcessingStatusService:
             timestamp_key = cls.get_timestamp_key(cache_key)
             
             try:
-                # Use pipeline for atomic operations
-                pipe = redis_client.pipeline()
-                pipe.set(cache_key, memory_context)
-                pipe.set(timestamp_key, current_time.isoformat())
-                # Set expiration to auto-cleanup old entries (35 minutes to be safe)
-                pipe.expire(cache_key, cls.CONVERSATION_TIMEOUT_MINUTES * 60 + 300)
-                pipe.expire(timestamp_key, cls.CONVERSATION_TIMEOUT_MINUTES * 60 + 300)
-                pipe.execute()
+                # Set values with expiration (35 minutes)
+                ttl_seconds = cls.CONVERSATION_TIMEOUT_MINUTES * 60 + 300
                 
-                logger.info(f"✅ Cached memory context in Redis for conversation {conversation_id}")
+                redis_client.set(cache_key, memory_context, ex=ttl_seconds)
+                redis_client.set(timestamp_key, current_time.isoformat(), ex=ttl_seconds)
                 
-            except (redis.ConnectionError, redis.TimeoutError) as e:
-                logger.warning(f"Redis connection lost during cache write: {e}")
-                cls._redis_client = None  # Clear stale connection
+                logger.info(f"✅ Cached memory context in Upstash Redis for conversation {conversation_id}")
+                
             except Exception as e:
-                logger.warning(f"Redis error during cache write: {e}")
+                logger.warning(f"Upstash Redis error during cache write: {e}")
+                cls._redis_client = None  # Clear potentially stale connection
         else:
             logger.debug(f"Redis unavailable, using in-memory cache for conversation {conversation_id}")
     
