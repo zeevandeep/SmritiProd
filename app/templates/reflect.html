@@ -45,7 +45,8 @@
             min-height: 0;
             /* Account for fixed navbar at top + fixed bottom nav + safe area */
             padding-top: 70px; /* Space for fixed navbar */
-            padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+            /* Increased padding to ensure input is never covered */
+            padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important;
             box-sizing: border-box;
         }
         
@@ -57,7 +58,8 @@
         /* Mobile-specific bottom padding adjustment */
         @media (max-width: 480px) {
             .page-wrapper {
-                padding-bottom: calc(70px + env(safe-area-inset-bottom)) !important;
+                /* Extra padding for smaller screens */
+                padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important;
             }
         }
 
@@ -299,7 +301,7 @@
             background: var(--background-card);
             border-radius: 12px;
             padding: 16px;
-            margin-bottom: 5px; /* Minimal bottom margin */
+            margin-bottom: 20px; /* Extra space to stay above bottom nav on all devices */
             border: 1px solid var(--border-color);
             box-shadow: var(--shadow-light);
             position: relative; /* Remove sticky positioning */
