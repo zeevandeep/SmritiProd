@@ -116,53 +116,30 @@ class AskSmritiService:
         """Check if user has ANY cached memory contexts using ProcessingStatusService."""
         return ProcessingStatusService.has_any_cached_memory_context(user_id)
         
-    def _get_memory_context_fast(self, conversation_id: UUID) -> tuple[str, list]:
+    def _get_memory_context_fast(self, conversation_id: UUID) -> str:
         """
         Fast memory context retrieval with graceful degradation.
         
         Priority:
         1. Use cached memory context (instant)
-        2. Basic fallback if no cache (no blocking database calls)
+        2. Build fresh context if needed (no per-request DB queries for tags)
         
         Returns:
-            tuple: (memory_context_string, memory_anchors_list)
+            str: Memory context string for AI conversation
         """
         # Try cached memory context first (instant)
         cached_context = self._get_cached_memory_context(conversation_id)
         
         if cached_context is not None:
-            # Cache hit - get memory anchors for sources (non-blocking)
+            # Cache hit - return immediately (no DB query needed)
             logger.debug(f"Memory context cache hit for conversation {conversation_id}")
-            try:
-                # Quick, non-blocking call for memory anchors
-                import signal
-                
-                def timeout_handler(signum, frame):
-                    raise TimeoutError("Memory anchor retrieval timeout")
-                
-                # Set a 2-second timeout for memory anchor retrieval
-                signal.signal(signal.SIGALRM, timeout_handler)
-                signal.alarm(2)
-                
-                try:
-                    memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
-                    signal.alarm(0)  # Clear the alarm
-                    return cached_context, memory_anchors
-                except TimeoutError:
-                    logger.debug(f"Memory anchor retrieval timed out, proceeding without anchors")
-                    return cached_context, []
-                finally:
-                    signal.alarm(0)  # Ensure alarm is cleared
-                    
-            except Exception as e:
-                logger.warning(f"Failed to get memory anchors quickly: {e}")
-                return cached_context, []
+            return cached_context
         
         # Cache miss - build fresh memory context with entities and memory anchors
         logger.debug(f"Memory context cache miss for conversation {conversation_id}, building fresh context")
         
         try:
-            # Get memory anchors
+            # Get memory anchors (only on cache miss)
             memory_anchors = get_memory_anchors_by_user(self.db, self.user_id)
             
             # Build memory context (includes entity context)
@@ -171,12 +148,12 @@ class AskSmritiService:
             # Cache it for next time
             self._cache_memory_context(conversation_id, memory_context)
             
-            return memory_context, memory_anchors
+            return memory_context
         except Exception as e:
             logger.error(f"Failed to build memory context: {e}")
             # Fallback only on error
             basic_context = "I'm getting to know you and learning about your patterns. I'll provide thoughtful support while I gather more context from your journal history."
-            return basic_context, []
+            return basic_context
     
     def should_trigger_memory_processing(self) -> bool:
         """Determine if memory anchor processing should be triggered for this user."""
@@ -323,8 +300,8 @@ class AskSmritiService:
             # Get conversation history
             conversation_history = self.get_conversation_history(conversation_id)
             
-            # Fast response system with graceful degradation
-            memory_context, memory_anchors = self._get_memory_context_fast(conversation_id)
+            # Fast response system with graceful degradation (cached context, no DB queries)
+            memory_context = self._get_memory_context_fast(conversation_id)
             
             # Get user profile for personalization
             user_profile = get_user_profile(self.db, self.user_id)
@@ -387,8 +364,7 @@ class AskSmritiService:
                 ai_response = "I'm sorry, I'm having trouble connecting right now. Please try again in a moment."
                 return {
                     "response": ai_response,
-                    "conversation_id": str(conversation_id),
-                    "sources_used": []
+                    "conversation_id": str(conversation_id)
                 }
             
             ai_response = response.choices[0].message.content
@@ -417,19 +393,9 @@ class AskSmritiService:
                 "content": ai_response
             })
             
-            # Extract sources used (tags from memory anchors)
-            sources_used = []
-            if memory_anchors:
-                for anchor in memory_anchors:
-                    if anchor.tags is not None and len(anchor.tags) > 0:
-                        sources_used.extend(anchor.tags)
-                # Remove duplicates while preserving order
-                sources_used = list(dict.fromkeys(sources_used))
-            
             return {
                 "response": ai_response,
-                "conversation_id": str(conversation_id),
-                "sources_used": sources_used
+                "conversation_id": str(conversation_id)
             }
             
         except Exception as e:
@@ -438,8 +404,7 @@ class AskSmritiService:
             # Fallback response
             return {
                 "response": "I'm sorry, I encountered an issue accessing your journal patterns right now. Could you try asking your question again?",
-                "conversation_id": str(conversation_id) if conversation_id else None,
-                "sources_used": []
+                "conversation_id": str(conversation_id) if conversation_id else None
             }
     
     def generate_response_stream(
@@ -486,8 +451,8 @@ class AskSmritiService:
             # Get conversation history
             conversation_history = self.get_conversation_history(conversation_id)
             
-            # Build memory context with caching
-            memory_context, memory_anchors = self._get_memory_context_fast(conversation_id)
+            # Build memory context with caching (no DB queries for tags)
+            memory_context = self._get_memory_context_fast(conversation_id)
             
             # Build transcript so far for continuity
             transcript_so_far = "\n".join([
@@ -574,14 +539,6 @@ class AskSmritiService:
             else:
                 full_response = "I'm sorry, I couldn't generate a response right now. Please try again."
             
-            # Extract sources used
-            sources_used = []
-            if memory_anchors:
-                for anchor in memory_anchors:
-                    if anchor.tags is not None and len(anchor.tags) > 0:
-                        sources_used.extend(anchor.tags)
-                sources_used = list(dict.fromkeys(sources_used))
-            
             # Store AI response in database
             smriti_session_data = SessionCreate(
                 user_id=self.user_id,
@@ -606,7 +563,6 @@ class AskSmritiService:
             yield {
                 "type": "complete",
                 "conversation_id": str(conversation_id),
-                "sources_used": sources_used,
                 "full_response": full_response
             }
             

@@ -25,7 +25,6 @@ class ChatMessage(BaseModel):
 class ChatResponse(BaseModel):
     response: str
     conversation_id: str
-    sources_used: Optional[List[str]] = None
 
 def get_current_user_id(request: Request) -> str:
     """Extract current user ID from JWT token."""
@@ -86,8 +85,7 @@ async def chat_with_smriti(
         
         return ChatResponse(
             response=response["response"],
-            conversation_id=response["conversation_id"],
-            sources_used=response.get("sources_used", [])
+            conversation_id=response["conversation_id"]
         )
         
     except Exception as e:
