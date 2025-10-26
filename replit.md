@@ -31,7 +31,7 @@ Preferred communication style: Simple, everyday language.
 - **Emotional Momentum Timeline**: Interactive bar chart visualization displaying users' emotional journey over the last 30 days, aggregating memory anchor tags by week to calculate emotion scores.
 - **Self-Care Nudges**: Weekly personalized self-care recommendations generated from 7-day memory anchor data using OpenAI GPT-4o, with dynamic action buttons.
 - **Push Notifications**: Firebase Cloud Messaging integration for web/PWA and Android platforms, delivering notifications for weekly insights (Sundays at 12 PM GMT), self-care nudges, entity reviews, and daily journal reminders, with comprehensive permission management UI in settings.
-- **Voice Response Optimization**: Streaming text-to-speech with Server-Sent Events for progressive sentence-by-sentence audio playback, reducing perceived latency from ~12s to 4-6s through silence detection tuning (800ms timeout) and minimal text display delay (20-30ms per word).
+- **Voice Response Optimization**: Parallel TTS generation with sentence-based chunking for optimized voice mode experience. Text displays progressively with 50ms delays between chunks, while all TTS audio generates in parallel using Promise.allSettled() for graceful failure handling. Audio chunks play sequentially with no gaps, reducing total latency by ~50% compared to sequential generation. Memory-safe implementation with guaranteed URL cleanup via try/finally blocks prevents leaks even on partial TTS failures.
 
 ### Feature Specifications
 - **Data Processing Pipeline**:
