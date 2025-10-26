@@ -1,0 +1,90 @@
+Why Streaming Fails on Replit
+
+There are typically 3 root causes when you try to stream completions and Replit logs “connection aborted,” “stream ended early,” or “TypeError: write after end”:
+
+Cause	Symptom	Why It Happens
+❌ Using res.send() or res.json()	“write after end”	Express closes the connection before the stream finishes.
+❌ Using default Replit HTTP proxy	Connection closes ~60s or midstream	Replit’s reverse proxy buffers output; doesn’t handle chunked transfer well.
+❌ Not flushing chunks properly	Nothing shows up until end	Node keeps chunks in memory unless explicitly flushed.
+✅ The Only Stable Way to Stream on Replit
+
+Here’s the tested, safe pattern that works in Replit’s environment using Express + OpenAI SDK v4 and Server-Sent Events (SSE) style streaming.
+
+import express from "express";
+import OpenAI from "openai";
+
+const app = express();
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+app.use(express.json());
+
+// streaming endpoint
+app.post("/api/v1/reflect/chat", async (req, res) => {
+  try {
+    // ✅ Required headers for SSE
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+
+    const messages = req.body.messages;
+
+    const stream = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages,
+      stream: true,
+    });
+
+    // ✅ Stream each chunk as an SSE event
+    for await (const chunk of stream) {
+      const token = chunk.choices?.[0]?.delta?.content || "";
+      if (token) {
+        res.write(`data: ${token}\n\n`);
+        // Flush immediately
+        res.flush?.();
+      }
+    }
+
+    res.write("data: [DONE]\n\n");
+    res.end();
+  } catch (err) {
+    console.error("Stream error:", err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: err.message });
+    } else {
+      res.end();
+    }
+  }
+});
+
+app.listen(3000, () => console.log("🚀 Smriti streaming server running"));
+
+🧩 Why This Works:
+
+Uses text/event-stream instead of raw chunked text (Replit supports SSE properly).
+
+Uses res.write() and res.flush() safely inside an async loop.
+
+Does not close connection until all chunks arrive.
+
+Compatible with both browser EventSource and fetch() + ReadableStream readers.
+
+🖥️ Frontend Example (React or Vanilla JS)
+
+Here’s how you read the stream cleanly in your Smriti frontend:
+
+const res = await fetch("/api/v1/reflect/chat", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ messages }),
+});
+
+const reader = res.body.getReader();
+const decoder = new TextDecoder();
+let text = "";
+
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  text += decoder.decode(value, { stream: true });
+  updateSmritiUI(text); // progressively render partial content
+}
