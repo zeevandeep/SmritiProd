@@ -530,29 +530,31 @@ class AskSmritiService:
             full_response = ""
             
             try:
-                # Use OpenAI 1.x streaming with context manager
-                with openai_client.chat.completions.stream(
+                # Use OpenAI streaming API
+                stream = openai_client.chat.completions.create(
                     model="gpt-4o-mini",
                     messages=[
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_message}
                     ],
                     temperature=0.7,
-                    max_tokens=800
-                ) as stream:
-                    for event in stream:
-                        # Extract content from delta events
-                        if hasattr(event, 'choices') and len(event.choices) > 0:
-                            delta = event.choices[0].delta
-                            if hasattr(delta, 'content') and delta.content:
-                                content = delta.content
-                                full_response += content
-                                
-                                # Yield text chunk
-                                yield {
-                                    "type": "text",
-                                    "content": content
-                                }
+                    max_tokens=800,
+                    stream=True  # Enable streaming
+                )
+                
+                for chunk in stream:
+                    # Access delta content safely
+                    if chunk.choices and len(chunk.choices) > 0:
+                        delta = chunk.choices[0].delta
+                        if hasattr(delta, 'content') and delta.content:
+                            content = delta.content
+                            full_response += content
+                            
+                            # Yield text chunk
+                            yield {
+                                "type": "text",
+                                "content": content
+                            }
                 
                 elapsed_time = time.time() - start_time
                 logger.info(f"OpenAI streaming completed in {elapsed_time:.2f} seconds")
