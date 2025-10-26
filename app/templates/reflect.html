@@ -1609,9 +1609,6 @@
                 this.conversationToggle = document.getElementById('conversationToggle');
                 this.chatInput = document.getElementById('chatInput');
                 
-                // Store bound function references for proper event listener removal
-                this.boundJournalKeyHandler = this.handleJournalKeydown.bind(this);
-                
                 this.initializeToggle();
                 this.updateUI();
                 this.updateBehavior(); // Ensure initial mode behavior is set
@@ -1690,21 +1687,17 @@
             }
             
             setupJournalMode() {
-                // Remove both handlers first to prevent duplicates
+                // With unified handler, just attach it once
                 this.chatInput.removeEventListener('keydown', this.app.originalKeyHandler);
-                this.chatInput.removeEventListener('keydown', this.boundJournalKeyHandler);
-                // Add journal handler
-                this.chatInput.addEventListener('keydown', this.boundJournalKeyHandler);
-                console.log('Journal mode text input activated');
+                this.chatInput.addEventListener('keydown', this.app.originalKeyHandler);
+                console.log('Journal mode activated - unified handler attached');
             }
             
             async setupConversationMode() {
-                // Remove both handlers first to prevent duplicates
-                this.chatInput.removeEventListener('keydown', this.boundJournalKeyHandler);
+                // With unified handler, just attach it once (if not already attached)
                 this.chatInput.removeEventListener('keydown', this.app.originalKeyHandler);
-                // Add conversation handler
                 this.chatInput.addEventListener('keydown', this.app.originalKeyHandler);
-                console.log('Conversation mode text input activated');
+                console.log('Conversation mode activated - unified handler attached');
                 
                 // Trigger memory processing check when switching to conversation mode
                 // This ensures new journal entries are processed into memory anchors
@@ -1737,21 +1730,7 @@
                 }
             }
             
-            handleJournalKeydown(e) {
-                console.log('🔵 JOURNAL HANDLER: Keydown detected:', e.key, 'Current mode:', this.currentMode);
-                
-                // Extra safety check: verify we're actually in journal mode
-                if (this.currentMode !== 'journal') {
-                    console.warn('⚠️ JOURNAL HANDLER called but not in journal mode! Ignoring.');
-                    return;
-                }
-                
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    console.log('🔵 JOURNAL HANDLER: Enter pressed, saving entry...');
-                    this.saveJournalEntry();
-                }
-            }
+            // Removed old separate journal handler - now using unified handler
             
             async saveJournalEntry() {
                 const content = this.chatInput.value.trim();
@@ -1831,22 +1810,43 @@
         document.addEventListener('DOMContentLoaded', () => {
             app = new VoiceChatApp();
             
-            // Store original key handler for conversation mode
-            app.originalKeyHandler = (e) => {
-                console.log('🟢 CONVERSATION HANDLER: Keydown detected:', e.key, 'Mode:', window.modeManager?.currentMode);
-                
-                // Extra safety check: verify we're actually in conversation mode
-                if (window.modeManager && window.modeManager.currentMode !== 'conversation') {
-                    console.warn('⚠️ CONVERSATION HANDLER called but not in conversation mode! Ignoring.');
-                    return;
-                }
-                
+            // UNIFIED KEYPRESS HANDLER - Checks actual DOM state to determine mode
+            // This is more reliable than event listener swapping, especially on mobile
+            const unifiedKeyHandler = (e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    console.log('🟢 CONVERSATION HANDLER: Enter pressed, sending to LLM...');
-                    app.sendMessage();
+                    
+                    // Check which mode button is active by checking DOM classes
+                    const journalBtn = document.getElementById('journalModeBtn');
+                    const conversationBtn = document.getElementById('conversationModeBtn');
+                    
+                    const isJournalActive = journalBtn && journalBtn.classList.contains('active');
+                    const isConversationActive = conversationBtn && conversationBtn.classList.contains('active');
+                    
+                    console.log('🎯 UNIFIED HANDLER: Enter pressed');
+                    console.log('🎯 Journal button active:', isJournalActive);
+                    console.log('🎯 Conversation button active:', isConversationActive);
+                    console.log('🎯 Mode manager state:', window.modeManager?.currentMode);
+                    
+                    if (isJournalActive) {
+                        console.log('🔵 JOURNAL MODE: Saving entry...');
+                        if (window.modeManager) {
+                            window.modeManager.saveJournalEntry();
+                        }
+                    } else if (isConversationActive) {
+                        console.log('🟢 CONVERSATION MODE: Sending to AI...');
+                        app.sendMessage();
+                    } else {
+                        console.warn('⚠️ No mode active! Defaulting to journal mode.');
+                        if (window.modeManager) {
+                            window.modeManager.saveJournalEntry();
+                        }
+                    }
                 }
             };
+            
+            // Store it for mode manager to use
+            app.originalKeyHandler = unifiedKeyHandler;
             
             // Initialize mode manager
             window.modeManager = new ModeManager(app);
