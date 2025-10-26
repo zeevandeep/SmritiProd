@@ -1054,7 +1054,7 @@
                         const chunks = data.chunks && data.chunks.length > 0 ? data.chunks : [data.response];
                         console.log(`Received ${chunks.length} sentence chunks for progressive display`);
                         
-                        // Progressive display and TTS for voice mode
+                        // Display all text chunks progressively with minimal delay
                         let displayedText = '';
                         
                         for (let i = 0; i < chunks.length; i++) {
@@ -1064,13 +1064,21 @@
                             // Update displayed text immediately
                             this.updateStreamingMessage(messageElement, displayedText);
                             
-                            // Start TTS for this chunk immediately (voice mode)
-                            if (useVoiceResponse) {
-                                console.log(`Playing TTS for chunk ${i + 1}/${chunks.length}...`);
-                                await this.playTTS(chunk);
-                            } else {
-                                // For text mode, add small delay for typing effect
+                            // Small delay for typing effect (non-blocking)
+                            if (!useVoiceResponse) {
                                 await new Promise(resolve => setTimeout(resolve, 100));
+                            } else {
+                                // Tiny delay so text appears progressively even in voice mode
+                                await new Promise(resolve => setTimeout(resolve, 50));
+                            }
+                        }
+                        
+                        // For voice mode, queue all TTS chunks to play sequentially
+                        if (useVoiceResponse) {
+                            console.log(`Queuing ${chunks.length} TTS chunks for sequential playback...`);
+                            for (let i = 0; i < chunks.length; i++) {
+                                console.log(`Playing TTS for chunk ${i + 1}/${chunks.length}...`);
+                                await this.playTTS(chunks[i]);
                             }
                         }
                         
