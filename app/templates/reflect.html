@@ -1817,8 +1817,9 @@
                     e.preventDefault();
                     
                     // Check which mode button is active by checking DOM classes
-                    const journalBtn = document.getElementById('journalModeBtn');
-                    const conversationBtn = document.getElementById('conversationModeBtn');
+                    // FIXED: Use correct button IDs - journalToggle and conversationToggle
+                    const journalBtn = document.getElementById('journalToggle');
+                    const conversationBtn = document.getElementById('conversationToggle');
                     
                     const isJournalActive = journalBtn && journalBtn.classList.contains('active');
                     const isConversationActive = conversationBtn && conversationBtn.classList.contains('active');
