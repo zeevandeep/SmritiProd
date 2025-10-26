@@ -1073,12 +1073,53 @@
                             }
                         }
                         
-                        // For voice mode, queue all TTS chunks to play sequentially
+                        // For voice mode, generate ALL TTS in parallel, then play sequentially
                         if (useVoiceResponse) {
-                            console.log(`Queuing ${chunks.length} TTS chunks for sequential playback...`);
-                            for (let i = 0; i < chunks.length; i++) {
-                                console.log(`Playing TTS for chunk ${i + 1}/${chunks.length}...`);
-                                await this.playTTS(chunks[i]);
+                            console.log(`Generating ${chunks.length} TTS chunks in parallel...`);
+                            const ttsStartTime = performance.now();
+                            const audioUrls = [];
+                            
+                            try {
+                                // Generate all TTS audio in parallel (not sequential!)
+                                const ttsPromises = chunks.map((chunk, i) => {
+                                    console.log(`Starting TTS generation for chunk ${i + 1}/${chunks.length}...`);
+                                    return this.generateTTSAudio(chunk);
+                                });
+                                
+                                // Use allSettled to handle partial failures gracefully
+                                const results = await Promise.allSettled(ttsPromises);
+                                const ttsGenerationTime = ((performance.now() - ttsStartTime) / 1000).toFixed(2);
+                                
+                                // Collect successful URLs and log failures
+                                let successCount = 0;
+                                for (let i = 0; i < results.length; i++) {
+                                    if (results[i].status === 'fulfilled') {
+                                        audioUrls.push(results[i].value);
+                                        successCount++;
+                                    } else {
+                                        console.error(`TTS chunk ${i + 1} failed:`, results[i].reason);
+                                        audioUrls.push(null); // Placeholder for failed chunk
+                                    }
+                                }
+                                
+                                console.log(`✅ ${successCount}/${chunks.length} TTS chunks generated in ${ttsGenerationTime}s (parallel)`);
+                                
+                                // Play successful chunks sequentially, skip failures
+                                for (let i = 0; i < audioUrls.length; i++) {
+                                    if (audioUrls[i]) {
+                                        console.log(`Playing TTS chunk ${i + 1}/${audioUrls.length}...`);
+                                        await this.playAudioUrl(audioUrls[i]);
+                                    } else {
+                                        console.log(`Skipping failed TTS chunk ${i + 1}/${audioUrls.length}`);
+                                    }
+                                }
+                            } finally {
+                                // Clean up all object URLs to prevent memory leaks
+                                for (const url of audioUrls) {
+                                    if (url) {
+                                        URL.revokeObjectURL(url);
+                                    }
+                                }
                             }
                         }
                         
@@ -1339,6 +1380,57 @@
                     });
                 } catch (error) {
                     console.error('TTS fallback error:', error);
+                    throw error;
+                }
+            }
+            
+            async generateTTSAudio(text) {
+                // Generate TTS audio and return the URL (for parallel generation)
+                try {
+                    const response = await fetch('/api/v1/audio/text-to-speech/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            voice: 'nova'
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`TTS generation failed: ${response.status}`);
+                    }
+                    
+                    const audioBlob = await response.blob();
+                    return URL.createObjectURL(audioBlob);
+                } catch (error) {
+                    console.error('TTS generation error:', error);
+                    throw error;
+                }
+            }
+            
+            async playAudioUrl(audioUrl) {
+                // Play a pre-generated audio URL (cleanup handled by caller)
+                try {
+                    await new Promise((resolve, reject) => {
+                        const audio = new Audio(audioUrl);
+                        this.currentAudio = audio;
+                        
+                        audio.onended = () => {
+                            this.currentAudio = null;
+                            resolve();
+                        };
+                        
+                        audio.onerror = (error) => {
+                            this.currentAudio = null;
+                            reject(error);
+                        };
+                        
+                        audio.play().catch(reject);
+                    });
+                } catch (error) {
+                    console.error('Audio playback error:', error);
                     throw error;
                 }
             }
