@@ -163,6 +163,8 @@ async def chat_with_smriti_stream(
         )
         
     except Exception as e:
+        import logging
+        logging.error(f"Failed to generate streaming response: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to generate streaming response: {str(e)}"
