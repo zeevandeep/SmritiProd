@@ -1734,17 +1734,17 @@
             }
             
             handleJournalKeydown(e) {
-                console.log('Journal keydown detected:', e.key);
+                console.log('🔵 JOURNAL HANDLER: Keydown detected:', e.key, 'Current mode:', this.currentMode);
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    console.log('Journal mode: Enter pressed, saving entry...');
+                    console.log('🔵 JOURNAL HANDLER: Enter pressed, saving entry...');
                     this.saveJournalEntry();
                 }
             }
             
             async saveJournalEntry() {
                 const content = this.chatInput.value.trim();
-                console.log('Saving journal entry:', content);
+                console.log('🔵 JOURNAL SAVE: Saving entry:', content, 'Mode:', this.currentMode);
                 if (!content) return;
                 
                 try {
@@ -1822,8 +1822,10 @@
             
             // Store original key handler for conversation mode
             app.originalKeyHandler = (e) => {
+                console.log('🟢 CONVERSATION HANDLER: Keydown detected:', e.key);
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
+                    console.log('🟢 CONVERSATION HANDLER: Enter pressed, sending to LLM...');
                     app.sendMessage();
                 }
             };
