@@ -395,7 +395,8 @@ class AskSmritiService:
             
             return {
                 "response": ai_response,
-                "conversation_id": str(conversation_id)
+                "conversation_id": str(conversation_id),
+                "chunks": self._chunk_by_sentences(ai_response)  # Add sentence chunks for progressive display + TTS
             }
             
         except Exception as e:
@@ -406,6 +407,61 @@ class AskSmritiService:
                 "response": "I'm sorry, I encountered an issue accessing your journal patterns right now. Could you try asking your question again?",
                 "conversation_id": str(conversation_id) if conversation_id else None
             }
+    
+    @staticmethod
+    def _chunk_by_sentences(text: str, min_chunk_size: int = 50) -> List[str]:
+        """
+        Intelligently chunk text by sentences for progressive display and TTS.
+        
+        Args:
+            text: The full text to chunk
+            min_chunk_size: Minimum characters per chunk to avoid too-small chunks
+            
+        Returns:
+            List of sentence chunks optimized for TTS and progressive display
+        """
+        import re
+        
+        # Split by sentence endings (. ! ?) followed by space or end of string
+        # This regex keeps the punctuation with the sentence
+        sentences = re.split(r'(?<=[.!?])\s+', text.strip())
+        
+        chunks = []
+        current_chunk = ""
+        
+        for sentence in sentences:
+            sentence = sentence.strip()
+            if not sentence:
+                continue
+                
+            # If adding this sentence keeps us under reasonable size, accumulate
+            if len(current_chunk) > 0 and len(current_chunk) + len(sentence) < 200:
+                current_chunk += " " + sentence
+            else:
+                # Save current chunk if it exists
+                if current_chunk:
+                    chunks.append(current_chunk)
+                # Start new chunk
+                current_chunk = sentence
+        
+        # Add the last chunk
+        if current_chunk:
+            chunks.append(current_chunk)
+        
+        # Merge very small chunks with next chunk
+        merged_chunks = []
+        i = 0
+        while i < len(chunks):
+            chunk = chunks[i]
+            # If chunk is too small and not the last one, merge with next
+            if len(chunk) < min_chunk_size and i < len(chunks) - 1:
+                chunks[i + 1] = chunk + " " + chunks[i + 1]
+            else:
+                merged_chunks.append(chunk)
+            i += 1
+        
+        logger.debug(f"Chunked text into {len(merged_chunks)} sentence-based chunks")
+        return merged_chunks if merged_chunks else [text]
     
     def generate_response_stream(
         self, 

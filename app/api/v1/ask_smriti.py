@@ -25,6 +25,7 @@ class ChatMessage(BaseModel):
 class ChatResponse(BaseModel):
     response: str
     conversation_id: str
+    chunks: List[str] = []  # Sentence-based chunks for progressive display and TTS
 
 def get_current_user_id(request: Request) -> str:
     """Extract current user ID from JWT token."""

@@ -1025,7 +1025,7 @@
                         console.log('Starting request...');
                         const startTime = performance.now();
                         
-                        // Use non-streaming endpoint temporarily while debugging streaming
+                        // Get response with sentence-based chunks for progressive display and TTS
                         const response = await secureFetch('/api/v1/reflect/chat', {
                             method: 'POST',
                             headers: {
@@ -1050,31 +1050,28 @@
                         // Create message element for progressive display
                         const messageElement = this.addStreamingMessage('assistant');
                         
-                        // Start TTS immediately in parallel for voice responses
-                        if (useVoiceResponse) {
-                            console.log('Starting TTS immediately with full response...');
-                            this.playTTS(data.response).then(() => {
-                                console.log('TTS completed');
-                            });
-                        }
+                        // Use sentence-based chunks for synchronized text + audio
+                        const chunks = data.chunks && data.chunks.length > 0 ? data.chunks : [data.response];
+                        console.log(`Received ${chunks.length} sentence chunks for progressive display`);
                         
-                        // Progressive display with forced repaints (optimized for speed)
-                        const words = data.response.split(' ');
+                        // Progressive display and TTS for voice mode
                         let displayedText = '';
                         
-                        for (let i = 0; i < words.length; i++) {
-                            displayedText += (i > 0 ? ' ' : '') + words[i];
+                        for (let i = 0; i < chunks.length; i++) {
+                            const chunk = chunks[i];
+                            displayedText += (i > 0 ? ' ' : '') + chunk;
                             
-                            // Update DOM and force repaint
-                            await new Promise(resolve => {
-                                requestAnimationFrame(() => {
-                                    this.updateStreamingMessage(messageElement, displayedText);
-                                    
-                                    // Minimal delay for smooth visual effect
-                                    const delay = Math.random() * 10 + 20; // 20-30ms
-                                    setTimeout(resolve, delay);
-                                });
-                            });
+                            // Update displayed text immediately
+                            this.updateStreamingMessage(messageElement, displayedText);
+                            
+                            // Start TTS for this chunk immediately (voice mode)
+                            if (useVoiceResponse) {
+                                console.log(`Playing TTS for chunk ${i + 1}/${chunks.length}...`);
+                                await this.playTTS(chunk);
+                            } else {
+                                // For text mode, add small delay for typing effect
+                                await new Promise(resolve => setTimeout(resolve, 100));
+                            }
                         }
                         
                         // Finalize message display
@@ -1083,10 +1080,15 @@
                         // For text input, return to IDLE immediately
                         if (!useVoiceResponse) {
                             this.setState('IDLE', 'Text response complete');
+                        } else {
+                            // For voice mode, TTS is complete, return to listening
+                            this.setState('LISTENING', 'Ready for next turn');
+                            
+                            // Show listening indicator in conversation mode
+                            if (window.modeManager && !window.modeManager.isJournalMode()) {
+                                this.showTypingIndicator('Smriti is listening');
+                            }
                         }
-                        
-                        // For voice responses, TTS is already playing in parallel
-                        // State will transition to LISTENING when TTS completes
                         
                         resolve();
                         
