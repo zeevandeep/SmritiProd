@@ -1618,13 +1618,17 @@
             }
             
             initializeToggle() {
-                this.journalToggle.addEventListener('click', () => {
+                this.journalToggle.addEventListener('click', (e) => {
+                    console.log('🔵 Journal toggle clicked', {event: e.type, target: e.target.tagName});
                     this.switchMode('journal');
                 });
                 
-                this.conversationToggle.addEventListener('click', async () => {
+                this.conversationToggle.addEventListener('click', async (e) => {
+                    console.log('🟢 Conversation toggle clicked', {event: e.type, target: e.target.tagName});
                     await this.switchMode('conversation');
                 });
+                
+                console.log('✅ Mode toggles initialized, starting in journal mode');
             }
             
             async switchMode(mode) {
