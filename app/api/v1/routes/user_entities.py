@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import distinct
 
 from app.db.database import get_db
-from app.models.models import Session as JournalSession
+from app.models.models import Session as JournalSession, UserFCMToken
 from app.services.entity_extraction_service import EntityExtractionService
 from app.services.user_entity_service import UserEntityService
 from app.services.processing_status_service import ProcessingStatusService
@@ -177,15 +177,20 @@ def batch_extract_entities(
     db: Session = Depends(get_db)
 ) -> Dict[str, Any]:
     """
-    Batch extract entities from all users' sessions in the last 24 hours.
+    Batch extract entities and send daily notifications to all users with active FCM tokens.
     
     This endpoint is designed to be called by daily cron jobs and doesn't require authentication.
-    It processes all users who have created journal entries in the last 24 hours.
+    It processes all users who have registered FCM tokens (active app users).
+    
+    For each user:
+    - Extracts entities from their last 24 hours of journaling (if any)
+    - Sends entity review notification if new entities found and pending entities exist
+    - Otherwise, sends journal reminder notification
     
     Returns:
         Statistics about the batch processing run
     """
-    logger.info("Starting batch entity extraction")
+    logger.info("Starting batch entity extraction and daily notifications")
     
     start_time = time.time()
     extraction_service = EntityExtractionService(db)
@@ -200,29 +205,22 @@ def batch_extract_entities(
     }
     
     try:
-        # Calculate 24-hour window
-        end_time = datetime.now()
-        start_time_window = end_time - timedelta(days=1)
-        
-        # Get all users with sessions in last 24 hours
+        # Get all users with active FCM tokens
         user_ids = (
-            db.query(distinct(JournalSession.user_id))
-            .filter(
-                JournalSession.is_user_entry == True,
-                JournalSession.created_at >= start_time_window,
-                JournalSession.created_at <= end_time
-            )
+            db.query(distinct(UserFCMToken.user_id))
+            .filter(UserFCMToken.is_active == True)
             .all()
         )
         
         user_ids = [uid[0] for uid in user_ids]
-        logger.info(f"Found {len(user_ids)} users with sessions in last 24 hours")
+        logger.info(f"Found {len(user_ids)} users with active FCM tokens")
         
         # Process each user
         for user_id in user_ids:
             try:
                 result = extraction_service.process_user_sessions_last_24h(user_id)
                 
+                # Track stats for successful processing
                 if result['status'] == 'success':
                     stats['users_processed'] += 1
                     stats['total_sessions'] += result['sessions_processed']
@@ -234,46 +232,49 @@ def batch_extract_entities(
                         f"{result['sessions_processed']} sessions, "
                         f"{result['entities_saved']} new entities"
                     )
+                elif result['status'] == 'no_sessions':
+                    stats['users_processed'] += 1
+                    logger.info(f"User {user_id} has no sessions in last 24h")
+                
+                # Send appropriate push notification for all users (whether they journaled or not)
+                try:
+                    notification_service = NotificationService(db)
+                    entity_service = UserEntityService(db)
                     
-                    # Send appropriate push notification based on extraction results
-                    try:
-                        notification_service = NotificationService(db)
+                    # Check if user has pending entities to review
+                    pending_count = entity_service.get_pending_count(user_id)
+                    
+                    if pending_count > 0:
+                        # User has pending entities → Send entity review notification
+                        notif_result = notification_service.send_entity_review_notification(
+                            user_id, 
+                            pending_count
+                        )
                         
-                        if result['entities_saved'] > 0:
-                            # New entities found → Send entity review notification
-                            entity_service = UserEntityService(db)
-                            pending_count = entity_service.get_pending_count(user_id)
-                            
-                            if pending_count > 0:
-                                notif_result = notification_service.send_entity_review_notification(
-                                    user_id, 
-                                    pending_count
-                                )
-                                
-                                if notif_result.get('success'):
-                                    logger.info(
-                                        f"Entity review notification sent to user {user_id}: "
-                                        f"{pending_count} pending entities"
-                                    )
-                                else:
-                                    logger.warning(
-                                        f"Failed to send entity review notification to user {user_id}: "
-                                        f"{notif_result.get('error', 'Unknown error')}"
-                                    )
+                        if notif_result.get('success'):
+                            logger.info(
+                                f"Entity review notification sent to user {user_id}: "
+                                f"{pending_count} pending entities"
+                            )
                         else:
-                            # No new entities found → Send journal reminder
-                            notif_result = notification_service.send_journal_reminder_notification(user_id)
+                            logger.warning(
+                                f"Failed to send entity review notification to user {user_id}: "
+                                f"{notif_result.get('error', 'Unknown error')}"
+                            )
+                    else:
+                        # No pending entities → Send journal reminder
+                        notif_result = notification_service.send_journal_reminder_notification(user_id)
+                        
+                        if notif_result.get('success'):
+                            logger.info(f"Journal reminder notification sent to user {user_id}")
+                        else:
+                            logger.warning(
+                                f"Failed to send journal reminder notification to user {user_id}: "
+                                f"{notif_result.get('error', 'Unknown error')}"
+                            )
                             
-                            if notif_result.get('success'):
-                                logger.info(f"Journal reminder notification sent to user {user_id}")
-                            else:
-                                logger.warning(
-                                    f"Failed to send journal reminder notification to user {user_id}: "
-                                    f"{notif_result.get('error', 'Unknown error')}"
-                                )
-                                
-                    except Exception as notif_error:
-                        logger.error(f"Error sending notification to user {user_id}: {notif_error}")
+                except Exception as notif_error:
+                    logger.error(f"Error sending notification to user {user_id}: {notif_error}")
                     
             except Exception as e:
                 error_msg = f"Failed to process user {user_id}: {str(e)}"
