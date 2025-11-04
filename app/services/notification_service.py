@@ -257,7 +257,7 @@ class NotificationService:
                 data={
                     "type": "self_care_nudge",
                     "nudge_id": str(nudge_id),
-                    "click_action": f"/self-care/{nudge_id}"
+                    "click_action": "/self-care-nudges"
                 },
                 tokens=tokens,
                 android=messaging.AndroidConfig(

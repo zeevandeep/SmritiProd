@@ -422,6 +422,17 @@
             }
         }
 
+        // Detect iOS Chrome (or any non-Safari browser on iOS)
+        function isIOSNonSafari() {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            const isChrome = /CriOS/.test(navigator.userAgent); // Chrome on iOS
+            const isFirefox = /FxiOS/.test(navigator.userAgent); // Firefox on iOS
+            const isEdge = /EdgiOS/.test(navigator.userAgent); // Edge on iOS
+            const isSafari = /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+            
+            return isIOS && !isSafari;
+        }
+
         // Check notification permission status and backend registration
         async function checkNotificationStatus() {
             const statusText = document.getElementById('notification-status-text');
@@ -432,6 +443,14 @@
             // Reset visibility
             enableContainer.style.display = 'none';
             disabledMessage.style.display = 'none';
+
+            // Special handling for iOS non-Safari browsers
+            if (isIOSNonSafari()) {
+                statusText.innerHTML = 'iOS requires Safari for notifications. Please:<br>1. Open Smriti in <strong>Safari</strong><br>2. Tap Share → Add to Home Screen<br>3. Open from Home Screen icon';
+                statusBadge.textContent = 'Use Safari';
+                statusBadge.className = 'badge bg-info';
+                return;
+            }
 
             if (!('Notification' in window)) {
                 statusText.textContent = 'Not supported on this browser';
