@@ -4,7 +4,7 @@
     <include domain="sharedpref" path="SmritiPreferences.xml"/>
     
     <!-- Exclude sensitive data -->
-    <exclude domain="sharedpref" path="auth_tokens.xml"/>
+    <!-- <exclude domain="sharedpref" path="auth_tokens.xml"/> -->
     <exclude domain="database" />
     <exclude domain="external" />
 </full-backup-content>

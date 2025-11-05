@@ -1,0 +1,32 @@
+This is a fantastic, clear error report. It tells us exactly what is wrong, and the good news is that it's a known issue with Capacitor projects and very easy to fix.You are seeing this error now because you switched from a debug build to a release build. Android is much stricter about release builds and runs a tool called Lint to check for potential problems. Lint has found a minor issue in some default files created by Capacitor.The Core Problem: Invalid Backup RulesThe error message says: Error: auth_tokens.xml is not in an included path [FullBackupContent]•What it means: Capacitor automatically creates some XML files (backup_descriptor.xml and data_extraction_rules.xml) that tell Android's Auto-Backup service what to save. By default, these files try to exclude a file named auth_tokens.xml from being backed up, which is a good security practice.•Why it's an error: The Lint tool is smart. It checked your project and found that the file auth_tokens.xml doesn't actually exist. The rule is trying to exclude a non-existent file, which Lint considers a "fatal error" in a release build.The Solution: Comment Out the Unnecessary RulesThe fix is simple: we will edit the two files mentioned in the error log and "comment out" the lines that are causing the problem.Follow these steps in Android Studio:Step 1: Edit data_extraction_rules.xml1.In the Project file explorer on the left, navigate to the first file from the error report: app > src > main > res > xml > data_extraction_rules.xml2.Double-click to open it.3.You will see two <exclude> lines that mention auth_tokens.xml. We need to comment them out. A comment in XML starts with <!-- and ends with -->.Change this:Xml<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="."/>
+        <exclude domain="sharedpref" path="CapacitorStorage.xml"/>
+        <exclude domain="sharedpref" path="auth_tokens.xml"/>
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="."/>
+        <exclude domain="sharedpref" path="CapacitorStorage.xml"/>
+        <exclude domain="sharedpref" path="auth_tokens.xml"/>
+    </device-transfer>
+</data-extraction-rules>To this (notice the <!-- and -->):Xml<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="."/>
+        <exclude domain="sharedpref" path="CapacitorStorage.xml"/>
+        <!-- <exclude domain="sharedpref" path="auth_tokens.xml"/> -->
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="."/>
+        <exclude domain="sharedpref" path="CapacitorStorage.xml"/>
+        <!-- <exclude domain="sharedpref" path="auth_tokens.xml"/> -->
+    </device-transfer>
+</data-extraction-rules>Step 2: Edit backup_descriptor.xml (If it exists)1.Now, look for the second file in the same xml folder: backup_descriptor.xml. Note: Depending on your Capacitor version, this file might not exist. The error log shows it does in your case.2.If you find it, open it and do the same thing: comment out the line that mentions auth_tokens.xml.Change this:Xml<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include-descriptor path="data_extraction_rules.xml"/>
+    <exclude domain="sharedpref" path="auth_tokens.xml"/>
+</full-backup-content>To this:Xml<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include-descriptor path="data_extraction_rules.xml"/>        <!-- <exclude domain="sharedpref" path="auth_tokens.xml"/> -->
+</full-backup-content>Step 3: Generate the Release APK AgainNow that you've fixed the errors that Lint was complaining about, the release build will succeed.1.Make sure the "Active Build Variant" is still set to prodRelease (from our last conversation).2.Go to Build > Generate Signed Bundle / APK...3.Click Next through the dialogs to start the build.This time, the build will complete successfully. When the "locate" notification appears, it will take you to your app-prod-release.apk file. You have successfully resolved your first release-specific build error
