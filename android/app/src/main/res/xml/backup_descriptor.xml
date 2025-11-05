@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Include user preferences and settings -->
-    <include domain="sharedpref" path="SmritiPreferences.xml"/>
-    
-    <!-- Exclude sensitive data -->
-    <!-- <exclude domain="sharedpref" path="auth_tokens.xml"/> -->
-    <exclude domain="database" />
-    <exclude domain="external" />
+    <include domain="sharedpref" path="."/>
 </full-backup-content>

@@ -13,7 +13,19 @@
 	},
 	"android": {
 		"scheme": "https",
-		"path": "android"
+		"path": "android",
+		"fullBackupRules": [
+			{
+				"domain": "sharedpref",
+				"include": "."
+			}
+		],
+		"dataExtractionRules": [
+			{
+				"domain": "sharedpref",
+				"include": "."
+			}
+		]
 	},
 	"plugins": {
 		"StatusBar": {
