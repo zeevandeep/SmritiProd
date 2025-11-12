@@ -154,11 +154,24 @@ class SmritiNativeApp {
                     const stopResult = await adapter.stopAudioRecording();
                     if (stopResult.success) {
                         await adapter.hapticFeedback('light');
+                        
+                        // Check audio quality to prevent garbage audio
+                        if (stopResult.audioQuality && !stopResult.audioQuality.hasEnoughEnergy) {
+                            console.warn('Audio quality check failed:', stopResult.audioQuality);
+                            const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+                            throw new Error(
+                                iOS 
+                                ? 'No speech detected. Please speak clearly and try again.'
+                                : 'Audio too quiet. Please speak louder and try again.'
+                            );
+                        }
+                        
                         return {
                             base64: stopResult.base64,
                             mimeType: stopResult.mimeType,
                             duration: stopResult.duration,
-                            blob: stopResult.blob
+                            blob: stopResult.blob,
+                            audioQuality: stopResult.audioQuality
                         };
                     } else {
                         throw new Error(stopResult.error);

@@ -67,6 +67,10 @@ class PlatformAdapter {
             try {
                 await window.VoiceRecorder.requestAudioRecordingPermission();
                 await window.VoiceRecorder.startRecording();
+                
+                this.audioLevelSamples = [];
+                this.recordingStartTime = Date.now();
+                
                 return { success: true, platform: 'native' };
             } catch (error) {
                 console.error('Native audio recording failed:', error);
@@ -77,6 +81,18 @@ class PlatformAdapter {
                 this.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 this.mediaRecorder = new MediaRecorder(this.mediaStream);
                 this.audioChunks = [];
+                
+                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                this.analyser = this.audioContext.createAnalyser();
+                this.analyser.fftSize = 2048;
+                this.analyser.smoothingTimeConstant = 0.8;
+                
+                const source = this.audioContext.createMediaStreamSource(this.mediaStream);
+                source.connect(this.analyser);
+                
+                this.audioLevelSamples = [];
+                this.recordingStartTime = Date.now();
+                this.startAudioLevelMonitoring();
                 
                 this.mediaRecorder.ondataavailable = (event) => {
                     this.audioChunks.push(event.data);
@@ -93,18 +109,87 @@ class PlatformAdapter {
         }
     }
     
+    startAudioLevelMonitoring() {
+        const bufferLength = this.analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        
+        const checkLevel = () => {
+            if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+                this.analyser.getByteTimeDomainData(dataArray);
+                
+                let sum = 0;
+                for (let i = 0; i < bufferLength; i++) {
+                    const normalized = (dataArray[i] - 128) / 128;
+                    sum += normalized * normalized;
+                }
+                const rms = Math.sqrt(sum / bufferLength);
+                
+                this.audioLevelSamples.push(rms);
+                
+                requestAnimationFrame(checkLevel);
+            }
+        };
+        
+        checkLevel();
+    }
+    
+    calculateAudioQualityMetrics() {
+        if (!this.audioLevelSamples || this.audioLevelSamples.length === 0) {
+            return {
+                hasEnoughEnergy: false,
+                avgLevel: 0,
+                maxLevel: 0,
+                activeSpeechRatio: 0,
+                durationMs: 0
+            };
+        }
+        
+        const durationMs = Date.now() - this.recordingStartTime;
+        const avgLevel = this.audioLevelSamples.reduce((a, b) => a + b, 0) / this.audioLevelSamples.length;
+        const maxLevel = Math.max(...this.audioLevelSamples);
+        
+        const speechThreshold = 0.02;
+        const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        const adjustedThreshold = iOS ? speechThreshold * 1.5 : speechThreshold;
+        
+        const activeSamples = this.audioLevelSamples.filter(level => level > adjustedThreshold).length;
+        const activeSpeechRatio = activeSamples / this.audioLevelSamples.length;
+        
+        const minAvgLevel = iOS ? 0.015 : 0.01;
+        const minActiveSpeech = 0.15;
+        
+        const hasEnoughEnergy = avgLevel > minAvgLevel && 
+                               maxLevel > (adjustedThreshold * 2) && 
+                               activeSpeechRatio > minActiveSpeech;
+        
+        return {
+            hasEnoughEnergy,
+            avgLevel,
+            maxLevel,
+            activeSpeechRatio,
+            durationMs,
+            platform: iOS ? 'iOS' : 'other'
+        };
+    }
+    
     async stopAudioRecording() {
         console.log('Stopping audio recording...');
+        
+        const qualityMetrics = this.calculateAudioQualityMetrics();
         
         if (this.capabilities.audio.native && window.VoiceRecorder) {
             try {
                 const result = await window.VoiceRecorder.stopRecording();
+                
+                console.log('Audio quality metrics:', qualityMetrics);
+                
                 return {
                     success: true,
                     platform: 'native',
                     base64: result.value.recordDataBase64,
                     mimeType: result.value.mimeType || 'audio/aac',
-                    duration: result.value.msDuration / 1000
+                    duration: result.value.msDuration / 1000,
+                    audioQuality: qualityMetrics
                 };
             } catch (error) {
                 console.error('Native stop recording failed:', error);
@@ -121,13 +206,21 @@ class PlatformAdapter {
                         this.mediaStream.getTracks().forEach(track => track.stop());
                     }
                     
+                    // Close audio context
+                    if (this.audioContext) {
+                        this.audioContext.close();
+                    }
+                    
+                    console.log('Audio quality metrics:', qualityMetrics);
+                    
                     resolve({
                         success: true,
                         platform: 'web',
                         blob: audioBlob,
                         base64: base64,
                         mimeType: 'audio/webm',
-                        duration: 0 // Duration not available in web
+                        duration: qualityMetrics.durationMs / 1000,
+                        audioQuality: qualityMetrics
                     });
                 };
                 

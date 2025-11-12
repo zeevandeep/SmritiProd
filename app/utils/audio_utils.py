@@ -249,6 +249,9 @@ def transcribe_audio_with_language(audio_data: bytes, filename: str, language: O
         result_with_language = None
         result_auto = None
         
+        # Enhanced prompt to reduce hallucinations with temperature=0
+        enhanced_prompt = "This is a personal journal entry or conversation. Transcribe the speech accurately without adding any extra words."
+        
         # First attempt: with user's preferred language
         if language:
             try:
@@ -257,7 +260,8 @@ def transcribe_audio_with_language(audio_data: bytes, filename: str, language: O
                         model="whisper-1",
                         file=audio_file,
                         language=language,
-                        prompt="Transcribe clearly and naturally."
+                        prompt=enhanced_prompt,
+                        temperature=0.0  # Conservative transcription, reduces hallucinations
                     )
                     result_with_language = response.text
             except Exception as e:
@@ -271,7 +275,8 @@ def transcribe_audio_with_language(audio_data: bytes, filename: str, language: O
                     response = client.audio.transcriptions.create(
                         model="whisper-1",
                         file=audio_file,
-                        prompt="Transcribe clearly and naturally."
+                        prompt=enhanced_prompt,
+                        temperature=0.0  # Conservative transcription, reduces hallucinations
                     )
                     result_auto = response.text
             except Exception as e:
