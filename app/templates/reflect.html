@@ -605,10 +605,10 @@
         // === SIMPLE VOICE DETECTION (STANDARD APPROACH) ===
         class SimpleVAD {
             constructor() {
-                // Optimized thresholds for faster response time
+                // Optimized thresholds for natural conversation pauses
                 this.voiceThreshold = 0.01;      // RMS threshold for voice detection
-                this.silenceTimeout = 800;      // 0.8 seconds of silence = end turn (optimized for speed)
-                this.minSpeechDuration = 500;   // Minimum 0.5s speech to avoid noise
+                this.silenceTimeout = 1800;      // 1.8 seconds of silence = end turn (allows natural pauses)
+                this.minSpeechDuration = 800;   // Minimum 0.8s speech to avoid noise triggers
                 
                 // State tracking
                 this.silenceTimer = null;
@@ -800,6 +800,11 @@
                     // Set up audio data array
                     this.audioDataArray = new Float32Array(this.analyser.fftSize);
                     
+                    // CRITICAL FIX: Unlock AudioContext for TTS autoplay
+                    // Create and play silent buffer to satisfy browser autoplay policy
+                    // This ensures TTS can play immediately when response arrives
+                    await this.unlockAudioContext();
+                    
                     console.log('Voice session started successfully');
                     this.setState('LISTENING', 'Voice session started');
                     
@@ -814,6 +819,29 @@
                 } catch (error) {
                     console.error('Failed to start voice session:', error);
                     alert('Microphone access is required for voice conversations. Please check your permissions.');
+                }
+            }
+            
+            async unlockAudioContext() {
+                // CRITICAL FIX: Unlock AudioContext to bypass browser autoplay restrictions
+                // This must be called during a user gesture (mic button click)
+                // Creates a silent audio buffer and plays it to "prime" the context
+                try {
+                    if (this.audioContext.state === 'suspended') {
+                        console.log('🔓 Resuming suspended AudioContext...');
+                        await this.audioContext.resume();
+                    }
+                    
+                    // Play silent 100ms buffer to fully unlock
+                    const silentBuffer = this.audioContext.createBuffer(1, this.audioContext.sampleRate * 0.1, this.audioContext.sampleRate);
+                    const source = this.audioContext.createBufferSource();
+                    source.buffer = silentBuffer;
+                    source.connect(this.audioContext.destination);
+                    source.start(0);
+                    
+                    console.log('✅ AudioContext unlocked for TTS autoplay, state:', this.audioContext.state);
+                } catch (error) {
+                    console.warn('⚠️ AudioContext unlock failed:', error);
                 }
             }
             
