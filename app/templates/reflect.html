@@ -1138,50 +1138,10 @@
                     return;
                 }
                 
-                // Audio quality validation - prevent uploading silent/garbage audio
+                // Audio quality check disabled - let backend handle quality validation
                 if (this.rmsStats && this.rmsStats.framesTotal > 0) {
                     const avgRMS = this.rmsStats.sum / this.rmsStats.framesTotal;
-                    const belowThresholdPct = this.rmsStats.framesBelowThreshold / this.rmsStats.framesTotal;
-                    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-                    const minAvgRMS = isMobile ? 0.003 : 0.008; // Very low threshold - only reject true silence
-                    
-                    console.log(`🎤 Audio Quality: avgRMS=${avgRMS.toFixed(4)}, peak=${this.rmsStats.peak.toFixed(4)}, ${(belowThresholdPct * 100).toFixed(1)}% low frames`);
-                    
-                    // Reject if average RMS too low (likely silence/noise)
-                    if (avgRMS < minAvgRMS) {
-                        console.warn(`❌ Audio too quiet: avgRMS ${avgRMS.toFixed(4)} < ${minAvgRMS}`);
-                        // Immediately set state to LISTENING so VAD can restart recording
-                        this.setState('LISTENING', 'Audio quality check failed');
-                        this.showTypingIndicator('Audio too quiet, please speak louder');
-                        setTimeout(() => {
-                            // Show listening indicator in conversation mode
-                            if (window.modeManager && !window.modeManager.isJournalMode()) {
-                                this.showTypingIndicator('Smriti is listening');
-                            }
-                        }, 2000);
-                        // Reset stats to avoid stale data on retry
-                        this.rmsStats = null;
-                        return;
-                    }
-                    
-                    // Reject if >85% of frames below threshold (inconsistent/weak audio)
-                    if (belowThresholdPct > 0.85) {
-                        console.warn(`❌ Inconsistent audio: ${(belowThresholdPct * 100).toFixed(1)}% low frames`);
-                        // Immediately set state to LISTENING so VAD can restart recording
-                        this.setState('LISTENING', 'Audio quality check failed');
-                        this.showTypingIndicator('Audio unclear, please try again');
-                        setTimeout(() => {
-                            // Show listening indicator in conversation mode
-                            if (window.modeManager && !window.modeManager.isJournalMode()) {
-                                this.showTypingIndicator('Smriti is listening');
-                            }
-                        }, 2000);
-                        // Reset stats to avoid stale data on retry
-                        this.rmsStats = null;
-                        return;
-                    }
-                    
-                    console.log(`✅ Audio quality passed validation`);
+                    console.log(`🎤 Audio Stats: avgRMS=${avgRMS.toFixed(4)}, peak=${this.rmsStats.peak.toFixed(4)}`);
                 }
                 
                 // Show processing indicator immediately in journal mode
