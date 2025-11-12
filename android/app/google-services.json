@@ -12,15 +12,33 @@
           "package_name": "com.smriti.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "432644041725-somqtqedt4ilu563545ca6foa3vib4p1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.smriti.app",
+            "certificate_hash": "7702fcbc138779abd76b379a8cc855421fe7e91a"
+          }
+        },
+        {
+          "client_id": "432644041725-h0bionqs51fnu9hdl2lsvg4tgjv0aurv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyDMa_FELGmiNyq3M5RnMlO2b0s5hts821o"
+          "current_key": ""
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "432644041725-h0bionqs51fnu9hdl2lsvg4tgjv0aurv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
