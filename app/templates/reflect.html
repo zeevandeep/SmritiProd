@@ -1542,26 +1542,34 @@
                     const audioBlob = await response.blob();
                     console.log(`TTS fallback: Audio ready (${(audioBlob.size / 1024).toFixed(1)}KB)`);
                     
-                    const audioUrl = URL.createObjectURL(audioBlob);
-                    
-                    await new Promise((resolve, reject) => {
-                        const audio = new Audio(audioUrl);
-                        this.currentAudio = audio;
+                    // Use Web Audio API service for conversation mode, HTML5 Audio for journal mode
+                    if (this.voicePlayback) {
+                        // Conversation mode: Use Web Audio API for autoplay compatibility
+                        await this.voicePlayback.queueAudioChunk(audioBlob);
+                        console.log('✅ Fallback TTS queued to Web Audio API');
+                    } else {
+                        // Journal mode: Use HTML5 Audio
+                        const audioUrl = URL.createObjectURL(audioBlob);
                         
-                        audio.onended = () => {
-                            URL.revokeObjectURL(audioUrl);
-                            this.currentAudio = null;
-                            resolve();
-                        };
-                        
-                        audio.onerror = (error) => {
-                            URL.revokeObjectURL(audioUrl);
-                            this.currentAudio = null;
-                            reject(error);
-                        };
-                        
-                        audio.play().catch(reject);
-                    });
+                        await new Promise((resolve, reject) => {
+                            const audio = new Audio(audioUrl);
+                            this.currentAudio = audio;
+                            
+                            audio.onended = () => {
+                                URL.revokeObjectURL(audioUrl);
+                                this.currentAudio = null;
+                                resolve();
+                            };
+                            
+                            audio.onerror = (error) => {
+                                URL.revokeObjectURL(audioUrl);
+                                this.currentAudio = null;
+                                reject(error);
+                            };
+                            
+                            audio.play().catch(reject);
+                        });
+                    }
                 } catch (error) {
                     console.error('TTS fallback error:', error);
                     throw error;
