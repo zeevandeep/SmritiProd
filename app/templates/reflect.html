@@ -1040,6 +1040,24 @@
                         this.analyser.getFloatTimeDomainData(this.audioDataArray);
                         const result = this.vad.processFrame(this.audioDataArray);
                         
+                        // Track RMS stats during recording for quality validation
+                        if (this.state === 'RECORDING' && this.rmsStats) {
+                            const rms = this.vad.lastRMS;
+                            this.rmsStats.samples.push(rms);
+                            this.rmsStats.sum += rms;
+                            this.rmsStats.framesTotal++;
+                            
+                            if (rms > this.rmsStats.peak) {
+                                this.rmsStats.peak = rms;
+                            }
+                            
+                            // Count frames below threshold (0.01 for desktop, 0.015 for iOS)
+                            const threshold = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 0.015 : 0.01;
+                            if (rms < threshold) {
+                                this.rmsStats.framesBelowThreshold++;
+                            }
+                        }
+                        
                         if (result === 'SPEECH_START' && this.state === 'LISTENING') {
                             this.startRecording();
                         }
@@ -1068,6 +1086,15 @@
                     
                     this.audioChunks = [];
                     this.recordingStartTime = Date.now();
+                    
+                    // Initialize RMS tracking for quality validation
+                    this.rmsStats = {
+                        samples: [],
+                        framesTotal: 0,
+                        framesBelowThreshold: 0,
+                        peak: 0,
+                        sum: 0
+                    };
                     
                     this.mediaRecorder = new MediaRecorder(this.mediaStream, {
                         mimeType: 'audio/webm'
@@ -1109,6 +1136,52 @@
                     console.log('Recording too short or small, returning to listening');
                     this.setState('LISTENING', 'Recording too short');
                     return;
+                }
+                
+                // Audio quality validation - prevent uploading silent/garbage audio
+                if (this.rmsStats && this.rmsStats.framesTotal > 0) {
+                    const avgRMS = this.rmsStats.sum / this.rmsStats.framesTotal;
+                    const belowThresholdPct = this.rmsStats.framesBelowThreshold / this.rmsStats.framesTotal;
+                    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+                    const minAvgRMS = isMobile ? 0.03 : 0.02; // Higher threshold for mobile
+                    
+                    console.log(`🎤 Audio Quality: avgRMS=${avgRMS.toFixed(4)}, peak=${this.rmsStats.peak.toFixed(4)}, ${(belowThresholdPct * 100).toFixed(1)}% low frames`);
+                    
+                    // Reject if average RMS too low (likely silence/noise)
+                    if (avgRMS < minAvgRMS) {
+                        console.warn(`❌ Audio too quiet: avgRMS ${avgRMS.toFixed(4)} < ${minAvgRMS}`);
+                        // Immediately set state to LISTENING so VAD can restart recording
+                        this.setState('LISTENING', 'Audio quality check failed');
+                        this.showTypingIndicator('Audio too quiet, please speak louder');
+                        setTimeout(() => {
+                            // Show listening indicator in conversation mode
+                            if (window.modeManager && !window.modeManager.isJournalMode()) {
+                                this.showTypingIndicator('Smriti is listening');
+                            }
+                        }, 2000);
+                        // Reset stats to avoid stale data on retry
+                        this.rmsStats = null;
+                        return;
+                    }
+                    
+                    // Reject if >60% of frames below threshold (inconsistent/weak audio)
+                    if (belowThresholdPct > 0.6) {
+                        console.warn(`❌ Inconsistent audio: ${(belowThresholdPct * 100).toFixed(1)}% low frames`);
+                        // Immediately set state to LISTENING so VAD can restart recording
+                        this.setState('LISTENING', 'Audio quality check failed');
+                        this.showTypingIndicator('Audio unclear, please try again');
+                        setTimeout(() => {
+                            // Show listening indicator in conversation mode
+                            if (window.modeManager && !window.modeManager.isJournalMode()) {
+                                this.showTypingIndicator('Smriti is listening');
+                            }
+                        }, 2000);
+                        // Reset stats to avoid stale data on retry
+                        this.rmsStats = null;
+                        return;
+                    }
+                    
+                    console.log(`✅ Audio quality passed validation`);
                 }
                 
                 // Show processing indicator immediately in journal mode
