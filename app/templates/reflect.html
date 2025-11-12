@@ -683,6 +683,164 @@
             }
         }
 
+        // === WEB AUDIO API PLAYBACK SERVICE ===
+        class VoicePlaybackService {
+            constructor() {
+                this.audioContext = null;
+                this.gainNode = null;
+                this.playbackQueue = [];
+                this.isPlaying = false;
+                this.initialized = false;
+                this.currentSource = null; // Track active BufferSource for stopping
+                this.stopRequested = false; // Flag to cancel playQueue loop
+            }
+            
+            async init() {
+                // Initialize AudioContext during user gesture (mic button click)
+                if (!this.audioContext) {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.gainNode = this.audioContext.createGain();
+                    this.gainNode.connect(this.audioContext.destination);
+                    console.log('🔊 VoicePlaybackService: AudioContext created');
+                }
+                
+                // Unlock autoplay restrictions
+                if (this.audioContext.state === 'suspended') {
+                    console.log('🔓 Resuming suspended AudioContext...');
+                    await this.audioContext.resume();
+                }
+                
+                // Play silent buffer to prime the context for autoplay
+                const silentBuffer = this.audioContext.createBuffer(1, this.audioContext.sampleRate * 0.1, this.audioContext.sampleRate);
+                const source = this.audioContext.createBufferSource();
+                source.buffer = silentBuffer;
+                source.connect(this.gainNode);
+                source.start(0);
+                
+                this.initialized = true;
+                console.log('✅ VoicePlaybackService: Initialized, state:', this.audioContext.state);
+            }
+            
+            async queueAudioChunk(audioBlob) {
+                // Convert blob to ArrayBuffer and decode to AudioBuffer
+                try {
+                    const arrayBuffer = await audioBlob.arrayBuffer();
+                    const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+                    
+                    this.playbackQueue.push(audioBuffer);
+                    console.log(`🎵 Queued audio chunk (${this.playbackQueue.length} in queue)`);
+                    
+                    // Start playing if not already playing
+                    if (!this.isPlaying) {
+                        this.playQueue();
+                    }
+                } catch (error) {
+                    console.error('❌ Failed to decode audio chunk:', error);
+                    throw error;
+                }
+            }
+            
+            async playQueue() {
+                if (this.isPlaying || this.playbackQueue.length === 0) {
+                    return;
+                }
+                
+                this.isPlaying = true;
+                this.stopRequested = false;
+                
+                while (this.playbackQueue.length > 0 && !this.stopRequested) {
+                    const audioBuffer = this.playbackQueue.shift();
+                    
+                    await new Promise((resolve, reject) => {
+                        // Check if stop was requested before starting
+                        if (this.stopRequested) {
+                            resolve();
+                            return;
+                        }
+                        
+                        const source = this.audioContext.createBufferSource();
+                        source.buffer = audioBuffer;
+                        source.connect(this.gainNode);
+                        
+                        // Track current source for stopping
+                        this.currentSource = source;
+                        
+                        source.onended = () => {
+                            console.log('✅ Chunk playback finished');
+                            this.currentSource = null;
+                            resolve();
+                        };
+                        
+                        source.start(0);
+                        console.log(`▶️ Playing chunk (${audioBuffer.duration.toFixed(2)}s)`);
+                    });
+                }
+                
+                this.isPlaying = false;
+                this.currentSource = null;
+                console.log('🏁 Queue playback complete');
+            }
+            
+            stop() {
+                // Immediately stop currently playing audio
+                if (this.currentSource) {
+                    try {
+                        this.currentSource.stop(0);
+                        console.log('⏹️ Stopped active audio source');
+                    } catch (error) {
+                        // Source may have already ended
+                        console.log('⏹️ Source already stopped');
+                    }
+                    this.currentSource = null;
+                }
+                
+                // Signal playQueue loop to stop
+                this.stopRequested = true;
+                
+                // Clear the queue
+                this.playbackQueue = [];
+                this.isPlaying = false;
+                console.log('⏹️ Playback stopped, queue cleared');
+            }
+            
+            async keepAlive() {
+                // Play low-volume silent buffer to keep context active between turns
+                if (!this.audioContext || this.audioContext.state === 'closed') {
+                    return;
+                }
+                
+                if (this.audioContext.state === 'suspended') {
+                    await this.audioContext.resume();
+                }
+                
+                // 1-second silent buffer at low gain to keep autoplay permission
+                const silentBuffer = this.audioContext.createBuffer(1, this.audioContext.sampleRate * 1, this.audioContext.sampleRate);
+                const source = this.audioContext.createBufferSource();
+                source.buffer = silentBuffer;
+                
+                const keepAliveGain = this.audioContext.createGain();
+                keepAliveGain.gain.value = 0.001; // Very low volume
+                source.connect(keepAliveGain);
+                keepAliveGain.connect(this.audioContext.destination);
+                source.start(0);
+            }
+            
+            destroy() {
+                // Stop any active playback first
+                this.stop();
+                
+                // Close the AudioContext
+                if (this.audioContext && this.audioContext.state !== 'closed') {
+                    this.audioContext.close();
+                    this.audioContext = null;
+                }
+                
+                this.gainNode = null;
+                this.initialized = false;
+                console.log('🗑️ VoicePlaybackService destroyed');
+            }
+        }
+
         // === MAIN VOICE CHAT APPLICATION ===
         class VoiceChatApp {
             constructor() {
@@ -704,6 +862,9 @@
                 this.audioContext = null;
                 this.analyser = null;
                 this.vadCheckInterval = null;
+                
+                // Web Audio API playback service for conversation mode
+                this.voicePlayback = new VoicePlaybackService();
                 
                 // State management - Simple 4-state machine like ChatGPT
                 this.state = 'IDLE';  // IDLE, LISTENING, RECORDING, RESPONDING
@@ -800,10 +961,11 @@
                     // Set up audio data array
                     this.audioDataArray = new Float32Array(this.analyser.fftSize);
                     
-                    // CRITICAL FIX: Unlock AudioContext for TTS autoplay
-                    // Create and play silent buffer to satisfy browser autoplay policy
-                    // This ensures TTS can play immediately when response arrives
-                    await this.unlockAudioContext();
+                    // Initialize Web Audio API playback service for TTS autoplay
+                    // This satisfies browser autoplay policy during user gesture
+                    if (!this.voicePlayback.initialized) {
+                        await this.voicePlayback.init();
+                    }
                     
                     console.log('Voice session started successfully');
                     this.setState('LISTENING', 'Voice session started');
@@ -819,29 +981,6 @@
                 } catch (error) {
                     console.error('Failed to start voice session:', error);
                     alert('Microphone access is required for voice conversations. Please check your permissions.');
-                }
-            }
-            
-            async unlockAudioContext() {
-                // CRITICAL FIX: Unlock AudioContext to bypass browser autoplay restrictions
-                // This must be called during a user gesture (mic button click)
-                // Creates a silent audio buffer and plays it to "prime" the context
-                try {
-                    if (this.audioContext.state === 'suspended') {
-                        console.log('🔓 Resuming suspended AudioContext...');
-                        await this.audioContext.resume();
-                    }
-                    
-                    // Play silent 100ms buffer to fully unlock
-                    const silentBuffer = this.audioContext.createBuffer(1, this.audioContext.sampleRate * 0.1, this.audioContext.sampleRate);
-                    const source = this.audioContext.createBufferSource();
-                    source.buffer = silentBuffer;
-                    source.connect(this.audioContext.destination);
-                    source.start(0);
-                    
-                    console.log('✅ AudioContext unlocked for TTS autoplay, state:', this.audioContext.state);
-                } catch (error) {
-                    console.warn('⚠️ AudioContext unlock failed:', error);
                 }
             }
             
@@ -861,6 +1000,11 @@
                 
                 // Stop TTS
                 this.stopTTS();
+                
+                // Destroy voice playback service
+                if (this.voicePlayback) {
+                    this.voicePlayback.destroy();
+                }
                 
                 // Clean up audio
                 if (this.mediaStream) {
@@ -1159,7 +1303,12 @@
             }
             
             stopTTS() {
-                // Stop any currently playing audio
+                // Stop Web Audio API playback
+                if (this.voicePlayback) {
+                    this.voicePlayback.stop();
+                }
+                
+                // Stop any currently playing HTML5 audio (fallback)
                 if (this.currentAudio) {
                     this.currentAudio.pause();
                     this.currentAudio = null;
@@ -1258,8 +1407,8 @@
                                         bytes[j] = binaryString.charCodeAt(j);
                                     }
                                     const audioBlob = new Blob([bytes], { type: 'audio/mpeg' });
-                                    const audioUrl = URL.createObjectURL(audioBlob);
-                                    audioQueue.push(audioUrl);
+                                    // Push blob directly (not URL) for Web Audio API playback
+                                    audioQueue.push(audioBlob);
                                 } else if (data.type === 'done') {
                                     console.log('TTS: All chunks received');
                                     streamingComplete = true;
@@ -1285,32 +1434,57 @@
             }
             
             async playAudioQueue(queue, isComplete) {
-                // Play audio chunks sequentially from queue as they arrive
-                while (!isComplete() || queue.length > 0) {
-                    if (queue.length > 0 && !this.currentAudio) {
-                        const audioUrl = queue.shift();
-                        
-                        await new Promise((resolve, reject) => {
-                            const audio = new Audio(audioUrl);
-                            this.currentAudio = audio;
+                // Use Web Audio API for conversation mode (autoplay-safe)
+                // Chunks are AudioBlobs, not URLs
+                try {
+                    while (!isComplete() || queue.length > 0) {
+                        if (queue.length > 0) {
+                            const audioBlob = queue.shift();
                             
-                            audio.onended = () => {
-                                URL.revokeObjectURL(audioUrl);
-                                this.currentAudio = null;
-                                resolve();
-                            };
+                            // Queue to Web Audio API service
+                            await this.voicePlayback.queueAudioChunk(audioBlob);
+                        } else {
+                            // Wait for more chunks
+                            await new Promise(resolve => setTimeout(resolve, 50));
+                        }
+                    }
+                    
+                    // Wait for playback to complete
+                    while (this.voicePlayback.isPlaying || this.voicePlayback.playbackQueue.length > 0) {
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                    }
+                    
+                } catch (error) {
+                    console.error('Web Audio API playback failed:', error);
+                    console.log('Falling back to HTML5 Audio...');
+                    
+                    // Fallback to HTML5 Audio for remaining chunks
+                    while (!isComplete() || queue.length > 0) {
+                        if (queue.length > 0 && !this.currentAudio) {
+                            const audioBlob = queue.shift();
+                            const audioUrl = URL.createObjectURL(audioBlob);
                             
-                            audio.onerror = (error) => {
-                                URL.revokeObjectURL(audioUrl);
-                                this.currentAudio = null;
-                                reject(error);
-                            };
-                            
-                            audio.play().catch(reject);
-                        });
-                    } else {
-                        // Wait a bit before checking queue again
-                        await new Promise(resolve => setTimeout(resolve, 50));
+                            await new Promise((resolve, reject) => {
+                                const audio = new Audio(audioUrl);
+                                this.currentAudio = audio;
+                                
+                                audio.onended = () => {
+                                    URL.revokeObjectURL(audioUrl);
+                                    this.currentAudio = null;
+                                    resolve();
+                                };
+                                
+                                audio.onerror = (error) => {
+                                    URL.revokeObjectURL(audioUrl);
+                                    this.currentAudio = null;
+                                    reject(error);
+                                };
+                                
+                                audio.play().catch(reject);
+                            });
+                        } else {
+                            await new Promise(resolve => setTimeout(resolve, 50));
+                        }
                     }
                 }
             }
