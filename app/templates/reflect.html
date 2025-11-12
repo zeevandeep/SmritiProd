@@ -1143,7 +1143,7 @@
                     const avgRMS = this.rmsStats.sum / this.rmsStats.framesTotal;
                     const belowThresholdPct = this.rmsStats.framesBelowThreshold / this.rmsStats.framesTotal;
                     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-                    const minAvgRMS = isMobile ? 0.03 : 0.02; // Higher threshold for mobile
+                    const minAvgRMS = isMobile ? 0.012 : 0.015; // Lower threshold for mobile mics
                     
                     console.log(`🎤 Audio Quality: avgRMS=${avgRMS.toFixed(4)}, peak=${this.rmsStats.peak.toFixed(4)}, ${(belowThresholdPct * 100).toFixed(1)}% low frames`);
                     
