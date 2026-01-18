@@ -594,6 +594,16 @@ async def login_page(request: Request):
         "flashes": flashes
     })
 
+@app.get("/terms", response_class=HTMLResponse)
+async def terms_page(request: Request):
+    """Render the Terms of Service page."""
+    return templates.TemplateResponse("terms.html", {"request": request})
+
+@app.get("/privacy", response_class=HTMLResponse)
+async def privacy_page(request: Request):
+    """Render the Privacy Policy page."""
+    return templates.TemplateResponse("privacy.html", {"request": request})
+
 @app.post("/login", response_class=HTMLResponse)
 async def login_post(request: Request, email: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
     """Handle user login with JWT authentication."""
